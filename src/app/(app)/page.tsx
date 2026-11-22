@@ -1,0 +1,119 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { addDays, formatLongDate, localHour, localToday, monthStart } from "@/lib/calc/dates";
+import { cashFlow, formatMoney } from "@/lib/calc/finance";
+import { dailySeries, loggingStreak, sustainedLowMood } from "@/lib/calc/insights";
+import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
+import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
+import { CheckinForm } from "@/features/checkin/checkin-form";
+import { TopTasks } from "@/features/tasks/top-tasks";
+import { SupportNote } from "@/components/support-note";
+import type { DailyEntry, Task, Transaction } from "@/lib/types";
+
+export const metadata = { title: "Today · Personal OS" };
+
+function greeting(hour: number) {
+  if (hour < 5) return "Still up";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+export default async function TodayPage() {
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  const today = localToday(profile.timezone);
+  const yesterday = addDays(today, -1);
+  const since = addDays(today, -60);
+
+  const [{ data: entries }, { data: tasks }, { data: txs }] = await Promise.all([
+    supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
+    supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
+    supabase
+      .from("transactions")
+      .select("*")
+      .gte("occurred_on", monthStart(today))
+      .lte("occurred_on", today)
+      .is("deleted_at", null),
+  ]);
+
+  const allEntries = (entries ?? []) as DailyEntry[];
+  const todayEntry = allEntries.find((e) => e.entry_date === today) ?? null;
+  const yEntry = allEntries.find((e) => e.entry_date === yesterday) ?? null;
+  const monthTx = (txs ?? []) as Transaction[];
+  const todayFlow = cashFlow(monthTx.filter((t) => t.occurred_on === today));
+  const monthFlow = cashFlow(monthTx);
+  const streak = loggingStreak(new Set(allEntries.map((e) => e.entry_date)), today, addDays);
+  const last14 = dailySeries(allEntries, Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)));
+  const hour = localHour(profile.timezone);
+  const name = profile.display_name?.split(" ")[0];
+  const money = (n: number) => formatMoney(n, profile.currency);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={`${greeting(hour)}${name ? `, ${name}` : ""}`}
+        sub={
+          <>
+            {formatLongDate(today)}
+            {streak > 0 && <> · {streak}-day check-in streak</>}
+          </>
+        }
+      />
+
+      {sustainedLowMood(last14) && <SupportNote />}
+
+      {yEntry?.top_focus && (
+        <Card className="border-accent/40 bg-accent-soft">
+          <div className="text-xs font-medium text-accent">Yesterday you said today&apos;s focus is</div>
+          <div className="mt-1 text-base font-medium">{yEntry.top_focus}</div>
+        </Card>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardTitle>Top 3 for today</CardTitle>
+          <TopTasks date={today} moveTo={addDays(today, 1)} tasks={(tasks ?? []) as Task[]} />
+        </Card>
+
+        <Card>
+          <CardTitle action={<Link href="/money" className="text-xs text-accent">See all</Link>}>Money</CardTitle>
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label="Spent today" value={money(todayFlow.expense)} />
+            <Stat label="Earned today" value={money(todayFlow.income)} />
+            <Stat label="Spent this month" value={money(monthFlow.expense)} />
+            <Stat
+              label="Net this month"
+              value={<span className={monthFlow.net < 0 ? "text-bad" : undefined}>{money(monthFlow.net)}</span>}
+            />
+          </div>
+        </Card>
+      </div>
+
+      <Card>
+        <CardTitle>Yesterday</CardTitle>
+        {yEntry ? (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Stat label="Mood" value={yEntry.mood ? `${yEntry.mood}/5` : "—"} />
+            <Stat label="Energy" value={yEntry.energy ? `${yEntry.energy}/5` : "—"} />
+            <Stat label="Stress" value={yEntry.stress ? `${yEntry.stress}/5` : "—"} />
+            <Stat label="Sleep" value={formatDuration(sleepMinutes(yEntry.bedtime, yEntry.wake_time))} />
+          </div>
+        ) : (
+          <p className="text-sm text-muted">
+            Not logged.{" "}
+            <Link href={`/history/${yesterday}`} className="text-accent">
+              Fill in yesterday
+            </Link>
+          </p>
+        )}
+      </Card>
+
+      <Card id="checkin">
+        <CardTitle>{todayEntry ? "Today's check-in (saved)" : "Today's check-in"}</CardTitle>
+        <CheckinForm date={today} entry={todayEntry} />
+      </Card>
+    </div>
+  );
+}

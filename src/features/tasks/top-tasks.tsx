@@ -1,0 +1,88 @@
+"use client";
+
+import { useMutation } from "@/components/use-mutation";
+import { useFormAction } from "@/components/use-form-action";
+import { Check, Trash2, ArrowRight } from "lucide-react";
+import { addFocusTask, deleteTask, moveTaskToDate, setTaskDone } from "./actions";
+import { FormMessage, SubmitButton } from "@/components/form-bits";
+import { cn, inputClass } from "@/components/ui";
+import type { Task } from "@/lib/types";
+
+export function TopTasks({
+  date,
+  moveTo,
+  moveLabel = "tomorrow",
+  tasks,
+}: {
+  date: string;
+  moveTo: string;
+  moveLabel?: string;
+  tasks: Task[];
+}) {
+  const { state, onSubmit, pending: adding } = useFormAction(addFocusTask, { resetOnSuccess: true });
+  const { pending, run } = useMutation();
+  const full = tasks.length >= 3;
+
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-1.5">
+        {tasks.map((task) => {
+          const done = task.status === "completed";
+          return (
+            <li key={task.id} className="group flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-surface-2">
+              <button
+                type="button"
+                aria-label={done ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
+                disabled={pending}
+                onClick={() => run(() => setTaskDone(task.id, !done))}
+                className={cn(
+                  "flex size-5 shrink-0 items-center justify-center rounded-md border transition",
+                  done ? "border-good bg-good text-white" : "border-border hover:border-accent",
+                )}
+              >
+                {done && <Check className="size-3.5" />}
+              </button>
+              <span className={cn("flex-1 text-sm", done && "text-muted line-through")}>{task.title}</span>
+              {!done && (
+                <button
+                  type="button"
+                  title={`Move to ${moveLabel}`}
+                  aria-label={`Move "${task.title}" to ${moveLabel}`}
+                  disabled={pending}
+                  onClick={() => run(() => moveTaskToDate(task.id, moveTo))}
+                  className="rounded p-1 text-muted opacity-60 hover:bg-surface hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <ArrowRight className="size-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                title="Delete"
+                aria-label={`Delete "${task.title}"`}
+                disabled={pending}
+                onClick={() => {
+                  if (confirm(`Delete "${task.title}"? You can restore it from Settings.`))
+                    run(() => deleteTask(task.id));
+                }}
+                className="rounded p-1 text-muted opacity-60 hover:bg-surface hover:text-bad hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {tasks.length === 0 && <p className="text-sm text-muted">What are the 3 things that would make today a good day?</p>}
+
+      {!full && (
+        <form onSubmit={onSubmit} className="flex gap-2">
+          <input type="hidden" name="focus_date" value={date} />
+          <input name="title" required maxLength={200} placeholder={`Top task ${tasks.length + 1} of 3`} className={inputClass} />
+          <SubmitButton pending={adding} variant="secondary" pendingText="Adding…">Add</SubmitButton>
+        </form>
+      )}
+      <FormMessage state={state} />
+    </div>
+  );
+}

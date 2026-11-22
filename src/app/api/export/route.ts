@@ -1,0 +1,55 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+
+const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions"] as const;
+type Table = (typeof TABLES)[number];
+
+function toCsv(rows: Record<string, unknown>[]): string {
+  if (rows.length === 0) return "";
+  const cols = Object.keys(rows[0]).filter((c) => c !== "user_id");
+  const esc = (v: unknown) => {
+    if (v === null || v === undefined) return "";
+    let s = Array.isArray(v) ? v.join(";") : String(v);
+    // Stop spreadsheet apps from running cell contents as formulas.
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+}
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
+  const format = request.nextUrl.searchParams.get("format") ?? "json";
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  if (format === "csv") {
+    const table = request.nextUrl.searchParams.get("table") as Table;
+    if (!TABLES.includes(table)) return NextResponse.json({ error: "Unknown table" }, { status: 400 });
+    const { data, error } = await supabase.from(table).select("*");
+    if (error) return NextResponse.json({ error: "Export failed" }, { status: 500 });
+    return new NextResponse("﻿" + toCsv(data ?? []), {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="personal-os-${table}-${stamp}.csv"`,
+      },
+    });
+  }
+
+  const out: Record<string, unknown> = { exported_at: new Date().toISOString(), email: user.email };
+  for (const t of TABLES) {
+    const { data, error } = await supabase.from(t).select("*");
+    if (error) return NextResponse.json({ error: "Export failed" }, { status: 500 });
+    out[t] = data;
+  }
+  return new NextResponse(JSON.stringify(out, null, 2), {
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Disposition": `attachment; filename="personal-os-export-${stamp}.json"`,
+    },
+  });
+}

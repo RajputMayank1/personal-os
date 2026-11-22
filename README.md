@@ -1,5 +1,62 @@
 # Personal OS
 
-A personal tracker for daily check-ins, money, habits, tasks, health and more. Built with Next.js, TypeScript, Tailwind and Supabase.
+A personal tracker that takes about a minute a day: mood, energy, stress, sleep, money in and out, your top 3 tasks and a short reflection. It is built to grow into a full life dashboard (finance, habits, health, goals and more) one phase at a time, and to be multi-user from day one so it can be offered to others later.
 
-The app itself arrives through pull requests, phase by phase.
+Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, row-level security), Recharts.
+
+## What's in phase 1
+
+| Screen | What it does |
+| --- | --- |
+| **Today** | Greeting, yesterday's "focus for tomorrow", top 3 tasks, today's and this month's money, the evening check-in |
+| **Quick add (+)** | Expense, income or transfer from any screen |
+| **History** | The last 42 days at a glance; open any day to fill it in or edit it |
+| **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
+| **Insights** | 7 or 30 days of mood, energy, stress, sleep and spending; a sleep-vs-mood pattern once there's enough data |
+| **Settings** | Name, timezone, currency, check-in time, export (JSON/CSV), restore deleted items, delete account |
+
+## Run it locally (Windows, macOS or Linux)
+
+You need Node.js 20+ and Docker Desktop (for the local Supabase).
+
+```bash
+npm install
+npm run db:start          # starts Supabase locally and applies the migrations
+cp .env.example .env.local
+# paste ANON_KEY and SERVICE_ROLE_KEY from the db:start output into .env.local
+npm run dev
+```
+
+Open http://localhost:3000 and sign in with any email. Local emails are caught by Mailpit at http://127.0.0.1:54324, where you click the sign-in link.
+
+## Tests
+
+```bash
+npm test            # calculation unit tests (dates, sleep, money, insights)
+npm run typecheck
+npm run lint
+DATABASE_URL=postgres://... npm run test:db   # migrations + row-level security tests on a scratch Postgres
+```
+
+CI runs all of these on every pull request.
+
+## Project layout
+
+```
+src/app/            routes (one folder per screen)
+src/components/     shared UI and form helpers
+src/features/       each module's server actions and client components
+src/lib/calc/       pure calculation functions, unit tested
+src/lib/supabase/   Supabase clients (browser, server, middleware, admin)
+supabase/migrations SQL schema and row-level security policies
+supabase/tests      RLS tests that run against plain Postgres
+```
+
+## Rules the code follows
+
+- Every table has a `user_id` and row-level security, so each user only ever sees their own rows.
+- Transfers between your own accounts never count as income or spending.
+- Money is stored as `numeric` and summed in paise, so totals never drift.
+- A day you didn't log is "not logged", never filled in or guessed.
+- Deletes are soft and can be undone from Settings for 30 days.
+- Nothing is fetched from banks or markets.

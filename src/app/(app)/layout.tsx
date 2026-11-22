@@ -1,0 +1,28 @@
+import { AppNav } from "@/components/app-nav";
+import { requireUser } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { localToday } from "@/lib/calc/dates";
+import type { Account } from "@/lib/types";
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { supabase, user } = await requireUser();
+  const [profile, { data: accounts }] = await Promise.all([
+    getProfile(supabase, user.id),
+    supabase.from("accounts").select("*").order("created_at"),
+  ]);
+  const today = localToday(profile.timezone);
+
+  return (
+    <div className="min-h-dvh">
+      <AppNav
+        name={profile.display_name ?? user.email ?? ""}
+        accounts={(accounts ?? []) as Account[]}
+        today={today}
+        currency={profile.currency}
+      />
+      <div className="md:pl-60">
+        <main className="mx-auto max-w-5xl px-4 pb-28 pt-14 md:px-8 md:pb-12 md:pt-8">{children}</main>
+      </div>
+    </div>
+  );
+}

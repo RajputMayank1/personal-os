@@ -1,0 +1,72 @@
+export interface Profile {
+  user_id: string;
+  display_name: string | null;
+  timezone: string;
+  currency: string;
+  week_start: number;
+}
+
+export interface UserSettings {
+  user_id: string;
+  enabled_modules: string[];
+  theme: "system" | "light" | "dark";
+  checkin_reminder_time: string | null;
+}
+
+export interface DailyEntry {
+  id: string;
+  entry_date: string;
+  mood: number | null;
+  energy: number | null;
+  stress: number | null;
+  bedtime: string | null;
+  wake_time: string | null;
+  sleep_quality: number | null;
+  water_ml: number | null;
+  steps: number | null;
+  top_focus: string | null;
+  went_well: string | null;
+  could_improve: string | null;
+  grateful_for: string | null;
+  note: string | null;
+  updated_at: string;
+}
+
+export type TaskStatus = "not_started" | "in_progress" | "completed" | "deferred" | "cancelled";
+
+export interface Task {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: number;
+  focus_date: string | null;
+  due_date: string | null;
+  completed_at: string | null;
+  deleted_at: string | null;
+}
+
+export type AccountType = "bank" | "cash" | "card" | "wallet" | "investment" | "loan" | "other";
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  currency: string;
+  opening_balance: string;
+  archived: boolean;
+}
+
+export interface Transaction {
+  id: string;
+  occurred_on: string;
+  amount: string;
+  type: "income" | "expense" | "transfer";
+  category: string | null;
+  account_id: string;
+  to_account_id: string | null;
+  payment_method: string | null;
+  description: string | null;
+  deleted_at: string | null;
+}
+
+export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };

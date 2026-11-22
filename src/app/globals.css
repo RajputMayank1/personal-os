@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #f1f1ee;
+  --border: #e4e4df;
+  --text: #1c1c1a;
+  --muted: #6b6b66;
+  --accent: #3b5bdb;
+  --accent-soft: #e8edff;
+  --good: #2f9e44;
+  --warn: #e67700;
+  --bad: #c92a2a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --bg: #111113;
+    --surface: #19191c;
+    --surface-2: #222226;
+    --border: #2e2e33;
+    --text: #ececec;
+    --muted: #9a9aa2;
+    --accent: #7c93ff;
+    --accent-soft: #232a45;
+    --good: #51cf66;
+    --warn: #ffa94d;
+    --bad: #ff6b6b;
+  }
+}
+
+:root.dark {
+  --bg: #111113;
+  --surface: #19191c;
+  --surface-2: #222226;
+  --border: #2e2e33;
+  --text: #ececec;
+  --muted: #9a9aa2;
+  --accent: #7c93ff;
+  --accent-soft: #232a45;
+  --good: #51cf66;
+  --warn: #ffa94d;
+  --bad: #ff6b6b;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-inter);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+}
