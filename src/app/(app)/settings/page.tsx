@@ -1,0 +1,74 @@
+import { requireUser } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { formatMoney } from "@/lib/calc/finance";
+import { Card, CardTitle, PageHeader } from "@/components/ui";
+import { DeleteAccountForm, ProfileForm, RestoreButton } from "@/features/settings/settings-client";
+import type { Task, Transaction, UserSettings } from "@/lib/types";
+
+export const metadata = { title: "Settings · Personal OS" };
+
+export default async function SettingsPage() {
+  const { supabase, user } = await requireUser();
+  const cutoff = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [profile, { data: settings }, { data: tasks }, { data: txs }] = await Promise.all([
+    getProfile(supabase, user.id),
+    supabase.from("user_settings").select("*").maybeSingle(),
+    supabase.from("tasks").select("id,title,deleted_at").not("deleted_at", "is", null).gte("deleted_at", cutoff),
+    supabase.from("transactions").select("id,amount,type,category,description,deleted_at").not("deleted_at", "is", null).gte("deleted_at", cutoff),
+  ]);
+  const deleted = [
+    ...((tasks ?? []) as Task[]).map((t) => ({ table: "tasks" as const, id: t.id, label: `Task: ${t.title}`, at: t.deleted_at! })),
+    ...((txs ?? []) as Transaction[]).map((t) => ({
+      table: "transactions" as const,
+      id: t.id,
+      label: `${t.type === "transfer" ? "Transfer" : t.category}: ${formatMoney(Number(t.amount), profile.currency)}${t.description ? ` · ${t.description}` : ""}`,
+      at: t.deleted_at!,
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Settings" sub={user.email} />
+
+      <Card>
+        <CardTitle>Profile</CardTitle>
+        <ProfileForm profile={profile} reminder={(settings as UserSettings | null)?.checkin_reminder_time ?? null} />
+      </Card>
+
+      <Card>
+        <CardTitle>Your data</CardTitle>
+        <p className="mb-3 text-sm text-muted">Download everything you&apos;ve recorded. Your data is yours.</p>
+        <div className="flex flex-wrap gap-2 text-sm">
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=json">Everything (JSON)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=daily_entries">Check-ins (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=transactions">Transactions (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=tasks">Tasks (CSV)</a>
+        </div>
+      </Card>
+
+      <Card>
+        <CardTitle>Recently deleted</CardTitle>
+        {deleted.length === 0 ? (
+          <p className="text-sm text-muted">Nothing deleted in the last 30 days.</p>
+        ) : (
+          <ul className="divide-y divide-border text-sm">
+            {deleted.map((d) => (
+              <li key={d.id} className="flex items-center justify-between gap-3 py-2">
+                <span className="truncate">{d.label}</span>
+                <RestoreButton table={d.table} id={d.id} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="border-bad/40">
+        <CardTitle>Delete account</CardTitle>
+        <p className="mb-3 text-sm text-muted">
+          Permanently removes your account and every check-in, task, account and transaction. Export first if you want a copy.
+        </p>
+        <DeleteAccountForm />
+      </Card>
+    </div>
+  );
+}

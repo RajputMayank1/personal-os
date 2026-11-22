@@ -1,0 +1,70 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/dates";
+import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
+import { cashFlow, formatMoney } from "@/lib/calc/finance";
+import { Card, PageHeader, cn } from "@/components/ui";
+import type { DailyEntry, Task, Transaction } from "@/lib/types";
+
+export const metadata = { title: "History · Personal OS" };
+
+const DAYS = 42;
+
+export default async function HistoryPage() {
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  const today = localToday(profile.timezone);
+  const start = addDays(today, -(DAYS - 1));
+
+  const [{ data: entries }, { data: tasks }, { data: txs }] = await Promise.all([
+    supabase.from("daily_entries").select("*").gte("entry_date", start),
+    supabase.from("tasks").select("focus_date,status").gte("focus_date", start).is("deleted_at", null),
+    supabase.from("transactions").select("occurred_on,amount,type,account_id").gte("occurred_on", start).is("deleted_at", null),
+  ]);
+
+  const byDate = new Map(((entries ?? []) as DailyEntry[]).map((e) => [e.entry_date, e]));
+  const dates = dateRange(start, today).reverse();
+  const logged = dates.filter((d) => byDate.has(d)).length;
+
+  return (
+    <div>
+      <PageHeader title="History" sub={`${logged} of the last ${DAYS} days logged`} />
+      <Card flush>
+        <ul className="divide-y divide-border">
+          {dates.map((d) => {
+            const e = byDate.get(d);
+            const dayTasks = ((tasks ?? []) as Pick<Task, "focus_date" | "status">[]).filter((t) => t.focus_date === d);
+            const done = dayTasks.filter((t) => t.status === "completed").length;
+            const spent = cashFlow(((txs ?? []) as Transaction[]).filter((t) => t.occurred_on === d)).expense;
+            return (
+              <li key={d}>
+                <Link href={`/history/${d}`} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2 sm:px-5">
+                  <span className={cn("size-2 shrink-0 rounded-full", e ? "bg-good" : "bg-border")} aria-hidden />
+                  <span className="w-28 shrink-0 text-sm font-medium">
+                    {d === today ? "Today" : formatShortDate(d)}
+                  </span>
+                  {e ? (
+                    <span className="flex flex-1 flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                      <span>Mood {e.mood ?? "—"}</span>
+                      <span>Energy {e.energy ?? "—"}</span>
+                      <span>Sleep {formatDuration(sleepMinutes(e.bedtime, e.wake_time))}</span>
+                    </span>
+                  ) : (
+                    <span className="flex-1 text-xs text-muted">Not logged</span>
+                  )}
+                  <span className="hidden text-xs text-muted sm:inline">
+                    {dayTasks.length > 0 && `${done}/${dayTasks.length} tasks`}
+                  </span>
+                  <span className="w-20 text-right text-xs tabular-nums text-muted">
+                    {spent > 0 ? formatMoney(spent, profile.currency) : ""}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    </div>
+  );
+}
