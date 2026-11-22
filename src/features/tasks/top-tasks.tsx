@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@/components/use-mutation";
+import { useOptimistic } from "react";
 import { useFormAction } from "@/components/use-form-action";
 import { Check, Trash2, ArrowRight } from "lucide-react";
 import { addFocusTask, deleteTask, moveTaskToDate, setTaskDone } from "./actions";
@@ -19,22 +20,41 @@ export function TopTasks({
   moveLabel?: string;
   tasks: Task[];
 }) {
-  const { state, onSubmit, pending: adding } = useFormAction(addFocusTask, { resetOnSuccess: true });
-  const { pending, run } = useMutation();
-  const full = tasks.length >= 3;
+  const { run } = useMutation();
+  // Ticks, moves and deletes show instantly; the server catches up in the background.
+  const [shown, update] = useOptimistic(
+    tasks,
+    (state: Task[], change: { id: string; done?: boolean; remove?: boolean; add?: string }) =>
+      change.add
+        ? [...state, { id: change.id, title: change.add, status: "not_started" as const, priority: 2, focus_date: date, due_date: null, completed_at: null, deleted_at: null }]
+        : change.remove
+        ? state.filter((t) => t.id !== change.id)
+        : state.map((t) =>
+            t.id === change.id ? { ...t, status: change.done ? ("completed" as const) : ("not_started" as const) } : t,
+          ),
+  );
+  const { state, onSubmit } = useFormAction(addFocusTask, {
+    clearOnSubmit: true,
+    optimistic: (fd) => {
+      const title = String(fd.get("title") ?? "").trim();
+      if (title) update({ id: `new-${Date.now()}`, add: title });
+    },
+  });
+  const full = shown.length >= 3;
 
   return (
     <div className="space-y-3">
       <ul className="space-y-1.5">
-        {tasks.map((task) => {
+        {shown.map((task) => {
           const done = task.status === "completed";
+          const saving = task.id.startsWith("new-"); // just added, not saved yet
           return (
             <li key={task.id} className="group flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-surface-2">
               <button
                 type="button"
+                disabled={saving}
                 aria-label={done ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
-                disabled={pending}
-                onClick={() => run(() => setTaskDone(task.id, !done))}
+                onClick={() => run(() => setTaskDone(task.id, !done), () => update({ id: task.id, done: !done }))}
                 className={cn(
                   "flex size-5 shrink-0 items-center justify-center rounded-md border transition",
                   done ? "border-good bg-good text-white" : "border-border hover:border-accent",
@@ -46,10 +66,10 @@ export function TopTasks({
               {!done && (
                 <button
                   type="button"
+                  disabled={saving}
                   title={`Move to ${moveLabel}`}
                   aria-label={`Move "${task.title}" to ${moveLabel}`}
-                  disabled={pending}
-                  onClick={() => run(() => moveTaskToDate(task.id, moveTo))}
+                  onClick={() => run(() => moveTaskToDate(task.id, moveTo), () => update({ id: task.id, remove: true }))}
                   className="rounded p-1 text-muted opacity-60 hover:bg-surface hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <ArrowRight className="size-4" />
@@ -57,12 +77,12 @@ export function TopTasks({
               )}
               <button
                 type="button"
+                disabled={saving}
                 title="Delete"
                 aria-label={`Delete "${task.title}"`}
-                disabled={pending}
                 onClick={() => {
                   if (confirm(`Delete "${task.title}"? You can restore it from Settings.`))
-                    run(() => deleteTask(task.id));
+                    run(() => deleteTask(task.id), () => update({ id: task.id, remove: true }));
                 }}
                 className="rounded p-1 text-muted opacity-60 hover:bg-surface hover:text-bad hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
               >
@@ -73,13 +93,13 @@ export function TopTasks({
         })}
       </ul>
 
-      {tasks.length === 0 && <p className="text-sm text-muted">What are the 3 things that would make today a good day?</p>}
+      {shown.length === 0 && <p className="text-sm text-muted">What are the 3 things that would make today a good day?</p>}
 
       {!full && (
         <form onSubmit={onSubmit} className="flex gap-2">
           <input type="hidden" name="focus_date" value={date} />
-          <input name="title" required maxLength={200} placeholder={`Top task ${tasks.length + 1} of 3`} className={inputClass} />
-          <SubmitButton pending={adding} variant="secondary" pendingText="Adding…">Add</SubmitButton>
+          <input name="title" required maxLength={200} placeholder={`Top task ${shown.length + 1} of 3`} className={inputClass} />
+          <SubmitButton pending={false} variant="secondary">Add</SubmitButton>
         </form>
       )}
       <FormMessage state={state} />
