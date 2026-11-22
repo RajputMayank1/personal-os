@@ -71,3 +71,14 @@ textarea,
 select {
   font: inherit;
 }
+
+@keyframes navbar {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+/* Taps respond immediately on phones (no 300ms double-tap wait, no grey flash). */
+a, button, label, [role="tab"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

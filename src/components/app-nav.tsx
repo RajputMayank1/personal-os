@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { CalendarDays, LineChart, Settings, Sun, Wallet } from "lucide-react";
 import { cn } from "./ui";
 import { QuickAdd } from "./quick-add";
@@ -20,9 +21,22 @@ function isActive(path: string, href: string) {
 }
 
 export function AppNav({ name, accounts, today, currency }: { name: string; accounts: Account[]; today: string; currency: string }) {
-  const path = usePathname();
+  const actualPath = usePathname();
+  // The tab you tapped lights up immediately, before the next page arrives.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [actualPath]);
+  const path = tapped ?? actualPath;
+  const loading = tapped !== null && tapped !== actualPath;
+  const onNav = (href: string) => () => {
+    if (href !== actualPath) setTapped(href);
+  };
   return (
     <>
+      {loading && (
+        <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-accent/20">
+          <div className="h-full w-1/3 animate-[navbar_1s_ease-in-out_infinite] bg-accent" />
+        </div>
+      )}
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface px-3 py-5 md:flex">
         <div className="px-2 pb-6">
@@ -37,6 +51,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
             <Link
               key={href}
               href={href}
+              onClick={onNav(href)}
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition",
                 isActive(path, href) ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text",
@@ -56,6 +71,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
       <Link
         href="/settings"
         aria-label="Settings"
+        onClick={onNav("/settings")}
         className={cn(
           "fixed right-3 top-3 z-30 rounded-full p-2 md:hidden",
           isActive(path, "/settings") ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2",
@@ -67,24 +83,37 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
       {/* Mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV.slice(0, 2).map(({ href, label, icon: Icon }) => (
-          <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} />
+          <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
         <div className="flex items-center justify-center">
           <QuickAdd accounts={accounts} today={today} currency={currency} variant="fab" />
         </div>
         {NAV.slice(2, 4).map(({ href, label, icon: Icon }) => (
-          <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} />
+          <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
       </nav>
     </>
   );
 }
 
-function MobileLink({ href, label, active, Icon }: { href: string; label: string; active: boolean; Icon: typeof Sun }) {
+function MobileLink({
+  href,
+  label,
+  active,
+  Icon,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  active: boolean;
+  Icon: typeof Sun;
+  onClick: () => void;
+}) {
   return (
-    <Link href={href} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-accent" : "text-muted")}>
+    <Link href={href} onClick={onClick} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-accent" : "text-muted")}>
       <Icon className="size-5" />
       {label}
     </Link>
   );
 }
+
