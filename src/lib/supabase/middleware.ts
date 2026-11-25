@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/delete-account", "/.well-known"];
+// /api/cron checks its own secret instead of a signed-in user.
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/delete-account", "/.well-known", "/api/cron/"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

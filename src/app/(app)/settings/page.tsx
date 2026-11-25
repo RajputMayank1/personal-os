@@ -3,6 +3,8 @@ import { getProfile } from "@/lib/profile";
 import { formatMoney } from "@/lib/calc/finance";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { DeleteAccountForm, ProfileForm, RestoreButton } from "@/features/settings/settings-client";
+import { NotificationsCard } from "@/features/settings/notifications";
+import { vapidPublicKey } from "@/lib/push";
 import type { Task, Transaction, UserSettings } from "@/lib/types";
 
 export const metadata = { title: "Settings · Personal OS" };
@@ -10,12 +12,14 @@ export const metadata = { title: "Settings · Personal OS" };
 export default async function SettingsPage() {
   const { supabase, user } = await requireUser();
   const cutoff = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [profile, { data: settings }, { data: tasks }, { data: txs }] = await Promise.all([
+  const [profile, { data: settings }, { data: tasks }, { data: txs }, { count: devices }] = await Promise.all([
     getProfile(supabase, user.id),
     supabase.from("user_settings").select("*").maybeSingle(),
     supabase.from("tasks").select("id,title,deleted_at").not("deleted_at", "is", null).gte("deleted_at", cutoff),
     supabase.from("transactions").select("id,amount,type,category,description,deleted_at").not("deleted_at", "is", null).gte("deleted_at", cutoff),
+    supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", user.id),
   ]);
+  const s = settings as UserSettings | null;
   const deleted = [
     ...((tasks ?? []) as Task[]).map((t) => ({ table: "tasks" as const, id: t.id, label: `Task: ${t.title}`, at: t.deleted_at! })),
     ...((txs ?? []) as Transaction[]).map((t) => ({
@@ -32,7 +36,12 @@ export default async function SettingsPage() {
 
       <Card>
         <CardTitle>Profile</CardTitle>
-        <ProfileForm profile={profile} reminder={(settings as UserSettings | null)?.checkin_reminder_time ?? null} />
+        <ProfileForm profile={profile} />
+      </Card>
+
+      <Card>
+        <CardTitle>Reminders</CardTitle>
+        <NotificationsCard vapidKey={vapidPublicKey()} checkin={s?.checkin_reminder_time ?? null} habits={s?.habit_reminder_time ?? null} devices={devices ?? 0} />
       </Card>
 
       <Card>

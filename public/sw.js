@@ -84,3 +84,35 @@ self.addEventListener("message", (event) => {
     ),
   );
 });
+
+// Reminder notifications sent by the server (see /api/cron/reminders).
+self.addEventListener("push", (event) => {
+  let msg = { title: "Personal OS", body: "", url: "/" };
+  try {
+    msg = { ...msg, ...event.data.json() };
+  } catch {
+    if (event.data) msg.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(msg.title, {
+      body: msg.body,
+      tag: msg.tag,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: { url: msg.url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (open) return open.navigate(target.href).then((c) => (c || open).focus());
+      return self.clients.openWindow(target.href);
+    }),
+  );
+});
