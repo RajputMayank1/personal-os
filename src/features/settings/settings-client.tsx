@@ -9,7 +9,7 @@ import type { Profile } from "@/lib/types";
 
 const TIMEZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles", "Australia/Sydney", "UTC"];
 
-export function ProfileForm({ profile, reminder }: { profile: Profile; reminder: string | null }) {
+export function ProfileForm({ profile }: { profile: Profile }) {
   const { state, onSubmit, pending } = useFormAction(saveProfile);
   const zones = TIMEZONES.includes(profile.timezone) ? TIMEZONES : [profile.timezone, ...TIMEZONES];
   return (
@@ -27,9 +27,6 @@ export function ProfileForm({ profile, reminder }: { profile: Profile; reminder:
         </Field>
         <Field label="Main currency">
           <input name="currency" defaultValue={profile.currency} maxLength={3} className={inputClass} />
-        </Field>
-        <Field label="Evening check-in time" hint="Reminders arrive in a later version; this saves your preferred time">
-          <input type="time" name="checkin_reminder_time" defaultValue={reminder?.slice(0, 5) ?? ""} className={inputClass} />
         </Field>
       </div>
       <div className="flex items-center gap-3">

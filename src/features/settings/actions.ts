@@ -11,13 +11,9 @@ export async function saveProfile(_prev: ActionResult | null, formData: FormData
   const parsed = profileSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const { supabase, user } = await requireUser();
-  const { checkin_reminder_time, ...profile } = parsed.data;
-
-  const [p, s] = await Promise.all([
-    supabase.from("profiles").upsert({ user_id: user.id, ...profile, display_name: profile.display_name || null }),
-    supabase.from("user_settings").upsert({ user_id: user.id, checkin_reminder_time }),
-  ]);
-  if (p.error || s.error) return { ok: false, error: "Couldn't save settings." };
+  const profile = parsed.data;
+  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, ...profile, display_name: profile.display_name || null });
+  if (error) return { ok: false, error: "Couldn't save settings." };
   revalidatePath("/", "layout");
   return { ok: true, message: "Settings saved" };
 }
