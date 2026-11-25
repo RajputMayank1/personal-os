@@ -4,7 +4,7 @@ A personal tracker that takes about a minute a day: mood, energy, stress, sleep,
 
 Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, row-level security), Recharts.
 
-## What's in phase 1
+## What's in the app
 
 | Screen | What it does |
 | --- | --- |
@@ -12,6 +12,9 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Quick add (+)** | Expense, income or transfer from any screen |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
+| **Money › Budgets** | Monthly limits for all spending or per category, with an even-pace marker and last month for comparison; a monthly savings target |
+| **Money › Recurring** | Rent, EMIs, subscriptions, salary. Each is either added automatically on its date or waits for you to tap Paid or Skip. Missed dates are caught up the next time you open the app |
+| **Today (money)** | Budgets close to or over their limit, and recurring payments due in the next 7 days |
 | **Insights** | 7 or 30 days of mood, energy, stress, sleep and spending; a sleep-vs-mood pattern once there's enough data |
 | **Settings** | Name, timezone, currency, check-in time, export (JSON/CSV), restore deleted items, delete account |
 

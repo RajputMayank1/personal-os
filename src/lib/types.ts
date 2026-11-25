@@ -4,6 +4,7 @@ export interface Profile {
   timezone: string;
   currency: string;
   week_start: number;
+  monthly_savings_target?: string | null;
 }
 
 export interface UserSettings {
@@ -67,6 +68,30 @@ export interface Transaction {
   payment_method: string | null;
   description: string | null;
   deleted_at: string | null;
+  recurring_rule_id?: string | null;
 }
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
+
+export interface Budget {
+  id: string;
+  category: string | null;
+  monthly_limit: string;
+}
+
+export interface RecurringRule {
+  id: string;
+  name: string;
+  type: "income" | "expense" | "transfer";
+  amount: string;
+  category: string | null;
+  account_id: string;
+  to_account_id: string | null;
+  payment_method: string | null;
+  frequency: "weekly" | "monthly" | "yearly";
+  anchor_day: number;
+  next_due: string;
+  end_date: string | null;
+  auto_add: boolean;
+  paused: boolean;
+}

@@ -36,7 +36,9 @@ export function useFormAction(
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (pending) return;
+    // Forms that clear on submit can queue another save straight away (adding
+    // tasks one after another); the rest ignore double taps while saving.
+    if (pending && !opts.clearOnSubmit) return;
     const form = e.currentTarget;
     const fd = new FormData(form);
     if (opts.clearOnSubmit) form.reset();

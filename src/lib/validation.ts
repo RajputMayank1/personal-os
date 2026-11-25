@@ -109,3 +109,46 @@ export const profileSchema = z.object({
 export function firstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Please check the form";
 }
+
+export const budgetSchema = z.object({
+  category: z
+    .string()
+    .trim()
+    .max(40)
+    .transform((v) => (v === "" || v === "__all" ? null : v)),
+  monthly_limit: amount,
+});
+
+export const recurringSchema = z
+  .object({
+    name: z.string().trim().min(1, "Give it a name, like Rent or Netflix").max(60),
+    type: z.enum(["income", "expense", "transfer"]),
+    amount,
+    category: z.string().trim().max(40).optional(),
+    account_id: z.string().uuid("Choose an account"),
+    to_account_id: z.string().uuid().or(z.literal("")).optional(),
+    frequency: z.enum(["weekly", "monthly", "yearly"]),
+    next_due: isoDate,
+    end_date: isoDate.or(z.literal("")).optional(),
+    auto_add: z.enum(["on", "off"]).default("on"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.type === "transfer") {
+      if (!v.to_account_id) ctx.addIssue({ code: "custom", path: ["to_account_id"], message: "Choose where the money goes" });
+      else if (v.to_account_id === v.account_id)
+        ctx.addIssue({ code: "custom", path: ["to_account_id"], message: "Pick two different accounts" });
+    } else if (!v.category) {
+      ctx.addIssue({ code: "custom", path: ["category"], message: "Choose a category" });
+    }
+    if (v.end_date && v.end_date < v.next_due)
+      ctx.addIssue({ code: "custom", path: ["end_date"], message: "The end date is before the first payment" });
+  });
+
+export const savingsTargetSchema = z.object({
+  monthly_savings_target: z
+    .string()
+    .trim()
+    .or(z.literal(""))
+    .transform((v) => (v === "" ? null : v))
+    .pipe(z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, "Enter an amount like 10000").nullable()),
+});
