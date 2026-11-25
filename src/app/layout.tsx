@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   description: "Track your days, money, mood and progress in a minute a day.",
   applicationName: "Personal OS",
   appleWebApp: { capable: true, title: "Personal OS", statusBarStyle: "default" },
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

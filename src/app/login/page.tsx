@@ -12,6 +12,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {deleted && <p className="mt-4 rounded-lg bg-surface-2 p-3 text-sm">Your account and data were deleted.</p>}
         {error && <p className="mt-4 rounded-lg bg-bad/10 p-3 text-sm text-bad">That sign-in link didn&apos;t work. Please request a new one.</p>}
         <LoginForm />
+        <p className="mt-6 text-center text-xs text-muted">
+          <a href="/privacy" className="hover:underline">Privacy policy</a>
+        </p>
       </div>
     </main>
   );

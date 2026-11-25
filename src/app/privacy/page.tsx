@@ -1,0 +1,64 @@
+import { LegalPage, SupportContact } from "@/components/legal-page";
+
+export const metadata = { title: "Privacy policy · Personal OS" };
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy policy" updated="25 November 2026">
+      <p>
+        Personal OS is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
+        This page explains what is stored, why, and the control you have over it.
+      </p>
+
+      <h2>What we store</h2>
+      <ul>
+        <li>Your account: email address, and your name if you add one.</li>
+        <li>Settings: timezone, currency and preferred check-in time.</li>
+        <li>Check-ins you enter: mood, energy, stress, sleep times and quality, water, steps and written reflections.</li>
+        <li>Tasks you enter.</li>
+        <li>Money you enter: account names, starting balances and transactions (amount, date, category, note).</li>
+      </ul>
+      <p>
+        Everything is typed in by you. The app does not read your contacts, location, photos, bank accounts, SMS or
+        other apps, and it does not connect to your bank.
+      </p>
+
+      <h2>Why we store it</h2>
+      <p>Only to show your own records, totals and trends back to you. We do not sell your data, use it for advertising, or share it with anyone for their own use.</p>
+
+      <h2>Where it is stored</h2>
+      <p>
+        Data is stored with Supabase (database and sign-in) and the app is served by Vercel. Both act as service providers
+        and process data only to run the app. Data is encrypted in transit (HTTPS) and at rest by those providers. Each
+        account can only read its own records; this is enforced by the database itself.
+      </p>
+
+      <h2>Cookies</h2>
+      <p>The app uses a sign-in cookie to keep you logged in. There are no advertising or tracking cookies and no third-party analytics.</p>
+
+      <h2>Your control</h2>
+      <ul>
+        <li>Edit or delete any record in the app. Deleted items can be restored for 30 days, then they may be removed.</li>
+        <li>Export everything as JSON or CSV from Settings.</li>
+        <li>
+          Delete your account and all its data permanently from Settings. See <a className="text-accent underline" href="/delete-account">how to delete your account</a>.
+        </li>
+      </ul>
+
+      <h2>Health and mood information</h2>
+      <p>
+        Mood, sleep and similar entries are for your personal tracking only. The app is not a medical device and does not
+        give medical advice or diagnoses.
+      </p>
+
+      <h2>Children</h2>
+      <p>The app is not directed at children under 13 and should not be used by them.</p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes, the date above will change and significant changes will be shown in the app.</p>
+
+      <h2>Contact</h2>
+      <p>Questions or requests: <SupportContact />.</p>
+    </LegalPage>
+  );
+}
