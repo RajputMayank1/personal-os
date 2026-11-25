@@ -5,8 +5,8 @@
   "launcherName": "Personal OS",
   "display": "standalone",
   "orientation": "portrait",
-  "themeColor": "#3b5bdb",
-  "navigationColor": "#3b5bdb",
+  "themeColor": "#f7f7f5",
+  "navigationColor": "#ffffff",
   "backgroundColor": "#f7f7f5",
   "enableNotifications": true,
   "startUrl": "/",
@@ -16,5 +16,11 @@
   "appVersionCode": 1,
   "minSdkVersion": 21,
   "fallbackType": "customtabs",
-  "webManifestUrl": "https://YOUR-DOMAIN/manifest.webmanifest"
+  "webManifestUrl": "https://YOUR-DOMAIN/manifest.webmanifest",
+  "themeColorDark": "#111113",
+  "navigationColorDark": "#19191c",
+  "navigationDividerColor": "#e4e4df",
+  "navigationDividerColorDark": "#2e2e33",
+  "splashScreenFadeOutDuration": 300,
+  "enableSiteSettingsShortcut": false
 }

@@ -15,9 +15,8 @@ const FREQ = { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" } as const
 
 export default async function RecurringPage() {
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile, added] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
-  const added = await syncRecurring(supabase, today);
 
   const [{ data: rules }, { data: accounts }] = await Promise.all([
     supabase.from("recurring_rules").select("*").order("paused").order("next_due"),

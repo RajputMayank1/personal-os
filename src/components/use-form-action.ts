@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/lib/types";
 
 type ServerAction = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
@@ -17,20 +17,31 @@ export function useFormAction(
     clearOnSubmit?: boolean;
     onSuccess?: () => void;
     optimistic?: (fd: FormData) => void;
+    /** Say it's done the moment you tap (with clearOnSubmit); errors still show and put your text back. */
+    instant?: (fd: FormData) => string | null;
   } = {},
 ) {
   const [state, dispatch, actionPending] = useActionState(
-    async (prev: ActionResult | null, payload: { fd: FormData; form: HTMLFormElement }) => {
-      const r = await serverAction(prev, payload.fd);
+    async (prev: ActionResult | null, payload: { fd: FormData; form: HTMLFormElement; instant: boolean }) => {
+      let r: ActionResult;
+      try {
+        r = await serverAction(prev, payload.fd);
+      } catch {
+        // Network drop or server restart: never lose what was typed.
+        r = { ok: false, error: navigator.onLine ? "Couldn't save. Please try again." : "You're offline. Nothing was saved." };
+      }
       if (!r.ok && opts.clearOnSubmit) restore(payload.form, payload.fd);
       if (r.ok) {
         if (opts.resetOnSuccess) payload.form.reset();
         opts.onSuccess?.();
+        if (payload.instant) return { ok: true } as ActionResult;
       }
       return r;
     },
     null,
   );
+  // The "done" message shown the moment you tap, before the server answers.
+  const [flash, setFlash] = useState<string | null>(null);
   const [transitionPending, start] = useTransition();
   const pending = actionPending || transitionPending;
 
@@ -42,19 +53,22 @@ export function useFormAction(
     const form = e.currentTarget;
     const fd = new FormData(form);
     if (opts.clearOnSubmit) form.reset();
+    const said = opts.instant?.(fd) ?? null;
+    setFlash(said);
     start(() => {
       opts.optimistic?.(fd);
-      dispatch({ fd, form });
+      dispatch({ fd, form, instant: said !== null });
     });
   };
 
-  return { state, onSubmit, pending };
+  const shown: ActionResult | null = flash && !pending && state && !state.ok ? state : flash ? { ok: true, message: flash } : state;
+  return { state: shown, onSubmit, pending };
 }
 
 function restore(form: HTMLFormElement, fd: FormData) {
   for (const [name, value] of fd) {
     const el = form.elements.namedItem(name);
     if (el instanceof HTMLInputElement && el.type !== "hidden" && typeof value === "string") el.value = value;
-    if (el instanceof HTMLTextAreaElement && typeof value === "string") el.value = value;
+    if ((el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) && typeof value === "string") el.value = value;
   }
 }

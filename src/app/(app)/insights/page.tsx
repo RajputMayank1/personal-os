@@ -15,9 +15,8 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const { days: d } = await searchParams;
   const days = d === "30" ? 30 : 7;
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
-  await syncRecurring(supabase, today);
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
 

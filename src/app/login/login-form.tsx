@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Field, cn, inputClass } from "@/components/ui";
@@ -12,6 +12,11 @@ type Status = "idle" | "busy" | "sent" | "confirm" | "error";
 const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
 
 export function LoginForm() {
+  // Signed out: remove any saved copies of the app's pages from this device.
+  useEffect(() => {
+    if (!("caches" in window)) return;
+    caches.keys().then((keys) => keys.filter((k) => k.startsWith("pages-")).forEach((k) => caches.delete(k))).catch(() => {});
+  }, []);
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("link");
   const [creating, setCreating] = useState(false);

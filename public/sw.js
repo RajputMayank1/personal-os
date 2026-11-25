@@ -1,0 +1,86 @@
+/* Personal OS service worker: opens the app with no signal and keeps it fast. */
+const VERSION = "v1";
+const STATIC = `static-${VERSION}`;
+const PAGES = `pages-${VERSION}`;
+const WARM = ["/", "/money", "/history", "/insights", "/money/budgets", "/money/recurring"];
+const WARM_EVERY_MS = 30 * 60 * 1000;
+let lastWarm = 0;
+const SHELL = ["/offline.html", "/icons/icon-192.png", "/icon.svg", "/manifest.webmanifest"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(STATIC).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== STATIC && k !== PAGES).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/auth/") || url.pathname.startsWith("/api/") || url.pathname === "/login") return;
+
+  // Built files never change once published (their names include a hash): cache first.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || /\.(?:png|svg|woff2?)$/.test(url.pathname)) {
+    event.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(STATIC).then((c) => c.put(req, copy));
+            }
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
+
+  // Full page loads: always try the network (fresh data), keep a copy for when
+  // there's no signal, and fall back to that copy or the offline page.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && !res.redirected && res.headers.get("content-type")?.includes("text/html")) {
+            const copy = res.clone();
+            caches.open(PAGES).then((c) => c.put(url.pathname + url.search, copy));
+          }
+          return res;
+        })
+        .catch(() =>
+          caches
+            .match(url.pathname + url.search)
+            .then((hit) => hit || caches.match(url.pathname))
+            .then((hit) => hit || caches.match("/offline.html")),
+        ),
+    );
+  }
+});
+
+// Once the app has opened with a connection, quietly save the main screens so
+// they also open with no signal. At most every 30 minutes.
+self.addEventListener("message", (event) => {
+  if (event.data !== "warm" || Date.now() - lastWarm < WARM_EVERY_MS) return;
+  lastWarm = Date.now();
+  event.waitUntil(
+    caches.open(PAGES).then((cache) =>
+      Promise.all(
+        WARM.map((path) =>
+          fetch(path, { credentials: "same-origin" })
+            .then((res) => (res.ok && !res.redirected ? cache.put(path, res) : undefined))
+            .catch(() => undefined),
+        ),
+      ),
+    ),
+  );
+});

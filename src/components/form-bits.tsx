@@ -2,7 +2,8 @@
 
 import type { ActionResult } from "@/lib/types";
 import { Button, cn } from "./ui";
-import type { ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
+import { Trash2 } from "lucide-react";
 
 /** Disabled while the form is submitting, so a double tap never saves twice. */
 export function SubmitButton({
@@ -59,5 +60,42 @@ export function RatingInput({ name, label, defaultValue }: { name: string; label
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * A delete button that asks "Delete?" in place on the first tap and acts on the
+ * second, instead of a pop-up box. Goes back to the bin icon after 3 seconds.
+ */
+export function DeleteButton({ label, onConfirm, disabled }: { label: string; onConfirm: () => void; disabled?: boolean }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 3000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  return armed ? (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={`Confirm delete ${label}`}
+      onClick={() => {
+        setArmed(false);
+        onConfirm();
+      }}
+      className="rounded-md bg-bad px-2 py-1 text-xs font-medium text-white"
+    >
+      Delete?
+    </button>
+  ) : (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={`Delete ${label}`}
+      onClick={() => setArmed(true)}
+      className="rounded p-1 text-muted hover:bg-surface-2 hover:text-bad"
+    >
+      <Trash2 className="size-4" />
+    </button>
   );
 }

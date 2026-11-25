@@ -67,3 +67,10 @@ supabase/tests      RLS tests that run against plain Postgres
 - A day you didn't log is "not logged", never filled in or guessed.
 - Deletes are soft and can be undone from Settings for 30 days.
 - Nothing is fetched from banks or markets.
+
+## Speed and offline
+
+- The main tabs are prefetched, so switching between them doesn't wait for the server. Any save refreshes them.
+- Taps update the screen first and save in the background. If a save fails, the screen goes back and a notice says why, and anything you typed is kept.
+- A service worker (`public/sw.js`) keeps a copy of the main screens, so the app opens with no signal and shows a clear offline notice. Signing out removes those copies from the device.
+- Charts are plain SVG (`src/features/insights/charts.tsx`), no chart library.

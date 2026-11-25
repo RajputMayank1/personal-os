@@ -80,4 +80,23 @@ do $$ begin
   assert (select next_due from public.recurring_rules where name = 'Rent') = '2026-12-01', 'B moved A rule';
 end $$;
 
+-- generate_due_recurring_now() uses the user's own timezone for "today".
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+update public.profiles set timezone = 'Pacific/Kiritimati';  -- UTC+14: already "tomorrow" for most of the world
+insert into public.recurring_rules (name, type, amount, category, account_id, frequency, anchor_day, next_due)
+  select 'Phone', 'expense', 299, 'Bills', id, 'monthly', 1,
+    (now() at time zone 'Pacific/Kiritimati')::date from public.accounts where name = 'Bank';
+do $$
+declare n int;
+begin
+  select count(*) into n from public.generate_due_recurring_now() where description = 'Phone';
+  assert n = 1, format('now: expected 1 Phone payment, got %s', n);
+  select count(*) into n from public.generate_due_recurring_now();
+  assert n = 0, 'now: second call created more';
+  assert (select occurred_on from public.transactions where description = 'Phone') = (now() at time zone 'Pacific/Kiritimati')::date,
+    'now: used the wrong local date';
+end $$;
+reset role;
+
 select 'Recurring tests passed' as result;

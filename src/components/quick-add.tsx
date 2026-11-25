@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "./toast";
+
 import { useEffect, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import Link from "next/link";
@@ -73,7 +75,7 @@ export function QuickAdd({
                     onClick={async () => {
                       setCreating(true);
                       const r = await addStarterAccounts(currency);
-                      if (!r.ok) alert(r.error);
+                      if (!r.ok) toast(r.error, { tone: "error" });
                       setCreating(false);
                     }}
                   >

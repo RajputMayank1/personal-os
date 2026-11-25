@@ -62,6 +62,16 @@ export default async function SettingsPage() {
         )}
       </Card>
 
+      <Card className="flex items-center justify-between gap-3">
+        <div className="min-w-0 text-sm">
+          <div className="font-medium">Signed in</div>
+          <div className="truncate text-muted">{user.email}</div>
+        </div>
+        <form action="/auth/signout" method="post">
+          <button className="h-9 rounded-lg border border-border px-3 text-sm font-medium hover:bg-surface-2">Sign out</button>
+        </form>
+      </Card>
+
       <Card className="border-bad/40">
         <CardTitle>Delete account</CardTitle>
         <p className="mb-3 text-sm text-muted">
