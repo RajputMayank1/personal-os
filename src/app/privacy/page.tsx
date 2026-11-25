@@ -12,11 +12,11 @@ export default function PrivacyPage() {
 
       <h2>What we store</h2>
       <ul>
-        <li>Your account: email address, and your name if you add one.</li>
-        <li>Settings: timezone, currency and preferred check-in time.</li>
-        <li>Check-ins you enter: mood, energy, stress, sleep times and quality, water, steps and written reflections.</li>
+        <li>Your account: email address, and your name if you add one. If you sign in with Google, we receive your name and email address from Google, and nothing else (no contacts, files or other Google data).</li>
+        <li>Settings: timezone, currency, preferred check-in time, and your daily health goals (water, steps, sleep, goal weight).</li>
+        <li>Check-ins and health numbers you enter: mood, energy, stress, sleep times and quality, water, steps, body weight and written reflections.</li>
         <li>Tasks you enter.</li>
-        <li>Money you enter: account names, starting balances and transactions (amount, date, category, note).</li>
+        <li>Money you enter: account names, starting balances, transactions (amount, date, category, note), budgets and recurring payments.</li>
       </ul>
       <p>
         Everything is typed in by you. The app does not read your contacts, location, photos, bank accounts, SMS or

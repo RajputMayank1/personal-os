@@ -159,19 +159,24 @@ export function BarsChart({
   name,
   format,
   currency = "INR",
+  goal,
+  unit = "",
 }: {
   data: Record<string, number | string | null>[];
   dataKey: string;
   name: string;
   format?: "money" | "hours";
   currency?: string;
+  /** Draws a dashed line at this value and colours bars that reach it. */
+  goal?: number;
+  unit?: string;
 }) {
   const height = 200;
   const { ref, width } = useWidth();
   const plotW = Math.max(1, width - PAD.left - PAD.right);
   const plotH = height - PAD.top - PAD.bottom;
   const values = data.map((d) => (d[dataKey] === null || d[dataKey] === undefined ? null : Number(d[dataKey])));
-  const max = niceMax(Math.max(0, ...values.map((v) => v ?? 0)));
+  const max = niceMax(Math.max(0, goal ?? 0, ...values.map((v) => v ?? 0)));
   const step = plotW / Math.max(1, data.length);
   const barW = Math.max(2, Math.min(28, step * 0.7));
   const x = (i: number) => PAD.left + step * i + step / 2;
@@ -184,7 +189,7 @@ export function BarsChart({
         ? new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(v)
         : format === "hours"
           ? `${v} h`
-          : String(v);
+          : `${v.toLocaleString("en-IN")}${unit}`;
 
   return (
     <div ref={ref} className="relative h-[200px] w-full touch-pan-y">
@@ -202,8 +207,11 @@ export function BarsChart({
           {index !== null && <rect x={x(index) - step / 2} y={PAD.top} width={step} height={plotH} fill="var(--surface-2)" />}
           {values.map((v, i) =>
             v ? (
-              <rect key={i} x={x(i) - barW / 2} y={y(v)} width={barW} height={Math.max(1, PAD.top + plotH - y(v))} rx={Math.min(3, barW / 3)} fill="var(--accent)" />
+              <rect key={i} x={x(i) - barW / 2} y={y(v)} width={barW} height={Math.max(1, PAD.top + plotH - y(v))} rx={Math.min(3, barW / 3)} fill={goal !== undefined && v >= goal ? "var(--good)" : "var(--accent)"} />
             ) : null,
+          )}
+          {goal !== undefined && (
+            <line x1={PAD.left} x2={width - PAD.right} y1={y(goal)} y2={y(goal)} stroke="var(--good)" strokeDasharray="4 3" strokeWidth={1.5} />
           )}
         </svg>
       )}
@@ -212,6 +220,57 @@ export function BarsChart({
           <div className="mb-0.5 font-medium">{short(String(data[index].date))}</div>
           <div>
             {name}: {fmt(values[index])}
+          </div>
+        </Tip>
+      )}
+    </div>
+  );
+}
+
+/** One line over time, such as weight, with an optional dashed goal line. */
+export function TrendChart({ data, name, unit, goal }: { data: { date: string; value: number | null }[]; name: string; unit: string; goal?: number | null }) {
+  const height = 200;
+  const { ref, width } = useWidth();
+  const plotW = Math.max(1, width - PAD.left - PAD.right);
+  const plotH = height - PAD.top - PAD.bottom;
+  const vals = data.map((d) => d.value).filter((v): v is number => v !== null);
+  const all = goal ? [...vals, goal] : vals;
+  const lo0 = Math.min(...all), hi0 = Math.max(...all);
+  const pad = Math.max(1, (hi0 - lo0) * 0.15);
+  const lo = Math.floor(lo0 - pad), hi = Math.ceil(hi0 + pad);
+  const step = data.length > 1 ? plotW / (data.length - 1) : plotW;
+  const x = (i: number) => PAD.left + (data.length > 1 ? i * step : plotW / 2);
+  const y = (v: number) => PAD.top + plotH - ((v - lo) / (hi - lo)) * plotH;
+  const { index, onMove, onLeave } = usePointer(data.length, PAD.left, step);
+  // Connect weigh-ins across days you didn't weigh yourself.
+  const pts = data.map((d, i) => (d.value === null ? null : [x(i), y(d.value)] as const)).filter((p): p is readonly [number, number] => p !== null);
+  const path = pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join("");
+  const ticks = [lo, (lo + hi) / 2, hi];
+
+  return (
+    <div ref={ref} className="relative h-[200px] w-full touch-pan-y">
+      {width > 0 && vals.length > 0 && (
+        <svg width={width} height={height} onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={onLeave} role="img" aria-label={`${name} over time`}>
+          {ticks.map((t) => (
+            <g key={t}>
+              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--border)" />
+              <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" className="fill-muted text-[11px]">
+                {+t.toFixed(1)}
+              </text>
+            </g>
+          ))}
+          <g transform={`translate(0 ${height - 6})`}>{xLabels(data.map((d) => d.date), x, plotW)}</g>
+          {goal ? <line x1={PAD.left} x2={width - PAD.right} y1={y(goal)} y2={y(goal)} stroke="var(--good)" strokeDasharray="4 3" strokeWidth={1.5} /> : null}
+          {index !== null && <line x1={x(index)} x2={x(index)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--muted)" strokeOpacity={0.4} />}
+          <path d={path} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          {data.map((d, i) => (d.value === null ? null : <circle key={i} cx={x(i)} cy={y(d.value)} r={index === i ? 4 : 2.5} fill="var(--accent)" />))}
+        </svg>
+      )}
+      {index !== null && data[index] && (
+        <Tip left={x(index)} width={width}>
+          <div className="mb-0.5 font-medium">{short(data[index].date)}</div>
+          <div>
+            {name}: {data[index].value === null ? "Not logged" : `${data[index].value} ${unit}`}
           </div>
         </Tip>
       )}

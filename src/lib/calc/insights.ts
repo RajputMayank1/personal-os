@@ -9,6 +9,18 @@ export interface EntryLike {
   wake_time: string | null;
 }
 
+/**
+ * Whether a day has a check-in, as opposed to only health numbers (water, steps,
+ * weight), which can be logged on their own.
+ */
+export function hasCheckin(e: object | null | undefined): boolean {
+  if (!e) return false;
+  const r = e as Record<string, unknown>;
+  return ["mood", "energy", "stress", "sleep_quality", "bedtime", "wake_time", "top_focus", "went_well", "could_improve", "grateful_for", "note"].some(
+    (k) => r[k] !== null && r[k] !== undefined && r[k] !== "",
+  );
+}
+
 /** Average of the values that were actually logged; null when none were. */
 export function average(values: (number | null | undefined)[]): number | null {
   const real = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
@@ -33,7 +45,7 @@ export function dailySeries(entries: EntryLike[], dates: string[]): DayPoint[] {
     const sleep = e ? sleepMinutes(e.bedtime, e.wake_time) : null;
     return {
       date,
-      logged: Boolean(e),
+      logged: hasCheckin(e),
       mood: e?.mood ?? null,
       energy: e?.energy ?? null,
       stress: e?.stress ?? null,

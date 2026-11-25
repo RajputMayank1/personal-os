@@ -12,6 +12,7 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Quick add (+)** | Expense, income or transfer from any screen |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
+| **Health** | Water (one tap per glass), steps, sleep and weight against daily goals, streaks, and 7/30/90-day charts. Also on Today and each day in History |
 | **Money › Budgets** | Monthly limits for all spending or per category, with an even-pace marker and last month for comparison; a monthly savings target |
 | **Money › Recurring** | Rent, EMIs, subscriptions, salary. Each is either added automatically on its date or waits for you to tap Paid or Skip. Missed dates are caught up the next time you open the app |
 | **Today (money)** | Budgets close to or over their limit, and recurring payments due in the next 7 days |
@@ -74,3 +75,7 @@ supabase/tests      RLS tests that run against plain Postgres
 - Taps update the screen first and save in the background. If a save fails, the screen goes back and a notice says why, and anything you typed is kept.
 - A service worker (`public/sw.js`) keeps a copy of the main screens, so the app opens with no signal and shows a clear offline notice. Signing out removes those copies from the device.
 - Charts are plain SVG (`src/features/insights/charts.tsx`), no chart library.
+
+## Google sign-in
+
+The "Continue with Google" button appears once `NEXT_PUBLIC_GOOGLE_AUTH=1` is set. Setup steps for Google Cloud, Supabase and Vercel are in [docs/GOOGLE_SIGN_IN.md](docs/GOOGLE_SIGN_IN.md).

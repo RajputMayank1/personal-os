@@ -152,3 +152,32 @@ export const savingsTargetSchema = z.object({
     .transform((v) => (v === "" ? null : v))
     .pipe(z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, "Enter an amount like 10000").nullable()),
 });
+
+const optionalDecimal = (min: number, max: number, msg: string) =>
+  z
+    .string()
+    .trim()
+    .or(z.literal(""))
+    .transform((v) => (v === "" ? null : Number(v.replace(",", "."))))
+    .pipe(z.number({ error: msg }).min(min, msg).max(max, msg).nullable());
+
+/** Steps and weight for one day; only the fields sent are changed. */
+export const vitalsSchema = z.object({
+  entry_date: isoDate,
+  steps: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[,\s]/g, ""))
+    .pipe(z.string().regex(/^\d{0,6}$/, "Steps should be a whole number, like 8000"))
+    .transform((v) => (v === "" ? null : Number(v)))
+    .pipe(z.number().max(200000, "That's more steps than a day allows").nullable())
+    .optional(),
+  weight_kg: optionalDecimal(20, 400, "Enter your weight in kg, like 68.5").optional(),
+});
+
+export const healthGoalsSchema = z.object({
+  water_goal_ml: z.coerce.number({ error: "Water goal should be in ml" }).int().min(250, "At least 250 ml").max(10000, "At most 10,000 ml"),
+  steps_goal: z.coerce.number({ error: "Steps goal should be a number" }).int().min(500, "At least 500 steps").max(100000, "At most 100,000 steps"),
+  sleep_goal_hours: z.coerce.number({ error: "Sleep goal should be in hours" }).min(4, "At least 4 hours").max(12, "At most 12 hours"),
+  weight_goal_kg: optionalDecimal(20, 400, "Enter a goal weight in kg, like 65"),
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormAction } from "@/components/use-form-action";
+import { hasCheckin } from "@/lib/calc/insights";
 import { saveCheckin } from "./actions";
 import { FormMessage, RatingInput, SubmitButton } from "@/components/form-bits";
 import { Field, inputClass } from "@/components/ui";
@@ -21,18 +22,12 @@ export function CheckinForm({ date, entry, compact = false }: { date: string; en
         <RatingInput name="stress" label="Stress" defaultValue={entry?.stress ?? null} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <Field label="Went to bed">
           <input type="time" name="bedtime" defaultValue={t(entry?.bedtime)} className={inputClass} />
         </Field>
         <Field label="Woke up">
           <input type="time" name="wake_time" defaultValue={t(entry?.wake_time)} className={inputClass} />
-        </Field>
-        <Field label="Water (ml)">
-          <input type="number" inputMode="numeric" min={0} max={20000} step={250} name="water_ml" defaultValue={entry?.water_ml ?? ""} className={inputClass} />
-        </Field>
-        <Field label="Steps">
-          <input type="number" inputMode="numeric" min={0} max={200000} name="steps" defaultValue={entry?.steps ?? ""} className={inputClass} />
         </Field>
       </div>
 
@@ -60,7 +55,7 @@ export function CheckinForm({ date, entry, compact = false }: { date: string; en
       )}
 
       <div className="flex items-center gap-3">
-        <SubmitButton pending={pending}>{entry ? "Update check-in" : "Save check-in"}</SubmitButton>
+        <SubmitButton pending={pending}>{hasCheckin(entry) ? "Update check-in" : "Save check-in"}</SubmitButton>
         <FormMessage state={state} />
       </div>
       <p className="text-xs text-muted">Every field is optional. Anything you leave blank stays “not logged”.</p>

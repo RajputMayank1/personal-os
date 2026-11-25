@@ -2,7 +2,7 @@
 const VERSION = "v1";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
-const WARM = ["/", "/money", "/history", "/insights", "/money/budgets", "/money/recurring"];
+const WARM = ["/", "/health", "/money", "/history", "/insights", "/money/budgets", "/money/recurring"];
 const WARM_EVERY_MS = 30 * 60 * 1000;
 let lastWarm = 0;
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icon.svg", "/manifest.webmanifest"];
