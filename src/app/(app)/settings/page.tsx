@@ -37,12 +37,15 @@ export default async function SettingsPage() {
 
       <Card>
         <CardTitle>Your data</CardTitle>
-        <p className="mb-3 text-sm text-muted">Download everything you&apos;ve recorded. Your data is yours.</p>
+        <p className="mb-3 text-sm text-muted">Download everything you&apos;ve recorded. Your data is yours. Check-ins (CSV) includes your journal.</p>
         <div className="flex flex-wrap gap-2 text-sm">
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=json">Everything (JSON)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=daily_entries">Check-ins (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=transactions">Transactions (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=tasks">Tasks (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=habits">Habits (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=habit_logs">Habit log (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=workout_logs">Workouts (CSV)</a>
         </div>
       </Card>
 
@@ -75,7 +78,7 @@ export default async function SettingsPage() {
       <Card className="border-bad/40">
         <CardTitle>Delete account</CardTitle>
         <p className="mb-3 text-sm text-muted">
-          Permanently removes your account and every check-in, task, account and transaction. Export first if you want a copy.
+          Permanently removes your account and everything in it: check-ins, journal, habits, health, workouts, tasks, accounts and transactions. Export first if you want a copy.
         </p>
         <DeleteAccountForm />
       </Card>

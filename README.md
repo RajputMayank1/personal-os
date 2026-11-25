@@ -13,6 +13,8 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
 | **Health** | Water (one tap per glass), steps, sleep and weight against daily goals, streaks, and 7/30/90-day charts. Also on Today and each day in History |
+| **Habits** | Build or quit habits on the days you choose. Tick them off on Today, see streaks and best streaks, use 2 streak freezes a month, pause for sickness or travel, and tag why you skipped. Year heatmap and a 16-week heatmap per habit |
+| **Journal** | Wins, gratitude and what you'd do differently in each check-in, with a searchable journal page and a year heatmap of check-ins in History |
 | **Fitness goal** | Type what you want to achieve and by when; get a home workout plan from a built-in library of 25 exercises, each with an animated figure, steps and a tip. Mark workouts done and track progress |
 | **Money › Budgets** | Monthly limits for all spending or per category, with an even-pace marker and last month for comparison; a monthly savings target |
 | **Money › Recurring** | Rent, EMIs, subscriptions, salary. Each is either added automatically on its date or waits for you to tap Paid or Skip. Missed dates are caught up the next time you open the app |

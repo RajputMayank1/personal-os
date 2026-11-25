@@ -14,8 +14,9 @@ export default function PrivacyPage() {
       <ul>
         <li>Your account: email address, and your name if you add one. If you sign in with Google, we receive your name and email address from Google, and nothing else (no contacts, files or other Google data).</li>
         <li>Settings: timezone, currency, preferred check-in time, and your daily health goals (water, steps, sleep, goal weight).</li>
-        <li>Check-ins and health numbers you enter: mood, energy, stress, sleep times and quality, water, steps, body weight and written reflections.</li>
+        <li>Check-ins and health numbers you enter: mood, energy, stress, sleep times and quality, water, steps, body weight and your journal (wins, gratitude, what you&apos;d do differently and notes).</li>
         <li>Fitness goals you set (what you want to achieve, your level, schedule and dates) and the days you mark a workout as done. Workout plans are made by the app from its built-in exercise list; your goal is not sent to any other service.</li>
+        <li>Habits you create and the days you mark them done, skipped (with an optional reason), frozen or paused.</li>
         <li>Tasks you enter.</li>
         <li>Money you enter: account names, starting balances, transactions (amount, date, category, note), budgets and recurring payments.</li>
       </ul>

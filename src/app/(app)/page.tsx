@@ -12,6 +12,8 @@ import { HealthCard } from "@/features/health/health-card";
 import { getHealthGoals } from "@/lib/health-goals";
 import { getFitness } from "@/lib/fitness/data";
 import { WorkoutStrip } from "@/features/fitness/workout-strip";
+import { getHabits } from "@/lib/habits-data";
+import { TodayHabits } from "@/features/habits/today-habits";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
@@ -39,7 +41,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -50,6 +52,7 @@ export default async function TodayPage() {
       .is("deleted_at", null),
     supabase.from("recurring_rules").select("*").eq("paused", false).lte("next_due", addDays(today, 7)).order("next_due"),
     loadBudgetStatuses(supabase, today),
+    getHabits(supabase, user.id, addDays(today, -365)),
   ]);
   const upcoming = ((rules ?? []) as RecurringRule[]).filter((r) => !r.end_date || r.next_due <= r.end_date);
   const budgetAlerts = budgets.filter((b) => b.level !== "ok");
@@ -93,6 +96,11 @@ export default async function TodayPage() {
         <Card className="lg:col-span-2">
           <CardTitle>Top 3 for today</CardTitle>
           <TopTasks date={today} moveTo={addDays(today, 1)} tasks={(tasks ?? []) as Task[]} />
+        </Card>
+
+        <Card className="lg:row-span-2">
+          <CardTitle action={<Link href="/habits" className="text-xs text-accent">All habits</Link>}>Habits</CardTitle>
+          <TodayHabits habits={habitData.habits.filter((h) => !h.archived)} logs={habitData.logs} today={today} />
         </Card>
 
         <Card>
