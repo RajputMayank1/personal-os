@@ -9,10 +9,11 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | Screen | What it does |
 | --- | --- |
 | **Today** | Greeting, yesterday's "focus for tomorrow", top 3 tasks, today's and this month's money, the evening check-in |
-| **Quick add (+)** | Expense, income or transfer from any screen |
+| **Quick add (+)** | Fits the page you're on: water, steps and weight on Health; money in or out on Money; a top task everywhere else. Tabs switch between them |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
 | **Health** | Water (one tap per glass), steps, sleep and weight against daily goals, streaks, and 7/30/90-day charts. Also on Today and each day in History |
+| **Fitness goal** | Type what you want to achieve and by when; get a home workout plan from a built-in library of 25 exercises, each with an animated figure, steps and a tip. Mark workouts done and track progress |
 | **Money › Budgets** | Monthly limits for all spending or per category, with an even-pace marker and last month for comparison; a monthly savings target |
 | **Money › Recurring** | Rent, EMIs, subscriptions, salary. Each is either added automatically on its date or waits for you to tap Paid or Skip. Missed dates are caught up the next time you open the app |
 | **Today (money)** | Budgets close to or over their limit, and recurring payments due in the next 7 days |

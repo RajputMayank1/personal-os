@@ -1,14 +1,33 @@
 "use client";
 
-import { toast } from "./toast";
-
 import { useEffect, useRef, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { CheckSquare, HeartPulse, Plus, Wallet, X } from "lucide-react";
 import { TransactionForm } from "@/features/money/transaction-form";
 import { addStarterAccounts } from "@/features/money/actions";
-import { Button, cn } from "./ui";
-import type { Account } from "@/lib/types";
+import { addFocusTask } from "@/features/tasks/actions";
+import { addWater, saveVitals } from "@/features/health/actions";
+import { useFormAction } from "./use-form-action";
+import { useMutation } from "./use-mutation";
+import { FormMessage, SubmitButton } from "./form-bits";
+import { Button, Field, cn, inputClass } from "./ui";
+import type { Account, ActionResult } from "@/lib/types";
+
+type Kind = "task" | "money" | "health";
+
+const KINDS: { kind: Kind; label: string; title: string; Icon: typeof Plus }[] = [
+  { kind: "task", label: "Task", title: "Add a top task for today", Icon: CheckSquare },
+  { kind: "money", label: "Money", title: "Add money in or out", Icon: Wallet },
+  { kind: "health", label: "Health", title: "Log water, steps or weight", Icon: HeartPulse },
+];
+
+/** What + adds depends on where you are: health on Health, money on Money, a task elsewhere. */
+export function kindForPath(path: string): Kind {
+  if (path.startsWith("/health")) return "health";
+  if (path.startsWith("/money")) return "money";
+  return "task";
+}
 
 export function QuickAdd({
   accounts,
@@ -21,9 +40,10 @@ export function QuickAdd({
   currency: string;
   variant: "sidebar" | "fab";
 }) {
+  const path = usePathname();
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [kind, setKind] = useState<Kind>(kindForPath(path));
 
   useEffect(() => {
     const d = ref.current;
@@ -32,18 +52,22 @@ export function QuickAdd({
     if (!open && d.open) d.close();
   }, [open]);
 
-  const active = accounts.filter((a) => !a.archived);
+  const show = () => {
+    setKind(kindForPath(path));
+    setOpen(true);
+  };
+  const current = KINDS.find((k) => k.kind === kind)!;
 
   return (
     <>
       {variant === "sidebar" ? (
-        <Button className="w-full" onClick={() => setOpen(true)}>
+        <Button className="w-full" onClick={show}>
           <Plus className="size-4" /> Quick add
         </Button>
       ) : (
         <button
           aria-label="Quick add"
-          onClick={() => setOpen(true)}
+          onClick={show}
           className="-mt-5 flex size-12 items-center justify-center rounded-full bg-accent text-white shadow-lg"
         >
           <Plus className="size-6" />
@@ -54,44 +78,173 @@ export function QuickAdd({
         ref={ref}
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === ref.current && setOpen(false)}
-        className={cn(
-          "m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-surface p-0 text-text backdrop:bg-black/40",
-        )}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-surface p-0 text-text backdrop:bg-black/40"
       >
         <div className="p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold">Add money in or out</h2>
+            <h2 className="text-base font-semibold">{current.title}</h2>
             <button aria-label="Close" onClick={() => setOpen(false)} className="rounded p-1 text-muted hover:bg-surface-2">
               <X className="size-4" />
             </button>
           </div>
-          {open &&
-            (active.length === 0 ? (
-              <div className="space-y-3 text-sm">
-                <p className="text-muted">You need an account to record money against. Most people start with Cash and Bank.</p>
-                <div className="flex gap-2">
-                  <Button
-                    disabled={creating}
-                    onClick={async () => {
-                      setCreating(true);
-                      const r = await addStarterAccounts(currency);
-                      if (!r.ok) toast(r.error, { tone: "error" });
-                      setCreating(false);
-                    }}
-                  >
-                    {creating ? "Creating…" : "Create Cash and Bank"}
-                  </Button>
-                  <Link href="/money#accounts" onClick={() => setOpen(false)} className="inline-flex h-9 items-center px-3 text-accent">
-                    Set up my own
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <TransactionForm accounts={accounts} today={today} />
+
+          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-3 gap-1.5">
+            {KINDS.map(({ kind: k, label, Icon }) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={kind === k}
+                onClick={() => setKind(k)}
+                className={cn(
+                  "flex flex-col items-center gap-1 rounded-lg border py-2 text-xs font-medium",
+                  kind === k ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:bg-surface-2",
+                )}
+              >
+                <Icon className="size-5" />
+                {label}
+              </button>
             ))}
-          <p className="mt-4 text-xs text-muted">To add a top task, use the Today page.</p>
+          </div>
+
+          {open && kind === "task" && <QuickTask today={today} />}
+          {open && kind === "money" && <QuickMoney accounts={accounts} today={today} currency={currency} onLeave={() => setOpen(false)} />}
+          {open && kind === "health" && <QuickHealth today={today} />}
         </div>
       </dialog>
     </>
+  );
+}
+
+function QuickTask({ today }: { today: string }) {
+  const { state, onSubmit } = useFormAction(addFocusTask, {
+    clearOnSubmit: true,
+    instant: (fd) => (String(fd.get("title") ?? "").trim() ? "Task added to today's top 3" : null),
+  });
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <input type="hidden" name="focus_date" value={today} />
+      <Field label="Task">
+        <input name="title" required maxLength={200} autoFocus placeholder="What would make today a good day?" className={inputClass} />
+      </Field>
+      <div className="flex items-center gap-3">
+        <SubmitButton pending={false}>Add task</SubmitButton>
+        <FormMessage state={state} />
+      </div>
+      <p className="text-xs text-muted">Today holds up to 3 top tasks, so the list stays doable.</p>
+    </form>
+  );
+}
+
+function QuickMoney({ accounts, today, currency, onLeave }: { accounts: Account[]; today: string; currency: string; onLeave: () => void }) {
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (accounts.some((a) => !a.archived)) return <TransactionForm accounts={accounts} today={today} />;
+  return (
+    <div className="space-y-3 text-sm">
+      <p className="text-muted">You need an account to record money against. Most people start with Cash and Bank.</p>
+      <div className="flex gap-2">
+        <Button
+          disabled={creating}
+          onClick={async () => {
+            setCreating(true);
+            const r = await addStarterAccounts(currency);
+            if (!r.ok) setError(r.error);
+            setCreating(false);
+          }}
+        >
+          {creating ? "Creating…" : "Create Cash and Bank"}
+        </Button>
+        <Link href="/money#accounts" onClick={onLeave} className="inline-flex h-9 items-center px-3 text-accent">
+          Set up my own
+        </Link>
+      </div>
+      {error && <p className="text-bad">{error}</p>}
+    </div>
+  );
+}
+
+function QuickHealth({ today }: { today: string }) {
+  const { run } = useMutation();
+  const [note, setNote] = useState<ActionResult | null>(null);
+  const [water, setWater] = useState(0);
+
+  const drink = (ml: number) => {
+    setWater((w) => w + ml);
+    setNote({ ok: true, message: `Added ${ml} ml of water` });
+    run(
+      () => addWater(today, ml),
+      undefined,
+      {
+        undo: () => {
+          setWater((w) => w - ml);
+          setNote({ ok: false, error: "Couldn't save water. Please try again." });
+        },
+      },
+    );
+  };
+
+  const save = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData();
+    fd.set("entry_date", today);
+    let any = false;
+    for (const name of ["steps", "weight_kg"]) {
+      const v = String(new FormData(form).get(name) ?? "").trim();
+      if (v) {
+        fd.set(name, v);
+        any = true;
+      }
+    }
+    if (!any) return setNote({ ok: false, error: "Enter your steps or weight first." });
+    setNote({ ok: true, message: "Saving…" });
+    run(async () => {
+      const r = await saveVitals(null, fd);
+      setNote(r.ok ? { ok: true, message: "Saved" } : r);
+      if (r.ok) form.reset();
+      return r.ok ? r : { ok: true };
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className="mb-1.5 text-xs font-medium text-muted">Water{water > 0 && ` · +${water} ml just now`}</div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            [250, "Glass", "250 ml"],
+            [500, "Bottle", "500 ml"],
+            [1000, "Large bottle", "1 L"],
+          ].map(([ml, label, amount]) => (
+            <button
+              key={ml}
+              type="button"
+              onClick={() => drink(Number(ml))}
+              aria-label={`Add ${amount} of water`}
+              className="rounded-lg border border-border py-2 text-sm hover:bg-surface-2"
+            >
+              <div className="font-medium">+{amount}</div>
+              <div className="text-xs text-muted">{label}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+      <form onSubmit={save} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Steps today">
+            <input name="steps" inputMode="numeric" placeholder="8000" className={inputClass} />
+          </Field>
+          <Field label="Weight (kg)">
+            <input name="weight_kg" inputMode="decimal" placeholder="68.5" className={inputClass} />
+          </Field>
+        </div>
+        <SubmitButton pending={false} variant="secondary">Save</SubmitButton>
+      </form>
+      <FormMessage state={note} />
+      <Link href="/health" className="block text-xs text-accent" onClick={() => document.querySelector<HTMLDialogElement>("dialog[open]")?.close()}>
+        See goals and trends
+      </Link>
+    </div>
   );
 }

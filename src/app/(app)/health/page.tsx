@@ -8,6 +8,8 @@ import { formatDuration } from "@/lib/calc/sleep";
 import { Card, CardTitle, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
 import { HealthCard } from "@/features/health/health-card";
 import { HealthGoalsForm } from "@/features/health/goals-form";
+import { FitnessSection } from "@/features/fitness/fitness-section";
+import { getFitness } from "@/lib/fitness/data";
 import { BarsChart, TrendChart } from "@/features/insights/charts";
 import type { DailyEntry } from "@/lib/types";
 
@@ -19,7 +21,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
   const { days: d } = await searchParams;
   const days = RANGES.find((n) => String(n) === d) ?? 7;
   const { supabase, user } = await requireUser();
-  const [profile, goals] = await Promise.all([getProfile(supabase, user.id), getHealthGoals(supabase, user.id)]);
+  const [profile, goals, fitness] = await Promise.all([getProfile(supabase, user.id), getHealthGoals(supabase, user.id), getFitness(supabase, user.id)]);
   const today = localToday(profile.timezone);
   // Load at least 90 days so streaks and the last weigh-in are right whatever range you view.
   const since = addDays(today, -Math.max(days, 90) + 1);
@@ -45,7 +47,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
     <div className="space-y-5">
       <PageHeader
         title="Health"
-        sub="Water, steps, sleep and weight"
+        sub="Water, steps, sleep, weight and workouts"
         action={
           <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
             {RANGES.map((n) => (
@@ -73,6 +75,8 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
           </p>
         )}
       </Card>
+
+      <FitnessSection fitness={fitness} today={today} />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Average sleep" value={formatDuration(summary.avgSleepMin)} sub={summary.logged.sleep ? `goal met ${summary.sleepDays} of ${summary.logged.sleep} ${summary.logged.sleep === 1 ? "night" : "nights"}` : "not logged"} />
