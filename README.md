@@ -18,6 +18,10 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Insights** | 7 or 30 days of mood, energy, stress, sleep and spending; a sleep-vs-mood pattern once there's enough data |
 | **Settings** | Name, timezone, currency, check-in time, export (JSON/CSV), restore deleted items, delete account |
 
+## Publishing to Google Play
+
+See [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Store assets are in `store/`.
+
 ## Run it locally (Windows, macOS or Linux)
 
 You need Node.js 20+ and Docker Desktop (for the local Supabase).
@@ -30,7 +34,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in with any email. Local emails are caught by Mailpit at http://127.0.0.1:54324, where you click the sign-in link.
+Open http://localhost:3000 and sign in with an email link or a password. Local emails are caught by Mailpit at http://127.0.0.1:54324.
 
 ## Tests
 

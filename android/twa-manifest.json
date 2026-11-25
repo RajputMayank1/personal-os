@@ -1,0 +1,20 @@
+{
+  "packageId": "app.personalos.tracker",
+  "host": "YOUR-DOMAIN",
+  "name": "Personal OS",
+  "launcherName": "Personal OS",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#3b5bdb",
+  "navigationColor": "#3b5bdb",
+  "backgroundColor": "#f7f7f5",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://YOUR-DOMAIN/icons/icon-512.png",
+  "maskableIconUrl": "https://YOUR-DOMAIN/icons/maskable-512.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "minSdkVersion": 21,
+  "fallbackType": "customtabs",
+  "webManifestUrl": "https://YOUR-DOMAIN/manifest.webmanifest"
+}
