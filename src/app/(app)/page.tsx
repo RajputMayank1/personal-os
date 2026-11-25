@@ -14,6 +14,8 @@ import { getFitness } from "@/lib/fitness/data";
 import { WorkoutStrip } from "@/features/fitness/workout-strip";
 import { getHabits } from "@/lib/habits-data";
 import { TodayHabits } from "@/features/habits/today-habits";
+import { getTrackers } from "@/lib/trackers-data";
+import { TrackerDay } from "@/features/trackers/tracker-day";
 import { getExperiments } from "@/lib/experiments-data";
 import { experimentState } from "@/lib/calc/experiments";
 import { ExperimentTracker } from "@/features/experiments/tracker";
@@ -46,7 +48,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, trackerData] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -60,7 +62,10 @@ export default async function TodayPage() {
     getHabits(supabase, user.id, addDays(today, -365)),
     supabase.from("accounts").select("*").order("created_at"),
     getExperiments(supabase, user.id),
+    getTrackers(supabase, user.id, today),
   ]);
+  const trackers = trackerData.trackers.filter((t) => !t.archived);
+  const trackerToday = new Map(trackerData.entries.filter((e) => e.entry_date === today).map((e) => [e.tracker_id, e.data]));
   const liveExperiments = exp.experiments.filter((e) => ["running", "upcoming"].includes(experimentState(e, today)));
   const upcoming = ((rules ?? []) as RecurringRule[]).filter((r) => !r.end_date || r.next_due <= r.end_date);
   const budgetAlerts = budgets.filter((b) => b.level !== "ok");
@@ -144,6 +149,19 @@ export default async function TodayPage() {
           <CardTitle action={<Link href="/habits" className="text-xs text-accent">All habits</Link>}>Habits</CardTitle>
           <TodayHabits habits={habitData.habits.filter((h) => !h.archived)} logs={habitData.logs} today={today} />
         </Card>
+
+        {trackers.length > 0 && (
+          <Card className="lg:col-span-2">
+            <CardTitle action={<Link href="/trackers" className="text-xs text-accent">All trackers</Link>}>Trackers</CardTitle>
+            <ul className="divide-y divide-border">
+              {trackers.map((t) => (
+                <li key={t.id} className="py-3 first:pt-0 last:pb-0">
+                  <TrackerDay tracker={t} date={today} data={trackerToday.get(t.id)} compact />
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <Card>
           <CardTitle action={<Link href="/money" className="text-xs text-accent">See all</Link>}>Money</CardTitle>
