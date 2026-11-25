@@ -181,3 +181,13 @@ export const healthGoalsSchema = z.object({
   sleep_goal_hours: z.coerce.number({ error: "Sleep goal should be in hours" }).min(4, "At least 4 hours").max(12, "At most 12 hours"),
   weight_goal_kg: optionalDecimal(20, 400, "Enter a goal weight in kg, like 65"),
 });
+
+export const fitnessGoalSchema = z.object({
+  goal_text: z.string().trim().min(1, "Tell us what you'd like to achieve").max(200, "Keep it under 200 characters"),
+  category: z.enum(["lose_weight", "strength", "stamina", "core", "flexibility", "posture", "calm"], { error: "Pick what to focus on" }),
+  level: z.enum(["beginner", "intermediate", "advanced"], { error: "Pick your level" }),
+  days_per_week: z.coerce.number({ error: "Pick days a week" }).int().min(2, "At least 2 days a week").max(7, "At most 7 days a week"),
+  minutes: z.coerce.number({ error: "Pick a workout length" }).refine((m) => [10, 20, 30, 45].includes(m), "Pick 10, 20, 30 or 45 minutes"),
+  start_date: isoDate,
+  days: z.coerce.number({ error: "Pick when you want to get there" }).int().min(7, "At least a week").max(365, "At most a year"),
+});

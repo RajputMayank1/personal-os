@@ -10,6 +10,8 @@ import { CheckinForm } from "@/features/checkin/checkin-form";
 import { TopTasks } from "@/features/tasks/top-tasks";
 import { HealthCard } from "@/features/health/health-card";
 import { getHealthGoals } from "@/lib/health-goals";
+import { getFitness } from "@/lib/fitness/data";
+import { WorkoutStrip } from "@/features/fitness/workout-strip";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
@@ -27,7 +29,12 @@ function greeting(hour: number) {
 
 export default async function TodayPage() {
   const { supabase, user } = await requireUser();
-  const [profile, added, goals] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase), getHealthGoals(supabase, user.id)]);
+  const [profile, added, goals, fitness] = await Promise.all([
+    getProfile(supabase, user.id),
+    syncRecurring(supabase),
+    getHealthGoals(supabase, user.id),
+    getFitness(supabase, user.id),
+  ]);
   const today = localToday(profile.timezone);
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
@@ -115,6 +122,7 @@ export default async function TodayPage() {
           goals={goals}
           lastWeight={lastWeight != null ? Number(lastWeight) : null}
         />
+        <WorkoutStrip fitness={fitness} today={today} />
       </Card>
 
       {(budgetAlerts.length > 0 || upcoming.length > 0) && (
