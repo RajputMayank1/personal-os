@@ -12,6 +12,17 @@ export interface UserSettings {
   enabled_modules: string[];
   theme: "system" | "light" | "dark";
   checkin_reminder_time: string | null;
+  water_goal_ml?: number;
+  steps_goal?: number;
+  sleep_goal_min?: number;
+  weight_goal_kg?: string | null;
+}
+
+export interface HealthGoals {
+  water_ml: number;
+  steps: number;
+  sleep_min: number;
+  weight_kg: number | null;
 }
 
 export interface DailyEntry {
@@ -25,6 +36,7 @@ export interface DailyEntry {
   sleep_quality: number | null;
   water_ml: number | null;
   steps: number | null;
+  weight_kg?: string | null;
   top_focus: string | null;
   went_well: string | null;
   could_improve: string | null;

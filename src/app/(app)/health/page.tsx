@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { getHealthGoals } from "@/lib/health-goals";
+import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/dates";
+import { formatLitres, goalStreak, healthSeries, healthSummary, weightTrend } from "@/lib/calc/health";
+import { formatDuration } from "@/lib/calc/sleep";
+import { Card, CardTitle, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
+import { HealthCard } from "@/features/health/health-card";
+import { HealthGoalsForm } from "@/features/health/goals-form";
+import { BarsChart, TrendChart } from "@/features/insights/charts";
+import type { DailyEntry } from "@/lib/types";
+
+export const metadata = { title: "Health · Personal OS" };
+
+const RANGES = [7, 30, 90] as const;
+
+export default async function HealthPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  const { days: d } = await searchParams;
+  const days = RANGES.find((n) => String(n) === d) ?? 7;
+  const { supabase, user } = await requireUser();
+  const [profile, goals] = await Promise.all([getProfile(supabase, user.id), getHealthGoals(supabase, user.id)]);
+  const today = localToday(profile.timezone);
+  // Load at least 90 days so streaks and the last weigh-in are right whatever range you view.
+  const since = addDays(today, -Math.max(days, 90) + 1);
+  const { data } = await supabase
+    .from("daily_entries")
+    .select("entry_date,water_ml,steps,weight_kg,bedtime,wake_time")
+    .gte("entry_date", since)
+    .lte("entry_date", today)
+    .order("entry_date");
+
+  const entries = (data ?? []) as DailyEntry[];
+  const all = healthSeries(entries, dateRange(since, today));
+  const range = all.slice(-days);
+  const todayPoint = all[all.length - 1];
+  const summary = healthSummary(range, goals);
+  const weight = weightTrend(range);
+  const lastWeight = weightTrend(all.slice(0, -1))?.latest ?? null;
+  const waterStreak = goalStreak(all, (p) => p.water, goals.water_ml);
+  const stepsStreak = goalStreak(all, (p) => p.steps, goals.steps);
+  const anyData = summary.logged.water + summary.logged.steps + summary.logged.sleep > 0 || weight !== null;
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Health"
+        sub="Water, steps, sleep and weight"
+        action={
+          <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
+            {RANGES.map((n) => (
+              <Link key={n} href={`/health?days=${n}`} className={cn("rounded-md px-3 py-1", days === n ? "bg-surface font-medium shadow-sm" : "text-muted")}>
+                {n}d
+              </Link>
+            ))}
+          </div>
+        }
+      />
+
+      <Card>
+        <CardTitle>Today</CardTitle>
+        <HealthCard
+          date={today}
+          values={{ water: todayPoint.water, steps: todayPoint.steps, weight: todayPoint.weight, sleepMin: todayPoint.sleepMin }}
+          goals={goals}
+          lastWeight={lastWeight}
+          sleepHref="/#checkin"
+        />
+        {(waterStreak > 1 || stepsStreak > 1) && (
+          <p className="mt-3 text-sm">
+            {waterStreak > 1 && <>💧 Water goal <b>{waterStreak} days</b> in a row. </>}
+            {stepsStreak > 1 && <>👟 Steps goal <b>{stepsStreak} days</b> in a row.</>}
+          </p>
+        )}
+      </Card>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Average sleep" value={formatDuration(summary.avgSleepMin)} sub={summary.logged.sleep ? `goal met ${summary.sleepDays} of ${summary.logged.sleep} ${summary.logged.sleep === 1 ? "night" : "nights"}` : "not logged"} />
+        <Stat label="Average steps" value={summary.avgSteps?.toLocaleString("en-IN") ?? "—"} sub={summary.logged.steps ? `goal met ${summary.stepsDays} of ${summary.logged.steps} ${summary.logged.steps === 1 ? "day" : "days"}` : "not logged"} />
+        <Stat label="Average water" value={formatLitres(summary.avgWater)} sub={summary.logged.water ? `goal met ${summary.waterDays} of ${summary.logged.water} ${summary.logged.water === 1 ? "day" : "days"}` : "not logged"} />
+        <Stat
+          label="Weight"
+          value={weight ? `${weight.latest} kg` : "—"}
+          sub={weight?.change != null ? `${weight.change > 0 ? "+" : ""}${weight.change} kg since ${formatShortDate(weight.since)}` : weight ? "one weigh-in so far" : "not logged"}
+        />
+      </div>
+
+      {!anyData ? (
+        <EmptyState title={`Nothing logged in the last ${days} days`}>Tap +250 ml when you drink water, add your steps and weight above, and your trends will appear here.</EmptyState>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card>
+            <CardTitle>Steps</CardTitle>
+            <BarsChart data={range.map((p) => ({ date: p.date, v: p.steps }))} dataKey="v" name="Steps" goal={goals.steps} />
+          </Card>
+          <Card>
+            <CardTitle>Water (ml)</CardTitle>
+            <BarsChart data={range.map((p) => ({ date: p.date, v: p.water }))} dataKey="v" name="Water" unit=" ml" goal={goals.water_ml} />
+          </Card>
+          <Card>
+            <CardTitle>Sleep (hours)</CardTitle>
+            <BarsChart
+              data={range.map((p) => ({ date: p.date, v: p.sleepMin === null ? null : Math.round(p.sleepMin / 6) / 10 }))}
+              dataKey="v"
+              name="Sleep"
+              format="hours"
+              goal={goals.sleep_min / 60}
+            />
+          </Card>
+          <Card>
+            <CardTitle>Weight (kg)</CardTitle>
+            {weight ? (
+              <TrendChart data={range.map((p) => ({ date: p.date, value: p.weight }))} name="Weight" unit="kg" goal={goals.weight_kg} />
+            ) : (
+              <EmptyState title="No weigh-ins in this period">Add your weight on the card above. Once a week is enough to see a trend.</EmptyState>
+            )}
+          </Card>
+        </div>
+      )}
+
+      <Card>
+        <CardTitle>Daily goals</CardTitle>
+        <HealthGoalsForm goals={goals} />
+        <p className="mt-3 text-xs text-muted">
+          A common starting point is 2–3 litres of water, 7–9 hours of sleep and 7,000–10,000 steps. This app isn&apos;t medical advice;
+          talk to a doctor about what&apos;s right for you.
+        </p>
+      </Card>
+    </div>
+  );
+}

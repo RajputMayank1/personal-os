@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
+import { hasCheckin } from "@/lib/calc/insights";
 import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/dates";
@@ -26,7 +27,7 @@ export default async function HistoryPage() {
 
   const byDate = new Map(((entries ?? []) as DailyEntry[]).map((e) => [e.entry_date, e]));
   const dates = dateRange(start, today).reverse();
-  const logged = dates.filter((d) => byDate.has(d)).length;
+  const logged = dates.filter((d) => hasCheckin(byDate.get(d))).length;
 
   return (
     <div>
@@ -34,7 +35,8 @@ export default async function HistoryPage() {
       <Card flush>
         <ul className="divide-y divide-border">
           {dates.map((d) => {
-            const e = byDate.get(d);
+            const raw = byDate.get(d);
+            const e = hasCheckin(raw) ? raw : undefined;
             const dayTasks = ((tasks ?? []) as Pick<Task, "focus_date" | "status">[]).filter((t) => t.focus_date === d);
             const done = dayTasks.filter((t) => t.status === "completed").length;
             const spent = cashFlow(((txs ?? []) as Transaction[]).filter((t) => t.occurred_on === d)).expense;
@@ -52,7 +54,9 @@ export default async function HistoryPage() {
                       <span>Sleep {formatDuration(sleepMinutes(e.bedtime, e.wake_time))}</span>
                     </span>
                   ) : (
-                    <span className="flex-1 text-xs text-muted">Not logged</span>
+                    <span className="flex-1 text-xs text-muted">
+                      {raw?.water_ml || raw?.steps || raw?.weight_kg ? "Health only, no check-in" : "Not logged"}
+                    </span>
                   )}
                   <span className="hidden text-xs text-muted sm:inline">
                     {dayTasks.length > 0 && `${done}/${dayTasks.length} tasks`}

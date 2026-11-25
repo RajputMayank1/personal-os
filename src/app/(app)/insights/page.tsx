@@ -6,7 +6,9 @@ import { addDays, dateRange, localToday } from "@/lib/calc/dates";
 import { cashFlow, formatMoney, spendingByDay } from "@/lib/calc/finance";
 import { average, dailySeries, moodBySleep } from "@/lib/calc/insights";
 import { Card, CardTitle, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
-import { BarsChart, MoodChart } from "@/features/insights/charts";
+import { BarsChart, MoodChart, TrendChart } from "@/features/insights/charts";
+import { healthSeries } from "@/lib/calc/health";
+import { getHealthGoals } from "@/lib/health-goals";
 import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "Insights · Personal OS" };
@@ -15,7 +17,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const { days: d } = await searchParams;
   const days = d === "30" ? 30 : 7;
   const { supabase, user } = await requireUser();
-  const [profile] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
+  const [profile, , goals] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase), getHealthGoals(supabase, user.id)]);
   const today = localToday(profile.timezone);
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
@@ -38,6 +40,9 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const pattern = moodBySleep(dailySeries((older ?? []) as DailyEntry[], dateRange(addDays(today, -89), today)));
   const money = (n: number) => formatMoney(n, profile.currency);
   const avgSleep = average(series.map((p) => p.sleepHours));
+  const health = healthSeries((entries ?? []) as DailyEntry[], dates);
+  const hasSteps = health.some((p) => p.steps);
+  const hasWeight = health.some((p) => p.weight !== null);
 
   return (
     <div className="space-y-5">
@@ -88,9 +93,26 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
           </Card>
           <Card>
             <CardTitle>Sleep (hours)</CardTitle>
-            <BarsChart data={series.map((p) => ({ date: p.date, sleep: p.sleepHours }))} dataKey="sleep" name="Sleep" format="hours" />
+            <BarsChart data={series.map((p) => ({ date: p.date, sleep: p.sleepHours }))} dataKey="sleep" name="Sleep" format="hours" goal={goals.sleep_min / 60} />
           </Card>
         </>
+      )}
+
+      {(hasSteps || hasWeight) && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {hasSteps && (
+            <Card>
+              <CardTitle action={<Link href="/health" className="text-xs text-accent">Health</Link>}>Steps</CardTitle>
+              <BarsChart data={health.map((p) => ({ date: p.date, v: p.steps }))} dataKey="v" name="Steps" goal={goals.steps} />
+            </Card>
+          )}
+          {hasWeight && (
+            <Card>
+              <CardTitle action={<Link href="/health" className="text-xs text-accent">Health</Link>}>Weight (kg)</CardTitle>
+              <TrendChart data={health.map((p) => ({ date: p.date, value: p.weight }))} name="Weight" unit="kg" goal={goals.weight_kg} />
+            </Card>
+          )}
+        </div>
       )}
 
       <Card>

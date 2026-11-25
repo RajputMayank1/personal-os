@@ -90,7 +90,7 @@ Personal OS is a personal tracker, not a medical or financial advice tool.
 | Content rating | Fill the questionnaire: no violence, no user-to-user interaction, no gambling. Expect "Everyone" or "3+". |
 | Target audience | 18 and over (avoids the stricter children's rules) |
 | Data safety | See below |
-| Health apps declaration | Tracks mood, sleep and steps for personal wellness; not a medical device. Category: wellness / fitness tracking. |
+| Health apps declaration | Tracks mood, sleep, water, steps and body weight that you enter, for personal wellness; not a medical device. Category: wellness / fitness tracking. |
 | Financial features | None: no payments, loans, banking or investments; personal record-keeping only. |
 | Government app / News app | No |
 
@@ -105,8 +105,8 @@ Personal OS is a personal tracker, not a medical or financial advice tool.
 | Personal info → Email address | Yes | Account management | Required |
 | Personal info → Name | Yes | App functionality | Optional |
 | Financial info → Other financial info (transactions you enter) | Yes | App functionality | Optional |
-| Health and fitness → Health info (mood, sleep) | Yes | App functionality | Optional |
-| Health and fitness → Fitness info (steps) | Yes | App functionality | Optional |
+| Health and fitness → Health info (mood, sleep, body weight) | Yes | App functionality | Optional |
+| Health and fitness → Fitness info (steps, water) | Yes | App functionality | Optional |
 | Messages / other user content → Other in-app content (reflections, tasks) | Yes | App functionality | Optional |
 
 Nothing is used for advertising or analytics, and nothing is processed "ephemerally only".

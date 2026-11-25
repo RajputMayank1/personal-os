@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarDays, LineChart, Settings, Sun, Wallet } from "lucide-react";
+import { CalendarDays, HeartPulse, LineChart, Settings, Sun, Wallet } from "lucide-react";
 import { cn } from "./ui";
 import { QuickAdd } from "./quick-add";
 import type { Account } from "@/lib/types";
 
 const NAV = [
   { href: "/", label: "Today", icon: Sun },
+  { href: "/health", label: "Health", icon: HeartPulse },
   { href: "/history", label: "History", icon: CalendarDays },
   { href: "/money", label: "Money", icon: Wallet },
   { href: "/insights", label: "Insights", icon: LineChart },
@@ -68,28 +69,34 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
         </form>
       </aside>
 
-      {/* Mobile: settings sits top-right; the rest is in the bottom bar */}
-      <Link
-        href="/settings"
-        aria-label="Settings"
-        onClick={onNav("/settings")}
-        className={cn(
-          "fixed right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-30 rounded-full p-2 md:hidden",
-          isActive(path, "/settings") ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2",
-        )}
-      >
-        <Settings className="size-5" />
-      </Link>
+      {/* Mobile: history and settings sit top-right; the rest is in the bottom bar */}
+      <div className="fixed right-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex gap-1 md:hidden">
+        {[
+          { href: "/history", label: "History", Icon: CalendarDays },
+          { href: "/settings", label: "Settings", Icon: Settings },
+        ].map(({ href, label, Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            prefetch
+            aria-label={label}
+            onClick={onNav(href)}
+            className={cn("rounded-full p-2", isActive(path, href) ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2")}
+          >
+            <Icon className="size-5" />
+          </Link>
+        ))}
+      </div>
 
       {/* Mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {NAV.slice(0, 2).map(({ href, label, icon: Icon }) => (
+        {[NAV[0], NAV[1]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
         <div className="flex items-center justify-center">
           <QuickAdd accounts={accounts} today={today} currency={currency} variant="fab" />
         </div>
-        {NAV.slice(2, 4).map(({ href, label, icon: Icon }) => (
+        {[NAV[3], NAV[4]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
       </nav>

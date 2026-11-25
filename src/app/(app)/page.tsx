@@ -3,11 +3,13 @@ import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { addDays, formatLongDate, localHour, localToday, monthStart } from "@/lib/calc/dates";
 import { cashFlow, formatMoney } from "@/lib/calc/finance";
-import { dailySeries, loggingStreak, sustainedLowMood } from "@/lib/calc/insights";
+import { dailySeries, hasCheckin, loggingStreak, sustainedLowMood } from "@/lib/calc/insights";
 import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
 import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { CheckinForm } from "@/features/checkin/checkin-form";
 import { TopTasks } from "@/features/tasks/top-tasks";
+import { HealthCard } from "@/features/health/health-card";
+import { getHealthGoals } from "@/lib/health-goals";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
@@ -25,7 +27,7 @@ function greeting(hour: number) {
 
 export default async function TodayPage() {
   const { supabase, user } = await requireUser();
-  const [profile, added] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
+  const [profile, added, goals] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase), getHealthGoals(supabase, user.id)]);
   const today = localToday(profile.timezone);
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
@@ -51,11 +53,12 @@ export default async function TodayPage() {
   const monthTx = (txs ?? []) as Transaction[];
   const todayFlow = cashFlow(monthTx.filter((t) => t.occurred_on === today));
   const monthFlow = cashFlow(monthTx);
-  const streak = loggingStreak(new Set(allEntries.map((e) => e.entry_date)), today, addDays);
+  const streak = loggingStreak(new Set(allEntries.filter(hasCheckin).map((e) => e.entry_date)), today, addDays);
   const last14 = dailySeries(allEntries, Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)));
   const hour = localHour(profile.timezone);
   const name = profile.display_name?.split(" ")[0];
   const money = (n: number) => formatMoney(n, profile.currency);
+  const lastWeight = [...allEntries].reverse().find((e) => e.entry_date < today && e.weight_kg != null)?.weight_kg;
 
   return (
     <div className="space-y-5">
@@ -99,6 +102,21 @@ export default async function TodayPage() {
         </Card>
       </div>
 
+      <Card>
+        <CardTitle action={<Link href="/health" className="text-xs text-accent">Trends</Link>}>Health</CardTitle>
+        <HealthCard
+          date={today}
+          values={{
+            water: todayEntry?.water_ml ?? null,
+            steps: todayEntry?.steps ?? null,
+            weight: todayEntry?.weight_kg != null ? Number(todayEntry.weight_kg) : null,
+            sleepMin: todayEntry ? sleepMinutes(todayEntry.bedtime, todayEntry.wake_time) : null,
+          }}
+          goals={goals}
+          lastWeight={lastWeight != null ? Number(lastWeight) : null}
+        />
+      </Card>
+
       {(budgetAlerts.length > 0 || upcoming.length > 0) && (
         <div className="grid gap-5 lg:grid-cols-2">
           {budgetAlerts.length > 0 && (
@@ -118,7 +136,7 @@ export default async function TodayPage() {
 
       <Card>
         <CardTitle>Yesterday</CardTitle>
-        {yEntry ? (
+        {yEntry && hasCheckin(yEntry) ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat label="Mood" value={yEntry.mood ? `${yEntry.mood}/5` : "—"} />
             <Stat label="Energy" value={yEntry.energy ? `${yEntry.energy}/5` : "—"} />
@@ -136,7 +154,7 @@ export default async function TodayPage() {
       </Card>
 
       <Card id="checkin">
-        <CardTitle>{todayEntry ? "Today's check-in (saved)" : "Today's check-in"}</CardTitle>
+        <CardTitle>{hasCheckin(todayEntry) ? "Today's check-in (saved)" : "Today's check-in"}</CardTitle>
         <CheckinForm date={today} entry={todayEntry} />
       </Card>
     </div>

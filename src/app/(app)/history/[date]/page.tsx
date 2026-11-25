@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { getHealthGoals } from "@/lib/health-goals";
+import { HealthCard } from "@/features/health/health-card";
+import { sleepMinutes } from "@/lib/calc/sleep";
 import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, formatLongDate, isISODate, localToday } from "@/lib/calc/dates";
@@ -15,7 +18,7 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
   if (!isISODate(date)) notFound();
 
   const { supabase, user } = await requireUser();
-  const [profile] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
+  const [profile, , goals] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase), getHealthGoals(supabase, user.id)]);
   const today = localToday(profile.timezone);
   if (date > today) notFound();
 
@@ -48,6 +51,21 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
           </div>
         }
       />
+
+      <Card>
+        <CardTitle>Health</CardTitle>
+        <HealthCard
+          date={date}
+          values={{
+            water: entry?.water_ml ?? null,
+            steps: entry?.steps ?? null,
+            weight: entry?.weight_kg != null ? Number(entry.weight_kg) : null,
+            sleepMin: entry ? sleepMinutes(entry.bedtime, entry.wake_time) : null,
+          }}
+          goals={goals}
+          sleepHref="#checkin"
+        />
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
@@ -83,7 +101,7 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
         </Card>
       </div>
 
-      <Card>
+      <Card id="checkin">
         <CardTitle>Check-in</CardTitle>
         <CheckinForm date={date} entry={(entry as DailyEntry | null) ?? null} />
       </Card>
