@@ -5,7 +5,14 @@ import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, localToday } from "@/lib/calc/dates";
 import { cashFlow, formatMoney, spendingByDay } from "@/lib/calc/finance";
 import { average, dailySeries, moodBySleep } from "@/lib/calc/insights";
-import { Card, CardTitle, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
+import {
+  Card,
+  CardTitle,
+  EmptyState,
+  PageHeader,
+  Stat,
+  cn,
+} from "@/components/ui";
 import { BarsChart, MoodChart, TrendChart } from "@/features/insights/charts";
 import { healthSeries } from "@/lib/calc/health";
 import { getHealthGoals } from "@/lib/health-goals";
@@ -13,22 +20,48 @@ import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "Insights · Personal OS" };
 
-export default async function InsightsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+export default async function InsightsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ days?: string }>;
+}) {
   const { days: d } = await searchParams;
   const days = d === "30" ? 30 : 7;
   const { supabase, user } = await requireUser();
-  const [profile, , goals] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase), getHealthGoals(supabase, user.id)]);
+  const [profile, , goals] = await Promise.all([
+    getProfile(supabase, user.id),
+    syncRecurring(supabase),
+    getHealthGoals(supabase, user.id),
+  ]);
   const today = localToday(profile.timezone);
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: older }] = await Promise.all([
-    supabase.from("daily_entries").select("*").gte("entry_date", start).lte("entry_date", today),
-    supabase.from("tasks").select("focus_date,status").gte("focus_date", start).lte("focus_date", today).is("deleted_at", null),
-    supabase.from("transactions").select("*").gte("occurred_on", start).lte("occurred_on", today).is("deleted_at", null),
-    // A longer window for the sleep/mood pattern, which needs more data.
-    supabase.from("daily_entries").select("*").gte("entry_date", addDays(today, -89)),
-  ]);
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: older }] =
+    await Promise.all([
+      supabase
+        .from("daily_entries")
+        .select("*")
+        .gte("entry_date", start)
+        .lte("entry_date", today),
+      supabase
+        .from("tasks")
+        .select("focus_date,status")
+        .gte("focus_date", start)
+        .lte("focus_date", today)
+        .is("deleted_at", null),
+      supabase
+        .from("transactions")
+        .select("*")
+        .gte("occurred_on", start)
+        .lte("occurred_on", today)
+        .is("deleted_at", null),
+      // A longer window for the sleep/mood pattern, which needs more data.
+      supabase
+        .from("daily_entries")
+        .select("*")
+        .gte("entry_date", addDays(today, -89)),
+    ]);
 
   const series = dailySeries((entries ?? []) as DailyEntry[], dates);
   const logged = series.filter((p) => p.logged).length;
@@ -37,7 +70,12 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const spend = spendingByDay(txList, dates);
   const taskList = (tasks ?? []) as Pick<Task, "focus_date" | "status">[];
   const done = taskList.filter((t) => t.status === "completed").length;
-  const pattern = moodBySleep(dailySeries((older ?? []) as DailyEntry[], dateRange(addDays(today, -89), today)));
+  const pattern = moodBySleep(
+    dailySeries(
+      (older ?? []) as DailyEntry[],
+      dateRange(addDays(today, -89), today),
+    ),
+  );
   const money = (n: number) => formatMoney(n, profile.currency);
   const avgSleep = average(series.map((p) => p.sleepHours));
   const health = healthSeries((entries ?? []) as DailyEntry[], dates);
@@ -50,50 +88,91 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         title="Insights"
         sub={`${logged} of ${days} days logged`}
         action={
-          <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
-            {[7, 30].map((n) => (
-              <Link
-                key={n}
-                href={`/insights?days=${n}`}
-                className={cn("rounded-md px-3 py-1", days === n ? "bg-surface font-medium shadow-sm" : "text-muted")}
-              >
-                {n} days
-              </Link>
-            ))}
+          <div className="flex items-center gap-2">
+            <Link
+              href="/review"
+              className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
+            >
+              Weekly review
+            </Link>
+            <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
+              {[7, 30].map((n) => (
+                <Link
+                  key={n}
+                  href={`/insights?days=${n}`}
+                  className={cn(
+                    "rounded-md px-3 py-1",
+                    days === n
+                      ? "bg-surface font-medium shadow-sm"
+                      : "text-muted",
+                  )}
+                >
+                  {n} days
+                </Link>
+              ))}
+            </div>
           </div>
         }
       />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Average mood" value={average(series.map((p) => p.mood)) ?? "—"} sub="out of 5, logged days only" />
-        <Stat label="Average sleep" value={avgSleep === null ? "—" : `${avgSleep} h`} />
-        <Stat label="Top tasks done" value={taskList.length ? `${done} of ${taskList.length}` : "—"} />
-        <Stat label="Spent" value={money(flow.expense)} sub={`${money(Math.round(flow.expense / days))} a day`} />
+        <Stat
+          label="Average mood"
+          value={average(series.map((p) => p.mood)) ?? "—"}
+          sub="out of 5, logged days only"
+        />
+        <Stat
+          label="Average sleep"
+          value={avgSleep === null ? "—" : `${avgSleep} h`}
+        />
+        <Stat
+          label="Top tasks done"
+          value={taskList.length ? `${done} of ${taskList.length}` : "—"}
+        />
+        <Stat
+          label="Spent"
+          value={money(flow.expense)}
+          sub={`${money(Math.round(flow.expense / days))} a day`}
+        />
       </div>
 
       {pattern && (
         <Card className="border-accent/40 bg-accent-soft">
           <p className="text-sm">
-            Over your last {pattern.days} logged days, your mood averaged <b>{pattern.withEnough}</b> after nights of{" "}
-            {pattern.hours}+ hours of sleep, and <b>{pattern.withLess}</b> after shorter nights.
+            Over your last {pattern.days} logged days, your mood averaged{" "}
+            <b>{pattern.withEnough}</b> after nights of {pattern.hours}+ hours
+            of sleep, and <b>{pattern.withLess}</b> after shorter nights.
           </p>
         </Card>
       )}
 
       {logged === 0 ? (
         <EmptyState title="No check-ins in this period yet">
-          Save a check-in on the <Link href="/" className="text-accent">Today</Link> page and your trends will appear here.
+          Save a check-in on the{" "}
+          <Link href="/" className="text-accent">
+            Today
+          </Link>{" "}
+          page and your trends will appear here.
         </EmptyState>
       ) : (
         <>
           <Card>
             <CardTitle>Mood, energy and stress</CardTitle>
             <MoodChart data={series} />
-            <p className="mt-2 text-xs text-muted">Gaps are days you didn&apos;t log. They&apos;re left empty, not guessed.</p>
+            <p className="mt-2 text-xs text-muted">
+              Gaps are days you didn&apos;t log. They&apos;re left empty, not
+              guessed.
+            </p>
           </Card>
           <Card>
             <CardTitle>Sleep (hours)</CardTitle>
-            <BarsChart data={series.map((p) => ({ date: p.date, sleep: p.sleepHours }))} dataKey="sleep" name="Sleep" format="hours" goal={goals.sleep_min / 60} />
+            <BarsChart
+              data={series.map((p) => ({ date: p.date, sleep: p.sleepHours }))}
+              dataKey="sleep"
+              name="Sleep"
+              format="hours"
+              goal={goals.sleep_min / 60}
+            />
           </Card>
         </>
       )}
@@ -102,14 +181,40 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         <div className="grid gap-5 lg:grid-cols-2">
           {hasSteps && (
             <Card>
-              <CardTitle action={<Link href="/health" className="text-xs text-accent">Health</Link>}>Steps</CardTitle>
-              <BarsChart data={health.map((p) => ({ date: p.date, v: p.steps }))} dataKey="v" name="Steps" goal={goals.steps} />
+              <CardTitle
+                action={
+                  <Link href="/health" className="text-xs text-accent">
+                    Health
+                  </Link>
+                }
+              >
+                Steps
+              </CardTitle>
+              <BarsChart
+                data={health.map((p) => ({ date: p.date, v: p.steps }))}
+                dataKey="v"
+                name="Steps"
+                goal={goals.steps}
+              />
             </Card>
           )}
           {hasWeight && (
             <Card>
-              <CardTitle action={<Link href="/health" className="text-xs text-accent">Health</Link>}>Weight (kg)</CardTitle>
-              <TrendChart data={health.map((p) => ({ date: p.date, value: p.weight }))} name="Weight" unit="kg" goal={goals.weight_kg} />
+              <CardTitle
+                action={
+                  <Link href="/health" className="text-xs text-accent">
+                    Health
+                  </Link>
+                }
+              >
+                Weight (kg)
+              </CardTitle>
+              <TrendChart
+                data={health.map((p) => ({ date: p.date, value: p.weight }))}
+                name="Weight"
+                unit="kg"
+                goal={goals.weight_kg}
+              />
             </Card>
           )}
         </div>
@@ -120,7 +225,13 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
         {flow.expense === 0 ? (
           <EmptyState title="No spending recorded in this period" />
         ) : (
-          <BarsChart data={spend} dataKey="amount" name="Spent" format="money" currency={profile.currency} />
+          <BarsChart
+            data={spend}
+            dataKey="amount"
+            name="Spent"
+            format="money"
+            currency={profile.currency}
+          />
         )}
       </Card>
     </div>

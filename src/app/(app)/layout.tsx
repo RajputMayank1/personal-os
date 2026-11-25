@@ -5,12 +5,15 @@ import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
 import type { Account } from "@/lib/types";
+import type { HabitRef } from "@/lib/quicklog/parse";
+import { aiEnabled } from "@/lib/quicklog/ai";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
-  const [profile, { data: accounts }] = await Promise.all([
+  const [profile, { data: accounts }, { data: habits }] = await Promise.all([
     getProfile(supabase, user.id),
     supabase.from("accounts").select("*").order("created_at"),
+    supabase.from("habits").select("id,name,kind").eq("archived", false).order("sort_order"),
   ]);
   const today = localToday(profile.timezone);
 
@@ -21,6 +24,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         accounts={(accounts ?? []) as Account[]}
         today={today}
         currency={profile.currency}
+        habits={(habits ?? []) as HabitRef[]}
+        ai={aiEnabled()}
       />
       <OfflineBanner />
       <Toaster />

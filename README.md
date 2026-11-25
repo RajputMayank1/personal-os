@@ -10,6 +10,8 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | --- | --- |
 | **Today** | Greeting, yesterday's "focus for tomorrow", top 3 tasks, today's and this month's money, the evening check-in |
 | **Quick add (+)** | Fits the page you're on: water, steps and weight on Health; money in or out on Money; a top task everywhere else. Tabs switch between them |
+| **Quick log** | Type a sentence like "ran 5k, felt great, spent 200 on lunch" on Today or in the + sheet. Each piece is shown for you to check, then filed in the right place (money, water, steps, sleep, mood, workouts, habits, tasks, journal). Works offline with built-in rules; optional AI reads anything the rules miss |
+| **Weekly review** | What changed since the week before, what went well and what to try next week, worked out from your own numbers. Optional AI writes a short summary from the totals (never your journal text) |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
 | **Health** | Water (one tap per glass), steps, sleep and weight against daily goals, streaks, and 7/30/90-day charts. Also on Today and each day in History |
@@ -78,6 +80,15 @@ supabase/tests      RLS tests that run against plain Postgres
 - Taps update the screen first and save in the background. If a save fails, the screen goes back and a notice says why, and anything you typed is kept.
 - A service worker (`public/sw.js`) keeps a copy of the main screens, so the app opens with no signal and shows a clear offline notice. Signing out removes those copies from the device.
 - Charts are plain SVG (`src/features/insights/charts.tsx`), no chart library.
+
+## Optional AI
+
+Quick log and the weekly review work without AI. To let people ask AI to read what the rules missed, and to write a short weekly summary, set these on the server (Vercel env vars):
+
+- `ANTHROPIC_API_KEY`: an API key from console.anthropic.com. This is a paid service, billed per use.
+- `AI_MODEL` (optional): defaults to `claude-opus-5-5`, about $0.01 per AI read and $0.02 per weekly summary. `claude-haiku-5-5` is about 40x cheaper.
+
+Each user can make at most 40 AI reads and 3 weekly summaries a day (`bump_ai_usage` in the database).
 
 ## Google sign-in
 

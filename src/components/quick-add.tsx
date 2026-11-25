@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CheckSquare, HeartPulse, Plus, Wallet, X } from "lucide-react";
+import { CheckSquare, HeartPulse, PenLine, Plus, Wallet, X } from "lucide-react";
 import { TransactionForm } from "@/features/money/transaction-form";
 import { addStarterAccounts } from "@/features/money/actions";
 import { addFocusTask } from "@/features/tasks/actions";
@@ -13,10 +13,13 @@ import { useMutation } from "./use-mutation";
 import { FormMessage, SubmitButton } from "./form-bits";
 import { Button, Field, cn, inputClass } from "./ui";
 import type { Account, ActionResult } from "@/lib/types";
+import type { HabitRef } from "@/lib/quicklog/parse";
+import { QuickLog } from "@/features/quicklog/quick-log";
 
-type Kind = "task" | "money" | "health";
+type Kind = "log" | "task" | "money" | "health";
 
 const KINDS: { kind: Kind; label: string; title: string; Icon: typeof Plus }[] = [
+  { kind: "log", label: "Type it", title: "Tell us about your day", Icon: PenLine },
   { kind: "task", label: "Task", title: "Add a top task for today", Icon: CheckSquare },
   { kind: "money", label: "Money", title: "Add money in or out", Icon: Wallet },
   { kind: "health", label: "Health", title: "Log water, steps or weight", Icon: HeartPulse },
@@ -33,11 +36,15 @@ export function QuickAdd({
   accounts,
   today,
   currency,
+  habits,
+  ai,
   variant,
 }: {
   accounts: Account[];
   today: string;
   currency: string;
+  habits: HabitRef[];
+  ai: boolean;
   variant: "sidebar" | "fab";
 }) {
   const path = usePathname();
@@ -88,7 +95,7 @@ export function QuickAdd({
             </button>
           </div>
 
-          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-3 gap-1.5">
+          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-4 gap-1.5">
             {KINDS.map(({ kind: k, label, Icon }) => (
               <button
                 key={k}
@@ -107,6 +114,7 @@ export function QuickAdd({
             ))}
           </div>
 
+          {open && kind === "log" && <QuickLog habits={habits} accounts={accounts} currency={currency} ai={ai} autoFocus />}
           {open && kind === "task" && <QuickTask today={today} />}
           {open && kind === "money" && <QuickMoney accounts={accounts} today={today} currency={currency} onLeave={() => setOpen(false)} />}
           {open && kind === "health" && <QuickHealth today={today} />}

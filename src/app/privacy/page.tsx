@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         <li>Check-ins and health numbers you enter: mood, energy, stress, sleep times and quality, water, steps, body weight and your journal (wins, gratitude, what you&apos;d do differently and notes).</li>
         <li>Fitness goals you set (what you want to achieve, your level, schedule and dates) and the days you mark a workout as done. Workout plans are made by the app from its built-in exercise list; your goal is not sent to any other service.</li>
         <li>Habits you create and the days you mark them done, skipped (with an optional reason), frozen or paused.</li>
-        <li>Tasks you enter.</li>
+        <li>Tasks you enter, and weekly review summaries you choose to generate.</li>
         <li>Money you enter: account names, starting balances, transactions (amount, date, category, note), budgets and recurring payments.</li>
       </ul>
       <p>
@@ -34,6 +34,18 @@ export default function PrivacyPage() {
         and process data only to run the app. Data is encrypted in transit (HTTPS) and at rest by those providers. Each
         account can only read its own records; this is enforced by the database itself.
       </p>
+
+      <h2>AI features</h2>
+      <p>
+        Quick log and the weekly review work fully without AI, using rules built into the app. If AI is switched on for
+        the app, two things can be sent to Anthropic (the maker of Claude), which processes them only to return an answer
+        and does not use them to train its models:
+      </p>
+      <ul>
+        <li>When you tap &quot;Ask AI to read it&quot; in Quick log, the text you typed in that box, plus the names of your habits.</li>
+        <li>When you tap &quot;Write my review&quot; on the weekly review, totals and averages for the week (for example average sleep, spending by category, habit completion). Your journal text, notes and transaction notes are never sent.</li>
+      </ul>
+      <p>Nothing is sent unless you tap one of those buttons. The weekly summary it writes is saved with your account.</p>
 
       <h2>Cookies</h2>
       <p>The app uses a sign-in cookie to keep you logged in. There are no advertising or tracking cookies and no third-party analytics.</p>

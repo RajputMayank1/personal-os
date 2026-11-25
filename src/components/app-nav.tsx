@@ -7,6 +7,7 @@ import { BookOpen, CalendarDays, HeartPulse, LineChart, Repeat, Settings, Sun, W
 import { cn } from "./ui";
 import { QuickAdd } from "./quick-add";
 import type { Account } from "@/lib/types";
+import type { HabitRef } from "@/lib/quicklog/parse";
 
 const NAV = [
   { href: "/", label: "Today", icon: Sun },
@@ -23,7 +24,21 @@ function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path.startsWith(href);
 }
 
-export function AppNav({ name, accounts, today, currency }: { name: string; accounts: Account[]; today: string; currency: string }) {
+export function AppNav({
+  name,
+  accounts,
+  today,
+  currency,
+  habits,
+  ai,
+}: {
+  name: string;
+  accounts: Account[];
+  today: string;
+  currency: string;
+  habits: HabitRef[];
+  ai: boolean;
+}) {
   const actualPath = usePathname();
   // The tab you tapped lights up immediately, before the next page arrives.
   const [tapped, setTapped] = useState<string | null>(null);
@@ -47,7 +62,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
           <div className="truncate text-xs text-muted">{name}</div>
         </div>
         <div className="px-1 pb-4">
-          <QuickAdd accounts={accounts} today={today} currency={currency} variant="sidebar" />
+          <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} variant="sidebar" />
         </div>
         <nav className="space-y-0.5">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -93,7 +108,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
         <div className="flex items-center justify-center">
-          <QuickAdd accounts={accounts} today={today} currency={currency} variant="fab" />
+          <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} variant="fab" />
         </div>
         {[NAV[2], NAV[3]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
