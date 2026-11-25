@@ -14,11 +14,13 @@ import { getFitness } from "@/lib/fitness/data";
 import { WorkoutStrip } from "@/features/fitness/workout-strip";
 import { getHabits } from "@/lib/habits-data";
 import { TodayHabits } from "@/features/habits/today-habits";
+import { QuickLog } from "@/features/quicklog/quick-log";
+import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
 import { AutoAddedNotice, BudgetBars, UpcomingList } from "@/features/money/plan-views";
-import type { DailyEntry, RecurringRule, Task, Transaction } from "@/lib/types";
+import type { Account, DailyEntry, RecurringRule, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "Today · Personal OS" };
 
@@ -41,7 +43,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -53,6 +55,7 @@ export default async function TodayPage() {
     supabase.from("recurring_rules").select("*").eq("paused", false).lte("next_due", addDays(today, 7)).order("next_due"),
     loadBudgetStatuses(supabase, today),
     getHabits(supabase, user.id, addDays(today, -365)),
+    supabase.from("accounts").select("*").order("created_at"),
   ]);
   const upcoming = ((rules ?? []) as RecurringRule[]).filter((r) => !r.end_date || r.next_due <= r.end_date);
   const budgetAlerts = budgets.filter((b) => b.level !== "ok");
@@ -81,6 +84,25 @@ export default async function TodayPage() {
           </>
         }
       />
+
+      <Card>
+        <CardTitle>Quick log</CardTitle>
+        <QuickLog
+          habits={habitData.habits.filter((h) => !h.archived).map(({ id, name, kind }) => ({ id, name, kind }))}
+          accounts={(accounts ?? []) as Account[]}
+          currency={profile.currency}
+          ai={aiEnabled()}
+        />
+      </Card>
+
+      {[0, 1].includes(new Date(`${today}T00:00:00Z`).getUTCDay()) && (
+        <Link href="/review" className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+          <span>
+            <b>Your week in review is ready.</b> See what changed and what to adjust.
+          </span>
+          <span className="ml-3 shrink-0 font-medium text-accent">Open</span>
+        </Link>
+      )}
 
       {sustainedLowMood(last14) && <SupportNote />}
       <AutoAddedNotice added={added} currency={profile.currency} />
