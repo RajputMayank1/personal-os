@@ -36,6 +36,14 @@ export default function PrivacyPage() {
         account can only read its own records; this is enforced by the database itself.
       </p>
 
+      <h2>Reminder notifications</h2>
+      <p>
+        If you turn on reminders, we store the times you chose and, for each device, the address your browser gives us for
+        delivering notifications. Notifications travel through your browser maker&apos;s push service (Google, Apple, Mozilla
+        or Microsoft), encrypted so that service can&apos;t read them. Turn them off in Settings at any time; signing out on a
+        device also turns them off there.
+      </p>
+
       <h2>AI features</h2>
       <p>
         Quick log and the weekly review work fully without AI, using rules built into the app. If AI is switched on for

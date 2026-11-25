@@ -103,7 +103,6 @@ export const profileSchema = z.object({
     }
   }, "Unknown timezone"),
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Use a 3-letter code like INR"),
-  checkin_reminder_time: optionalTime,
 });
 
 export function firstError(error: z.ZodError): string {
