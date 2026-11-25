@@ -17,6 +17,7 @@ export default function PrivacyPage() {
         <li>Check-ins and health numbers you enter: mood, energy, stress, sleep times and quality, water, steps, body weight and your journal (wins, gratitude, what you&apos;d do differently and notes).</li>
         <li>Fitness goals you set (what you want to achieve, your level, schedule and dates) and the days you mark a workout as done. Workout plans are made by the app from its built-in exercise list; your goal is not sent to any other service.</li>
         <li>Habits you create and the days you mark them done, skipped (with an optional reason), frozen or paused.</li>
+        <li>Life admin you add (things like a passport or insurance, their dates and notes) and people you add: name, birthday, how often you want to be in touch, when you last were, gift ideas and notes. Information about other people is only shown to you.</li>
         <li>Tasks you enter, weekly review summaries you choose to generate, and experiments you run (what you&apos;re trying, for how long, and the days you mark as kept or not).</li>
         <li>Money you enter: account names, starting balances, transactions (amount, date, category, note), budgets and recurring payments.</li>
       </ul>

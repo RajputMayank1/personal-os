@@ -28,7 +28,7 @@ async function registration() {
 }
 
 /** Turn reminders on or off for this device, test them, and pick the times. */
-export function NotificationsCard({ vapidKey, checkin, habits, devices }: { vapidKey: string | null; checkin: string | null; habits: string | null; devices: number }) {
+export function NotificationsCard({ vapidKey, checkin, habits, life, devices }: { vapidKey: string | null; checkin: string | null; habits: string | null; life: string | null; devices: number }) {
   const [status, setStatus] = useState<Status>("loading");
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
@@ -117,12 +117,15 @@ export function NotificationsCard({ vapidKey, checkin, habits, devices }: { vapi
       <FormMessage state={msg} />
 
       <form onSubmit={times.onSubmit} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Check-in reminder" hint="Skipped on days you've already checked in. Leave empty for none.">
             <input type="time" name="checkin" defaultValue={checkin?.slice(0, 5) ?? ""} className={inputClass} />
           </Field>
           <Field label="Habits reminder" hint="Lists the habits still left that day. Leave empty for none.">
             <input type="time" name="habits" defaultValue={habits?.slice(0, 5) ?? ""} className={inputClass} />
+          </Field>
+          <Field label="Life reminder" hint="Renewals, birthdays and people to call, only on days something is coming up.">
+            <input type="time" name="life" defaultValue={life?.slice(0, 5) ?? ""} className={inputClass} />
           </Field>
         </div>
         <div className="flex items-center gap-3">
