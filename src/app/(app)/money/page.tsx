@@ -3,7 +3,11 @@ import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { addDays, formatShortDate, localToday, monthStart } from "@/lib/calc/dates";
 import { accountBalances, cashFlow, formatMoney, spendingByCategory } from "@/lib/calc/finance";
+import { Repeat } from "lucide-react";
 import { Card, CardTitle, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { syncRecurring } from "@/lib/recurring";
+import { MoneyTabs } from "@/features/money/money-tabs";
+import { AutoAddedNotice } from "@/features/money/plan-views";
 import { TransactionForm } from "@/features/money/transaction-form";
 import { AddAccountForm, ArchiveAccountButton, DeleteTransactionButton } from "@/features/money/money-client";
 import type { Account, Transaction } from "@/lib/types";
@@ -21,6 +25,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
+  const added = await syncRecurring(supabase, today);
   const start = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? `${m}-01` : monthStart(today);
   const end = monthEnd(start);
   const prev = monthStart(addDays(start, -1)).slice(0, 7);
@@ -67,6 +72,8 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           </div>
         }
       />
+      <MoneyTabs />
+      <AutoAddedNotice added={added} currency={profile.currency} />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Income" value={money(flow.income)} />
@@ -129,7 +136,10 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                 <li key={t.id} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
                   <span className="w-20 shrink-0 text-xs text-muted">{formatShortDate(t.occurred_on)}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{label}</span>
+                    <span className="flex items-center gap-1 truncate">
+                      {t.recurring_rule_id && <Repeat aria-label="Recurring" className="size-3 shrink-0 text-muted" />}
+                      <span className="truncate">{label}</span>
+                    </span>
                     {t.type !== "transfer" && <span className="text-xs text-muted">{accName.get(t.account_id)}</span>}
                   </span>
                   <span className={`tabular-nums ${t.type === "income" ? "text-good" : t.type === "transfer" ? "text-muted" : ""}`}>

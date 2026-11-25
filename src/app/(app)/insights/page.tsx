@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
+import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, localToday } from "@/lib/calc/dates";
 import { cashFlow, formatMoney, spendingByDay } from "@/lib/calc/finance";
@@ -16,6 +17,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
+  await syncRecurring(supabase, today);
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
 

@@ -9,7 +9,10 @@ import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { CheckinForm } from "@/features/checkin/checkin-form";
 import { TopTasks } from "@/features/tasks/top-tasks";
 import { SupportNote } from "@/components/support-note";
-import type { DailyEntry, Task, Transaction } from "@/lib/types";
+import { syncRecurring } from "@/lib/recurring";
+import { loadBudgetStatuses } from "@/lib/budget-data";
+import { AutoAddedNotice, BudgetBars, UpcomingList } from "@/features/money/plan-views";
+import type { DailyEntry, RecurringRule, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "Today · Personal OS" };
 
@@ -26,8 +29,9 @@ export default async function TodayPage() {
   const today = localToday(profile.timezone);
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
+  const added = await syncRecurring(supabase, today);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -36,7 +40,11 @@ export default async function TodayPage() {
       .gte("occurred_on", monthStart(today))
       .lte("occurred_on", today)
       .is("deleted_at", null),
+    supabase.from("recurring_rules").select("*").eq("paused", false).lte("next_due", addDays(today, 7)).order("next_due"),
+    loadBudgetStatuses(supabase, today),
   ]);
+  const upcoming = ((rules ?? []) as RecurringRule[]).filter((r) => !r.end_date || r.next_due <= r.end_date);
+  const budgetAlerts = budgets.filter((b) => b.level !== "ok");
 
   const allEntries = (entries ?? []) as DailyEntry[];
   const todayEntry = allEntries.find((e) => e.entry_date === today) ?? null;
@@ -63,6 +71,7 @@ export default async function TodayPage() {
       />
 
       {sustainedLowMood(last14) && <SupportNote />}
+      <AutoAddedNotice added={added} currency={profile.currency} />
 
       {yEntry?.top_focus && (
         <Card className="border-accent/40 bg-accent-soft">
@@ -90,6 +99,23 @@ export default async function TodayPage() {
           </div>
         </Card>
       </div>
+
+      {(budgetAlerts.length > 0 || upcoming.length > 0) && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {budgetAlerts.length > 0 && (
+            <Card>
+              <CardTitle action={<Link href="/money/budgets" className="text-xs text-accent">Budgets</Link>}>Budget check</CardTitle>
+              <BudgetBars statuses={budgetAlerts} currency={profile.currency} />
+            </Card>
+          )}
+          {upcoming.length > 0 && (
+            <Card>
+              <CardTitle action={<Link href="/money/recurring" className="text-xs text-accent">Recurring</Link>}>Coming up this week</CardTitle>
+              <UpcomingList rules={upcoming} today={today} currency={profile.currency} />
+            </Card>
+          )}
+        </div>
+      )}
 
       <Card>
         <CardTitle>Yesterday</CardTitle>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
+import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, formatLongDate, isISODate, localToday } from "@/lib/calc/dates";
 import { cashFlow, formatMoney } from "@/lib/calc/finance";
@@ -16,6 +17,7 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
+  await syncRecurring(supabase, today);
   if (date > today) notFound();
 
   const [{ data: entry }, { data: tasks }, { data: txs }, { data: accounts }] = await Promise.all([

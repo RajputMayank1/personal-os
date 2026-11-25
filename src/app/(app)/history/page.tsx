@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
+import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/dates";
 import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
@@ -15,6 +16,7 @@ export default async function HistoryPage() {
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
+  await syncRecurring(supabase, today);
   const start = addDays(today, -(DAYS - 1));
 
   const [{ data: entries }, { data: tasks }, { data: txs }] = await Promise.all([
