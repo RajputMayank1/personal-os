@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs"] as const;
+const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habits", "habit_logs"] as const;
 type Table = (typeof TABLES)[number];
 
 function toCsv(rows: Record<string, unknown>[]): string {

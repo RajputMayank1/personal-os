@@ -6,7 +6,8 @@ import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/dates";
 import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
 import { cashFlow, formatMoney } from "@/lib/calc/finance";
-import { Card, PageHeader, cn } from "@/components/ui";
+import { Card, CardTitle, PageHeader, cn } from "@/components/ui";
+import { Heatmap } from "@/components/heatmap";
 import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "History · Personal OS" };
@@ -19,11 +20,28 @@ export default async function HistoryPage() {
   const today = localToday(profile.timezone);
   const start = addDays(today, -(DAYS - 1));
 
-  const [{ data: entries }, { data: tasks }, { data: txs }] = await Promise.all([
+  const yearStart = addDays(today, -364);
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: year }] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", start),
     supabase.from("tasks").select("focus_date,status").gte("focus_date", start).is("deleted_at", null),
     supabase.from("transactions").select("occurred_on,amount,type,account_id").gte("occurred_on", start).is("deleted_at", null),
+    supabase
+      .from("daily_entries")
+      .select("entry_date,mood,energy,stress,sleep_quality,bedtime,wake_time,top_focus,went_well,could_improve,grateful_for,note")
+      .gte("entry_date", yearStart),
   ]);
+  const yearBy = new Map(((year ?? []) as DailyEntry[]).map((e) => [e.entry_date, e]));
+  const MOODS = ["", "very low", "low", "okay", "good", "great"];
+  const yearCells = dateRange(yearStart, today).map((d) => {
+    const e = yearBy.get(d);
+    const on = hasCheckin(e);
+    return {
+      date: d,
+      value: on ? (e!.mood ? e!.mood / 5 : 0.6) : 0,
+      label: `${formatShortDate(d)}: ${on ? (e!.mood ? `checked in, mood ${MOODS[e!.mood]}` : "checked in") : "no check-in"}`,
+    };
+  });
+  const yearCount = yearCells.filter((c) => c.value > 0).length;
 
   const byDate = new Map(((entries ?? []) as DailyEntry[]).map((e) => [e.entry_date, e]));
   const dates = dateRange(start, today).reverse();
@@ -31,7 +49,21 @@ export default async function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="History" sub={`${logged} of the last ${DAYS} days logged`} />
+      <PageHeader
+        title="History"
+        sub={`${logged} of the last ${DAYS} days logged`}
+        action={
+          <Link href="/journal" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2">
+            Journal
+          </Link>
+        }
+      />
+      <Card className="mb-5">
+        <CardTitle>
+          {yearCount} {yearCount === 1 ? "check-in" : "check-ins"} in the last year
+        </CardTitle>
+        <Heatmap cells={yearCells} end={today} label="Check-ins over the last year, darker for a better mood" legend={["Low mood", "Great mood"]} />
+      </Card>
       <Card flush>
         <ul className="divide-y divide-border">
           {dates.map((d) => {

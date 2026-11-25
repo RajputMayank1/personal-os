@@ -1,0 +1,86 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { addDays, type ISODate } from "@/lib/calc/dates";
+import { cn } from "./ui";
+
+export type HeatCell = { date: ISODate; value: number | null; label?: string };
+
+const CELL = 11;
+const GAP = 3;
+const TOP = 14;
+const LEFT = 18;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Colour for a 0-1 value: empty, then four steps of the accent colour. */
+function level(v: number | null): { className: string; opacity?: number } {
+  if (v === null) return { className: "fill-surface-2" };
+  if (v <= 0) return { className: "fill-border" };
+  return { className: "fill-accent", opacity: v < 0.34 ? 0.3 : v < 0.67 ? 0.55 : v < 1 ? 0.8 : 1 };
+}
+
+/**
+ * A GitHub-style calendar heatmap: one column per week, one square per day.
+ * Scrolls to show the most recent weeks first on small screens.
+ */
+export function Heatmap({ cells, end, weeks = 53, label, legend = ["Less", "More"] }: { cells: HeatCell[]; end: ISODate; weeks?: number; label: string; legend?: [string, string] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth;
+  }, []);
+  const by = new Map(cells.map((c) => [c.date, c]));
+  const endDow = new Date(`${end}T00:00:00Z`).getUTCDay();
+  // Start on the Sunday `weeks - 1` weeks before the week that holds `end`.
+  const start = addDays(end, -endDow - (weeks - 1) * 7);
+  const width = LEFT + weeks * (CELL + GAP);
+  const height = TOP + 7 * (CELL + GAP);
+  const squares = [];
+  const monthLabels = [];
+  for (let w = 0; w < weeks; w++) {
+    const weekStart = addDays(start, w * 7);
+    // Label a month at the first week that starts in it.
+    if (weekStart.slice(8) <= "07") monthLabels.push(
+      <text key={`m${w}`} x={LEFT + w * (CELL + GAP)} y={9} className="fill-muted text-[9px]">
+        {MONTHS[Number(weekStart.slice(5, 7)) - 1]}
+      </text>,
+    );
+    for (let d = 0; d < 7; d++) {
+      const date = addDays(weekStart, d);
+      if (date > end) continue;
+      const c = by.get(date);
+      const { className, opacity } = level(c?.value ?? null);
+      squares.push(
+        <rect key={date} x={LEFT + w * (CELL + GAP)} y={TOP + d * (CELL + GAP)} width={CELL} height={CELL} rx={2} className={className} opacity={opacity}>
+          <title>{c?.label ?? date}</title>
+        </rect>,
+      );
+    }
+  }
+  return (
+    <div>
+      <div ref={ref} className="overflow-x-auto pb-1">
+        <svg width={width} height={height} role="img" aria-label={label} className="block">
+          {monthLabels}
+          {["Mon", "Wed", "Fri"].map((d, i) => (
+            <text key={d} x={0} y={TOP + (1 + i * 2) * (CELL + GAP) + 9} className="fill-muted text-[8px]">
+              {d[0]}
+            </text>
+          ))}
+          {squares}
+        </svg>
+      </div>
+      <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted">
+        {legend[0]}
+        {[0, 0.2, 0.5, 0.8, 1].map((v) => {
+          const { className, opacity } = level(v);
+          return (
+            <svg key={v} width={CELL} height={CELL} aria-hidden>
+              <rect width={CELL} height={CELL} rx={2} className={cn(className)} opacity={opacity} />
+            </svg>
+          );
+        })}
+        {legend[1]}
+      </div>
+    </div>
+  );
+}

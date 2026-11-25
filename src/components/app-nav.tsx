@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarDays, HeartPulse, LineChart, Settings, Sun, Wallet } from "lucide-react";
+import { BookOpen, CalendarDays, HeartPulse, LineChart, Repeat, Settings, Sun, Wallet } from "lucide-react";
 import { cn } from "./ui";
 import { QuickAdd } from "./quick-add";
 import type { Account } from "@/lib/types";
@@ -11,9 +11,11 @@ import type { Account } from "@/lib/types";
 const NAV = [
   { href: "/", label: "Today", icon: Sun },
   { href: "/health", label: "Health", icon: HeartPulse },
-  { href: "/history", label: "History", icon: CalendarDays },
   { href: "/money", label: "Money", icon: Wallet },
   { href: "/insights", label: "Insights", icon: LineChart },
+  { href: "/habits", label: "Habits", icon: Repeat },
+  { href: "/journal", label: "Journal", icon: BookOpen },
+  { href: "/history", label: "History", icon: CalendarDays },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -69,12 +71,9 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
         </form>
       </aside>
 
-      {/* Mobile: history and settings sit top-right; the rest is in the bottom bar */}
-      <div className="fixed right-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex gap-1 md:hidden">
-        {[
-          { href: "/history", label: "History", Icon: CalendarDays },
-          { href: "/settings", label: "Settings", Icon: Settings },
-        ].map(({ href, label, Icon }) => (
+      {/* Mobile: habits, journal, history and settings sit top-right; the rest is in the bottom bar */}
+      <div className="absolute right-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex gap-1 md:hidden">
+        {NAV.slice(4).map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
@@ -96,7 +95,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
         <div className="flex items-center justify-center">
           <QuickAdd accounts={accounts} today={today} currency={currency} variant="fab" />
         </div>
-        {[NAV[3], NAV[4]].map(({ href, label, icon: Icon }) => (
+        {[NAV[2], NAV[3]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
       </nav>

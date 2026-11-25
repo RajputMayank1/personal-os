@@ -1,0 +1,77 @@
+"use client";
+
+import Link from "next/link";
+import { Check, Flame } from "lucide-react";
+import { useMutation } from "@/components/use-mutation";
+import { cn } from "@/components/ui";
+import { habitStats, type Habit, type HabitLog } from "@/lib/calc/habits";
+import { logHabit } from "./actions";
+import { useHabitLogs } from "./use-habit-logs";
+
+/** Today's due habits; one tap to tick each off. */
+export function TodayHabits({ habits, logs: serverLogs, today }: { habits: Habit[]; logs: HabitLog[]; today: string }) {
+  const { run } = useMutation();
+  const [logs, apply] = useHabitLogs(serverLogs);
+  if (habits.length === 0) {
+    return (
+      <Link href="/habits" className="flex items-center justify-between rounded-lg border border-dashed border-border p-3 text-sm">
+        <span className="text-muted">Build a habit, one day at a time. Streaks, freezes for missed days and pause for when you&apos;re sick.</span>
+        <span className="ml-3 shrink-0 text-accent">Add one</span>
+      </Link>
+    );
+  }
+  const rows = habits.map((h) => ({ h, s: habitStats(h, logs, today) })).filter(({ s }) => s.todayDue && !s.paused);
+  if (rows.length === 0) return <p className="text-sm text-muted">Nothing due today. Enjoy the rest day.</p>;
+  const doneCount = rows.filter(({ s }) => s.today === "done").length;
+
+  return (
+    <div>
+      <ul className="space-y-1.5">
+        {rows.map(({ h, s }) => {
+          const done = s.today === "done";
+          const toggle = () =>
+            run(
+              () => logHabit(h.id, today, done ? null : "done"),
+              () => apply([{ habit_id: h.id, log_date: today, status: done ? null : "done" }]),
+            );
+          return (
+            <li key={h.id}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={done}
+                onClick={toggle}
+                className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition", done ? "border-good/40 bg-good/10" : "border-border hover:bg-surface-2")}
+              >
+                <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2", done ? "border-good bg-good text-white" : "border-border")}>
+                  {done && <Check className="size-4" />}
+                </span>
+                <span className="text-lg" aria-hidden>
+                  {h.emoji || (h.kind === "quit" ? "🚫" : "✨")}
+                </span>
+                <span className={cn("min-w-0 flex-1 truncate text-sm", done && "text-muted")}>{h.name}</span>
+                {s.streak > 0 && (
+                  <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted" aria-label={`${s.streak} day streak`}>
+                    <Flame className="size-3.5 text-orange-500" />
+                    {s.streak}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-muted">
+        {doneCount === rows.length ? "All done for today. 🎉" : `${doneCount} of ${rows.length} done`}
+        {rows.some(({ s }) => s.freezable) && (
+          <>
+            {" · "}
+            <Link href="/habits" className="text-accent">
+              A streak needs a freeze
+            </Link>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}

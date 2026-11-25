@@ -33,20 +33,28 @@ export function CheckinForm({ date, entry, compact = false }: { date: string; en
 
       <RatingInput name="sleep_quality" label="Sleep quality" defaultValue={entry?.sleep_quality ?? null} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="What went well?">
-          <textarea name="went_well" rows={2} defaultValue={entry?.went_well ?? ""} className={inputClass} />
-        </Field>
-        <Field label="What could have been better?">
-          <textarea name="could_improve" rows={2} defaultValue={entry?.could_improve ?? ""} className={inputClass} />
-        </Field>
-        <Field label="Grateful for">
-          <textarea name="grateful_for" rows={2} defaultValue={entry?.grateful_for ?? ""} className={inputClass} />
-        </Field>
-        <Field label="Anything else on your mind?">
-          <textarea name="note" rows={2} defaultValue={entry?.note ?? ""} className={inputClass} />
-        </Field>
-      </div>
+      <fieldset className="space-y-3">
+        <legend className="mb-2 flex w-full items-center justify-between text-sm font-semibold">
+          Journal
+          <a href="/journal" className="text-xs font-normal text-accent">
+            Past entries
+          </a>
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="🏆 Wins today, big or small">
+            <textarea name="went_well" rows={2} maxLength={4000} defaultValue={entry?.went_well ?? ""} placeholder="Finished the report, went for a run" className={inputClass} />
+          </Field>
+          <Field label="🙏 Grateful for">
+            <textarea name="grateful_for" rows={2} maxLength={4000} defaultValue={entry?.grateful_for ?? ""} placeholder="Chai with mom, a sunny morning" className={inputClass} />
+          </Field>
+          <Field label="🔁 What I'd do differently">
+            <textarea name="could_improve" rows={2} maxLength={4000} defaultValue={entry?.could_improve ?? ""} placeholder="Less scrolling before bed" className={inputClass} />
+          </Field>
+          <Field label="📝 Anything else on your mind?">
+            <textarea name="note" rows={2} maxLength={10000} defaultValue={entry?.note ?? ""} className={inputClass} />
+          </Field>
+        </div>
+      </fieldset>
 
       {!compact && (
         <Field label="Focus for tomorrow">

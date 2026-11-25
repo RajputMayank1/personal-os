@@ -191,3 +191,15 @@ export const fitnessGoalSchema = z.object({
   start_date: isoDate,
   days: z.coerce.number({ error: "Pick when you want to get there" }).int().min(7, "At least a week").max(365, "At most a year"),
 });
+
+export const habitSchema = z.object({
+  name: z.string().trim().min(1, "Give your habit a name").max(60, "Keep the name under 60 characters"),
+  emoji: z
+    .string()
+    .trim()
+    .max(8, "Use a single emoji")
+    .transform((v) => (v === "" ? null : v))
+    .optional(),
+  kind: z.enum(["build", "quit"], { error: "Pick build or quit" }),
+  days: z.coerce.number().int().min(1, "Pick at least one day").max(127),
+});
