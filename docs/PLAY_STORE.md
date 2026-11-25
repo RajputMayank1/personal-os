@@ -18,7 +18,8 @@ The Android app is a **Trusted Web Activity (TWA)**: a small Android shell that 
 3. Use these options (they match `android/twa-manifest.json`):
    - **Package ID:** `app.personalos.tracker` (permanent once uploaded, so change it now if you want something else)
    - **App name:** Personal OS · **Short name:** Personal OS
-   - **Theme / navigation colour:** `#3b5bdb` · **Background:** `#f7f7f5`
+   - **Status bar colour:** `#f7f7f5` (dark `#111113`) · **Navigation bar colour:** `#ffffff` (dark `#19191c`) · **Background / splash:** `#f7f7f5` · **Splash fade:** 300 ms
+   - These match the app's own background, so opening the app goes from splash to screen with no colour jump.
    - **Display:** standalone · **Orientation:** portrait
    - **Signing key:** let PWABuilder create a new one
 4. Download the zip. It contains the `.aab` file to upload, a **signing key with its passwords**, and an `assetlinks.json`.

@@ -7,8 +7,10 @@ import type { Transaction } from "@/lib/types";
  * request. Safe to repeat: the database refuses duplicates. Returns what it added
  * so the page can say so.
  */
-export const syncRecurring = cache(async (supabase: SupabaseClient, today: string): Promise<Transaction[]> => {
-  const { data, error } = await supabase.rpc("generate_due_recurring", { p_today: today });
+export const syncRecurring = cache(async (supabase: SupabaseClient): Promise<Transaction[]> => {
+  // Works out your local date from your profile's timezone in the database, so
+  // it can run alongside the profile query rather than after it.
+  const { data, error } = await supabase.rpc("generate_due_recurring_now");
   if (error) return [];
   return (data ?? []) as Transaction[];
 });

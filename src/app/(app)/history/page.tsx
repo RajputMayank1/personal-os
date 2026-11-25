@@ -14,9 +14,8 @@ const DAYS = 42;
 
 export default async function HistoryPage() {
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
-  await syncRecurring(supabase, today);
   const start = addDays(today, -(DAYS - 1));
 
   const [{ data: entries }, { data: tasks }, { data: txs }] = await Promise.all([

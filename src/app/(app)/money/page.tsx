@@ -23,9 +23,8 @@ function monthEnd(start: string) {
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { m } = await searchParams;
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile, added] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
-  const added = await syncRecurring(supabase, today);
   const start = m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? `${m}-01` : monthStart(today);
   const end = monthEnd(start);
   const prev = monthStart(addDays(start, -1)).slice(0, 7);

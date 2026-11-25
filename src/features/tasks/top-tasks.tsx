@@ -5,6 +5,8 @@ import { useOptimistic } from "react";
 import { useFormAction } from "@/components/use-form-action";
 import { Check, Trash2, ArrowRight } from "lucide-react";
 import { addFocusTask, deleteTask, moveTaskToDate, setTaskDone } from "./actions";
+import { restoreItem } from "@/features/settings/actions";
+import { toast } from "@/components/toast";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { cn, inputClass } from "@/components/ui";
 import type { Task } from "@/lib/types";
@@ -81,8 +83,8 @@ export function TopTasks({
                 title="Delete"
                 aria-label={`Delete "${task.title}"`}
                 onClick={() => {
-                  if (confirm(`Delete "${task.title}"? You can restore it from Settings.`))
-                    run(() => deleteTask(task.id), () => update({ id: task.id, remove: true }));
+                  run(() => deleteTask(task.id), () => update({ id: task.id, remove: true }));
+                  toast("Task deleted", { action: { label: "Undo", run: () => run(() => restoreItem("tasks", task.id)) } });
                 }}
                 className="rounded p-1 text-muted opacity-60 hover:bg-surface hover:text-bad hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
               >

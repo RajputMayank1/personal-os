@@ -15,9 +15,8 @@ export default async function DayPage({ params }: { params: Promise<{ date: stri
   if (!isISODate(date)) notFound();
 
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
-  await syncRecurring(supabase, today);
   if (date > today) notFound();
 
   const [{ data: entry }, { data: tasks }, { data: txs }, { data: accounts }] = await Promise.all([

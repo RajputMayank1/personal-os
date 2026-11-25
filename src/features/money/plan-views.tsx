@@ -15,7 +15,7 @@ export function BudgetBars({ statuses, currency, removable = false }: { statuses
       {statuses.map((s) => {
         const label = s.category ?? "All spending";
         return (
-          <li key={s.id} className="text-sm">
+          <li key={s.id} id={`budget-${s.id}`} className="text-sm">
             <div className="flex items-baseline justify-between gap-2">
               <span className={cn("font-medium", s.category === null && "text-base")}>{label}</span>
               <span className="flex items-center gap-1 tabular-nums">

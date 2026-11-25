@@ -25,11 +25,10 @@ function greeting(hour: number) {
 
 export default async function TodayPage() {
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile, added] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
-  const added = await syncRecurring(supabase, today);
 
   const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),

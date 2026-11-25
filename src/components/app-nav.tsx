@@ -51,6 +51,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
             <Link
               key={href}
               href={href}
+              prefetch
               onClick={onNav(href)}
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition",
@@ -73,7 +74,7 @@ export function AppNav({ name, accounts, today, currency }: { name: string; acco
         aria-label="Settings"
         onClick={onNav("/settings")}
         className={cn(
-          "fixed right-3 top-3 z-30 rounded-full p-2 md:hidden",
+          "fixed right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-30 rounded-full p-2 md:hidden",
           isActive(path, "/settings") ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2",
         )}
       >
@@ -110,7 +111,7 @@ function MobileLink({
   onClick: () => void;
 }) {
   return (
-    <Link href={href} onClick={onClick} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-accent" : "text-muted")}>
+    <Link href={href} prefetch onClick={onClick} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-accent" : "text-muted")}>
       <Icon className="size-5" />
       {label}
     </Link>

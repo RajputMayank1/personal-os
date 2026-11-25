@@ -14,9 +14,8 @@ export const metadata = { title: "Budgets · Personal OS" };
 
 export default async function BudgetsPage() {
   const { supabase, user } = await requireUser();
-  const profile = await getProfile(supabase, user.id);
+  const [profile] = await Promise.all([getProfile(supabase, user.id), syncRecurring(supabase)]);
   const today = localToday(profile.timezone);
-  await syncRecurring(supabase, today);
 
   const [statuses, { data: txs }] = await Promise.all([
     loadBudgetStatuses(supabase, today),

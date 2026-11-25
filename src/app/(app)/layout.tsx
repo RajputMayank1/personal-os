@@ -1,4 +1,6 @@
 import { AppNav } from "@/components/app-nav";
+import { Toaster } from "@/components/toast";
+import { OfflineBanner } from "@/components/offline";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
@@ -20,8 +22,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         today={today}
         currency={profile.currency}
       />
+      <OfflineBanner />
+      <Toaster />
       <div className="md:pl-60">
-        <main className="mx-auto max-w-5xl px-4 pb-28 pt-14 md:px-8 md:pb-12 md:pt-8">{children}</main>
+        <main className="mx-auto max-w-5xl px-4 pb-28 pt-[calc(3.5rem+env(safe-area-inset-top))] md:px-8 md:pb-12 md:pt-8">{children}</main>
       </div>
     </div>
   );

@@ -22,7 +22,17 @@ const METHODS = [
 
 export function TransactionForm({ accounts, today, onDone }: { accounts: Account[]; today: string; onDone?: () => void }) {
   const [kind, setKind] = useState<Kind>("expense");
-  const { state, onSubmit, pending } = useFormAction(addTransaction, { resetOnSuccess: true, onSuccess: onDone });
+  const { state, onSubmit } = useFormAction(addTransaction, {
+    clearOnSubmit: true,
+    onSuccess: onDone,
+    // Looks valid? Say so straight away; the server still checks and puts it back if not.
+    instant: (fd) => {
+      const amount = String(fd.get("amount") ?? "").trim();
+      if (!/^\d{1,12}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) return null;
+      if (fd.get("type") === "transfer" && fd.get("account_id") === fd.get("to_account_id")) return null;
+      return `${String(fd.get("type")).replace(/^./, (c) => c.toUpperCase())} of ${amount} added`;
+    },
+  });
   const active = accounts.filter((a) => !a.archived);
   const cats = kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
@@ -105,7 +115,7 @@ export function TransactionForm({ accounts, today, onDone }: { accounts: Account
       )}
 
       <div className="flex items-center gap-3">
-        <SubmitButton pending={pending}>Save {kind}</SubmitButton>
+        <SubmitButton pending={false}>Save {kind}</SubmitButton>
         <FormMessage state={state} />
       </div>
     </form>

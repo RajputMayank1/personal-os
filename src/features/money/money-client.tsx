@@ -1,21 +1,27 @@
 "use client";
 
-import { useMutation } from "@/components/use-mutation";
+import { useOptimistic } from "react";
+import { rowOf, useMutation } from "@/components/use-mutation";
+import { toast } from "@/components/toast";
 import { Trash2 } from "lucide-react";
 import { addAccount, deleteTransaction, setAccountArchived } from "./actions";
+import { restoreItem } from "@/features/settings/actions";
 import { useFormAction } from "@/components/use-form-action";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Field, inputClass } from "@/components/ui";
 
 export function DeleteTransactionButton({ id, label }: { id: string; label: string }) {
   const { pending, run } = useMutation();
+  const undo = useMutation();
   return (
     <button
       type="button"
       aria-label={`Delete ${label}`}
       disabled={pending}
-      onClick={() => {
-        if (confirm(`Delete ${label}? You can restore it from Settings.`)) run(() => deleteTransaction(id));
+      onClick={(e) => {
+        const row = rowOf(e.currentTarget);
+        run(() => deleteTransaction(id), row.hide, { undo: row.show });
+        toast("Deleted", { action: { label: "Undo", run: () => undo.run(() => restoreItem("transactions", id), row.show) } });
       }}
       className="rounded p-1 text-muted hover:bg-surface-2 hover:text-bad"
     >
@@ -26,14 +32,15 @@ export function DeleteTransactionButton({ id, label }: { id: string; label: stri
 
 export function ArchiveAccountButton({ id, archived }: { id: string; archived: boolean }) {
   const { pending, run } = useMutation();
+  const [shown, set] = useOptimistic(archived);
   return (
     <button
       type="button"
       disabled={pending}
-      onClick={() => run(() => setAccountArchived(id, !archived))}
+      onClick={() => run(() => setAccountArchived(id, !archived), () => set(!archived))}
       className="text-xs text-muted hover:text-text"
     >
-      {archived ? "Unarchive" : "Archive"}
+      {shown ? "Unarchive" : "Archive"}
     </button>
   );
 }
