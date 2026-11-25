@@ -4,7 +4,7 @@ import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, localToday } from "@/lib/calc/dates";
 import { cashFlow, formatMoney, spendingByDay } from "@/lib/calc/finance";
-import { average, dailySeries, moodBySleep } from "@/lib/calc/insights";
+import { average, dailySeries } from "@/lib/calc/insights";
 import {
   Card,
   CardTitle,
@@ -16,6 +16,8 @@ import {
 import { BarsChart, MoodChart, TrendChart } from "@/features/insights/charts";
 import { healthSeries } from "@/lib/calc/health";
 import { getHealthGoals } from "@/lib/health-goals";
+import { loadPatterns } from "@/lib/patterns-data";
+import { PatternsCard } from "@/features/patterns/patterns-card";
 import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "Insights · Personal OS" };
@@ -37,7 +39,7 @@ export default async function InsightsPage({
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: older }] =
+  const [{ data: entries }, { data: tasks }, { data: txs }, patterns] =
     await Promise.all([
       supabase
         .from("daily_entries")
@@ -56,11 +58,7 @@ export default async function InsightsPage({
         .gte("occurred_on", start)
         .lte("occurred_on", today)
         .is("deleted_at", null),
-      // A longer window for the sleep/mood pattern, which needs more data.
-      supabase
-        .from("daily_entries")
-        .select("*")
-        .gte("entry_date", addDays(today, -89)),
+      loadPatterns(supabase, user.id, today, profile.currency),
     ]);
 
   const series = dailySeries((entries ?? []) as DailyEntry[], dates);
@@ -70,12 +68,6 @@ export default async function InsightsPage({
   const spend = spendingByDay(txList, dates);
   const taskList = (tasks ?? []) as Pick<Task, "focus_date" | "status">[];
   const done = taskList.filter((t) => t.status === "completed").length;
-  const pattern = moodBySleep(
-    dailySeries(
-      (older ?? []) as DailyEntry[],
-      dateRange(addDays(today, -89), today),
-    ),
-  );
   const money = (n: number) => formatMoney(n, profile.currency);
   const avgSleep = average(series.map((p) => p.sleepHours));
   const health = healthSeries((entries ?? []) as DailyEntry[], dates);
@@ -88,7 +80,13 @@ export default async function InsightsPage({
         title="Insights"
         sub={`${logged} of ${days} days logged`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
+            <Link
+              href="/experiments"
+              className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
+            >
+              Experiments
+            </Link>
             <Link
               href="/review"
               className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
@@ -136,15 +134,7 @@ export default async function InsightsPage({
         />
       </div>
 
-      {pattern && (
-        <Card className="border-accent/40 bg-accent-soft">
-          <p className="text-sm">
-            Over your last {pattern.days} logged days, your mood averaged{" "}
-            <b>{pattern.withEnough}</b> after nights of {pattern.hours}+ hours
-            of sleep, and <b>{pattern.withLess}</b> after shorter nights.
-          </p>
-        </Card>
-      )}
+      <PatternsCard {...patterns} />
 
       {logged === 0 ? (
         <EmptyState title="No check-ins in this period yet">

@@ -1,0 +1,49 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { addDays, dateRange } from "@/lib/calc/dates";
+import { formatMoney } from "@/lib/calc/finance";
+import { buildFactors, buildRows, findPatterns, type PatternEntry, type PatternTx } from "@/lib/calc/patterns";
+import { hasCheckin } from "@/lib/calc/insights";
+import { getHabits } from "@/lib/habits-data";
+import { getHealthGoals } from "@/lib/health-goals";
+
+export const PATTERN_DAYS = 90;
+
+/** Daily numbers from `from` to `to` (plus the day after, for that night's sleep). */
+export async function loadRows(supabase: SupabaseClient, from: string, to: string) {
+  const [{ data: entries }, { data: txs }] = await Promise.all([
+    supabase
+      .from("daily_entries")
+      .select("entry_date,mood,energy,stress,bedtime,wake_time,sleep_quality,water_ml,steps,top_focus,went_well,could_improve,grateful_for,note")
+      .gte("entry_date", from)
+      .lte("entry_date", addDays(to, 1)),
+    supabase.from("transactions").select("occurred_on,amount,type").gte("occurred_on", from).lte("occurred_on", to).is("deleted_at", null),
+  ]);
+  const list = (entries ?? []) as PatternEntry[];
+  return {
+    rows: buildRows(dateRange(from, addDays(to, 1)), list, (txs ?? []) as PatternTx[]),
+    checkins: list.filter((e) => e.entry_date <= to && hasCheckin(e)).length,
+  };
+}
+
+/** Patterns across your trackers over the last 90 days. */
+export async function loadPatterns(supabase: SupabaseClient, userId: string, today: string, currency: string) {
+  const from = addDays(today, -(PATTERN_DAYS - 1));
+  const dates = dateRange(from, today);
+  const [goals, habitData, { data: workouts }, { rows, checkins }] = await Promise.all([
+    getHealthGoals(supabase, userId),
+    getHabits(supabase, userId, addDays(today, -365)),
+    supabase.from("workout_logs").select("done_on").gte("done_on", from).lte("done_on", today),
+    loadRows(supabase, from, today),
+  ]);
+  const factors = buildFactors({
+    dates,
+    rows,
+    today,
+    habits: habitData.habits,
+    habitLogs: habitData.logs,
+    workouts: (workouts ?? []).map((w) => w.done_on as string),
+    goals,
+  });
+  const findings = findPatterns(dates, rows, factors, (n) => formatMoney(Math.round(n), currency));
+  return { findings, checkins, days: PATTERN_DAYS };
+}
