@@ -69,6 +69,10 @@ export default async function SettingsPage() {
         </p>
         <DeleteAccountForm />
       </Card>
+
+      <p className="text-center text-xs text-muted">
+        <a href="/privacy" className="hover:underline">Privacy policy</a>
+      </p>
     </div>
   );
 }
