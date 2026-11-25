@@ -14,6 +14,9 @@ import { getFitness } from "@/lib/fitness/data";
 import { WorkoutStrip } from "@/features/fitness/workout-strip";
 import { getHabits } from "@/lib/habits-data";
 import { TodayHabits } from "@/features/habits/today-habits";
+import { getExperiments } from "@/lib/experiments-data";
+import { experimentState } from "@/lib/calc/experiments";
+import { ExperimentTracker } from "@/features/experiments/tracker";
 import { QuickLog } from "@/features/quicklog/quick-log";
 import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
@@ -43,7 +46,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -56,7 +59,9 @@ export default async function TodayPage() {
     loadBudgetStatuses(supabase, today),
     getHabits(supabase, user.id, addDays(today, -365)),
     supabase.from("accounts").select("*").order("created_at"),
+    getExperiments(supabase, user.id),
   ]);
+  const liveExperiments = exp.experiments.filter((e) => ["running", "upcoming"].includes(experimentState(e, today)));
   const upcoming = ((rules ?? []) as RecurringRule[]).filter((r) => !r.end_date || r.next_due <= r.end_date);
   const budgetAlerts = budgets.filter((b) => b.level !== "ok");
 
@@ -111,6 +116,21 @@ export default async function TodayPage() {
         <Card className="border-accent/40 bg-accent-soft">
           <div className="text-xs font-medium text-accent">Yesterday you said today&apos;s focus is</div>
           <div className="mt-1 text-base font-medium">{yEntry.top_focus}</div>
+        </Card>
+      )}
+
+      {liveExperiments.length > 0 && (
+        <Card>
+          <CardTitle action={<Link href="/experiments" className="text-xs text-accent">All experiments</Link>}>
+            {liveExperiments.length === 1 ? "Your experiment" : "Your experiments"}
+          </CardTitle>
+          <ul className="divide-y divide-border">
+            {liveExperiments.map((e) => (
+              <li key={e.id} className="py-3 first:pt-0 last:pb-0">
+                <ExperimentTracker e={e} logs={exp.logs} today={today} compact />
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 
