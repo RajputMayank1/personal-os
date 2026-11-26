@@ -1,3 +1,6 @@
+
+
+
 # Personal OS
 
 A personal tracker that takes about a minute a day: mood, energy, stress, sleep, money in and out, your top 3 tasks and a short reflection. It is built to grow into a full life dashboard (finance, habits, health, goals and more) one phase at a time, and to be multi-user from day one so it can be offered to others later.
@@ -46,6 +49,8 @@ Stack:  Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres,
 | **Money › Net worth** | Accounts, other things you own (investments, PF, gold, property, vehicle) and debts in one number, with a month-by-month history |
 | **Today (money)** | Budgets close to or over their limit, and recurring payments due in the next 7 days |
 | **Insights** | 7 or 30 days of mood, energy, stress, sleep and spending; a sleep-vs-mood pattern once there's enough data |
+| **Share progress** | A card of your month (check-ins, habits kept, streak, deep work, workouts, steps, reading and more) to post on Instagram or WhatsApp: story, post or square size, four colour styles, shared straight to any app or saved as an image. You pick up to six numbers; mood, sleep and savings are off unless you switch them on, money is only shown as a percentage, and journal text and habit names are never on it. On Insights, Monthly report and More |
+| **Charts** | Hand-drawn SVG charts with colour gradients, smooth lines with a soft fill, rounded bars that turn green on days you hit a goal, an average and "goal hit" count above each chart, and tap-for-details. Tuned separately for light and dark mode |
 | **Pro** | Optional paid plan (₹99/month or ₹799/year, 7-day free trial) for AI, Patterns, Experiments, the monthly report, more trackers and starting a Family household. Paid on the website through Razorpay; the Play app unlocks it without a buy button. Off until you turn it on. See [docs/PRO.md](docs/PRO.md) |
 | **Settings** | Name, timezone, currency, check-in time, export (JSON/CSV), restore deleted items, delete account |
 

@@ -39,7 +39,7 @@ export default async function NetWorthPage() {
               <li key={s.month} className="flex items-center gap-3">
                 <span className="w-16 shrink-0 text-xs text-muted">{new Date(`${s.month}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" })}</span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
-                  <div className={cn("h-full", s.net < 0 ? "bg-bad/70" : "bg-accent")} style={{ width: `${(Math.abs(s.net) / maxAbs) * 100}%` }} />
+                  <div className={cn("h-full", s.net < 0 ? "bg-bad/70" : "bg-grad-accent")} style={{ width: `${(Math.abs(s.net) / maxAbs) * 100}%` }} />
                 </div>
                 <span className="w-24 shrink-0 text-right text-xs tabular-nums">{money(s.net)}</span>
               </li>

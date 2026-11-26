@@ -1,4 +1,4 @@
-import { BookOpen, BrainCircuit, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { BookOpen, BrainCircuit, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -9,6 +9,7 @@ export const NAV: NavItem[] = [
   { href: "/money", label: "Money", icon: Wallet, blurb: "Spending, budgets, subscriptions, savings, debt, net worth" },
   { href: "/insights", label: "Insights", icon: LineChart, blurb: "Trends and patterns" },
   { href: "/report", label: "Monthly report", icon: FileText, blurb: "Your month across every area" },
+  { href: "/share", label: "Share progress", icon: Share2, blurb: "A card of your month for social media" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
   { href: "/study", label: "Study", icon: BrainCircuit, blurb: "Exam syllabus progress and extreme study sessions" },
