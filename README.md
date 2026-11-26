@@ -27,6 +27,7 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Things** | What you own, grouped into collections, with what you paid, what it's worth now and its condition. Tap +1 use each time you use something to see its cost per use fall; mark things as sold or gone |
 | **People (extras)** | On Life › People: a log of conversations and time together (which also counts as being in touch), and favors either way, with or without money, to tick off when settled |
 | **Monthly report** | One page per month: check-ins, mood, energy and stress; money earned, spent and saved; sleep, steps, workouts and habits; food, caffeine, alcohol and fasts; deep work, tasks and goals achieved; pages, books, courses, practice and what you watched; conversations and trips; and your wins. Compared with the month before, and printable as a PDF. Shown on Today in the first days of a month |
+| **Family** | Start a household and share an invite code (or link) with the people you live with. Members share a grocery list and to-dos with due dates and "who does it". Family to-dos that are yours and due show on Today. Nothing else is shared: everyone's own data stays private. Leaving is one tap; the last person out deletes the household |
 | **More** | On phones, every area in one grid (the bottom bar fits four) |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |

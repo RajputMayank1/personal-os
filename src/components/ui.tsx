@@ -1,7 +1,14 @@
 import type { ComponentProps, ReactNode } from "react";
 
+/**
+ * Joins class names. A later plain width (like "w-24" after inputClass's
+ * "w-full") replaces an earlier one, since CSS order, not class order, would
+ * otherwise decide which wins.
+ */
 export function cn(...classes: (string | false | null | undefined)[]) {
-  return classes.filter(Boolean).join(" ");
+  const list = classes.filter(Boolean).join(" ").split(/\s+/).filter(Boolean);
+  const lastWidth = [...list].reverse().find((c) => /^w-/.test(c));
+  return list.filter((c) => !/^w-/.test(c) || c === lastWidth).join(" ");
 }
 
 export function Card({ className, flush = false, ...props }: ComponentProps<"section"> & { flush?: boolean }) {

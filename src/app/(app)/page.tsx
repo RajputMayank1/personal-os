@@ -34,6 +34,8 @@ import { GoalBars } from "@/features/goals/goals";
 import { BookRow } from "@/features/learn/learn-client";
 import { daysToFinish, type Book, type ReadingLog } from "@/lib/calc/learning";
 import { tripPhase, type Trip } from "@/lib/calc/travel";
+import { myDueTodos, type HouseItem } from "@/lib/calc/family";
+import { FamilyDue } from "@/features/family/family-client";
 import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
@@ -62,7 +64,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }, { data: familyTodos }] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -87,7 +89,9 @@ export default async function TodayPage() {
     supabase.from("reading_logs").select("book_id,log_date,pages").eq("user_id", user.id).gte("log_date", addDays(today, -13)),
     supabase.from("trips").select("id,name,destination,start_date,end_date,budget,notes").eq("user_id", user.id).gte("end_date", today).lte("start_date", addDays(today, 14)).order("start_date").limit(2),
     supabase.from("packing_items").select("trip_id,packed").eq("user_id", user.id),
+    supabase.from("household_items").select("id,kind,title,quantity,due_on,assigned_to,done_at,done_by,created_by,created_at").eq("kind", "todo").is("done_at", null).lte("due_on", today),
   ]);
+  const familyDue = myDueTodos((familyTodos ?? []) as HouseItem[], user.id, today);
   const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
   const recentLabels = [...new Set(time.entries.map((e) => e.label.trim()))];
   const goalBars = goalData.goals
@@ -268,6 +272,13 @@ export default async function TodayPage() {
           </Link>
         );
       })}
+
+      {familyDue.length > 0 && (
+        <Card>
+          <CardTitle action={<Link href="/family" className="text-xs text-accent">Family</Link>}>Family to-dos</CardTitle>
+          <FamilyDue items={familyDue} />
+        </Card>
+      )}
 
       {(readingBooks ?? []).length > 0 && (
         <Card>
