@@ -2,8 +2,8 @@ import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in · Personal OS" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; deleted?: string }> }) {
-  const { error, deleted } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; reason?: string; deleted?: string }> }) {
+  const { error, reason, deleted } = await searchParams;
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
       <div className="w-full max-w-sm">
@@ -12,7 +12,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {deleted && <p className="mt-4 rounded-lg bg-surface-2 p-3 text-sm">Your account and data were deleted.</p>}
         {error && (
           <p className="mt-4 rounded-lg bg-bad/10 p-3 text-sm text-bad">
-            {error === "google" ? "Google sign-in was cancelled or didn't finish. Please try again." : "That sign-in link didn't work. Please request a new one."}
+            {error === "google" ? "Google sign-in was cancelled or didn't finish. Please try again." : "That link didn't work or has expired. Please request a new one."}
+            {reason && <span className="mt-1 block text-xs opacity-80">Details: {reason}</span>}
           </p>
         )}
         <LoginForm />

@@ -32,7 +32,7 @@ You need:
 1. **Authentication → Sign In / Providers → Google**: turn it on, paste the **Client ID** and **Client secret**, and save.
 2. **Authentication → URL Configuration**:
    - **Site URL:** your site, for example `https://personal-os-xxxx.vercel.app`
-   - **Redirect URLs:** add `https://personal-os-xxxx.vercel.app/auth/callback`. Also add `http://localhost:3000/auth/callback` if you run the app on your computer.
+   - **Redirect URLs:** add `https://personal-os-xxxx.vercel.app/**` (with the two stars, so password-reset links work too). Also add `http://localhost:3000/**` if you run the app on your computer.
 
 ## 3. Vercel
 
@@ -46,4 +46,16 @@ Open the sign-in page: "Continue with Google" is now at the top.
 - **Same person, two ways in:** if someone first used an email link and later taps Google with the same Gmail address, Supabase signs them into the same account and data.
 - **Inside the Play Store app:** Google sign-in works because the Android app runs on Chrome. No extra setup is needed for Android.
 - **The Google screen says "continue to abcdefgh.supabase.co".** That's Supabase's address. Showing your own name there needs either Google's branding review (add your logo in step 3 and wait a few days) or Supabase's custom domain add-on, which is a paid extra. Both are optional.
-- **If sign-in fails** with "redirect_uri_mismatch", the redirect URI in Google doesn't exactly match the Supabase callback URL. Copy it again, with no trailing slash.
+## If Google sign-in doesn't work
+
+The sign-in page now shows a short "Details:" line under the error. Match what you see:
+
+| What you see | Fix |
+|---|---|
+| No "Continue with Google" button | `NEXT_PUBLIC_GOOGLE_AUTH=1` isn't set in Vercel, or you didn't redeploy after adding it (step 3). |
+| JSON page saying "Unsupported provider: provider is not enabled" | Google isn't switched on in Supabase, or wasn't saved (step 2.1). |
+| Google says "Error 400: redirect_uri_mismatch" | The redirect URI in Google must be exactly the Supabase callback URL, ending `/auth/v1/callback`, no trailing slash (step 1.6). |
+| Google says "Access blocked" or "has not completed the Google verification process" | The app is still in Testing. Publish it (step 1.5), or add your Gmail under Audience → Test users. |
+| Google says "invalid_client" or "Unauthorized" | The Client ID or secret in Supabase has a typo or extra space. Paste both again. |
+| After choosing your account you land on `localhost:3000` or a page that won't load | Supabase's Site URL or Redirect URLs still point to localhost (step 2.2). |
+| Back on the sign-in page with "cancelled or didn't finish" | Read the Details line. "Unable to exchange external code" means the Client secret is wrong. |
