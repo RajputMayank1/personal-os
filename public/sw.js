@@ -1,8 +1,8 @@
 /* Personal OS service worker: opens the app with no signal and keeps it fast. */
-const VERSION = "v5";
+const VERSION = "v6";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
-const WARM = ["/", "/health", "/money", "/history", "/insights", "/habits", "/trackers", "/life", "/food", "/focus", "/goals", "/learn", "/media", "/more", "/journal", "/money/budgets", "/money/recurring", "/money/savings", "/money/net-worth"];
+const WARM = ["/", "/health", "/money", "/history", "/insights", "/habits", "/trackers", "/life", "/food", "/focus", "/goals", "/learn", "/media", "/travel", "/stuff", "/more", "/journal", "/money/budgets", "/money/recurring", "/money/savings", "/money/net-worth"];
 const WARM_EVERY_MS = 30 * 60 * 1000;
 let lastWarm = 0;
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icon.svg", "/manifest.webmanifest"];

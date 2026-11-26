@@ -23,6 +23,8 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Goals** | Goals by area with a date and why it matters, and measurable key results (OKRs) that count up or down ("Weight 80 -> 72 kg"). Progress, whether you're ahead or behind for the date, and focus time put in. Top goals show on Today |
 | **Learn** | Books you're reading (type the page you're on and pages read are counted, with days left at your pace), want-to-read and finished books with ratings, pages this year and a reading streak. Courses with lessons done, and skills rated 1 to 10 with practice minutes. Books you're reading show on Today. Reading days are fed into Patterns |
 | **Watchlist** | Movies, shows, anime, games and podcasts: want to, in progress (with where you're up to), done with a 1 to 5 star rating, or dropped. Filter by type |
+| **Travel** | Trips with dates, a countdown and a budget; a packing list (start it with the essentials); trip expenses that are recorded in Money too, with spent, left and per day; places to see on each trip, and a bucket list of places you want to go. Trips in the next 2 weeks show on Today |
+| **Things** | What you own, grouped into collections, with what you paid, what it's worth now and its condition. Tap +1 use each time you use something to see its cost per use fall; mark things as sold or gone |
 | **More** | On phones, every area in one grid (the bottom bar fits four) |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
