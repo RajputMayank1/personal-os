@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, Wallet } from "lucide-react";
+import { BookOpen, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, Wallet } from "lucide-react";
 import { cn } from "./ui";
 import { QuickAdd } from "./quick-add";
 import type { Account } from "@/lib/types";
@@ -18,6 +18,7 @@ const NAV = [
   { href: "/trackers", label: "Trackers", icon: ListChecks },
   { href: "/journal", label: "Journal", icon: BookOpen },
   { href: "/history", label: "History", icon: CalendarDays },
+  { href: "/life", label: "Life", icon: CalendarClock },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

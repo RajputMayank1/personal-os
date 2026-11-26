@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "@/lib/calc/dates";
 import { isDue, type Habit } from "@/lib/calc/habits";
 import { hasCheckin } from "@/lib/calc/insights";
-import { dailyReminders, localClock, type Reminder } from "@/lib/calc/reminders";
+import { dailyReminders, inWindow, listNames, localClock, type Reminder } from "@/lib/calc/reminders";
+import { lifeMilestones, type LifeItem, type Person } from "@/lib/calc/life";
 import type { PushTarget } from "@/lib/push";
 
 type Target = PushTarget & { id: string };
@@ -28,9 +29,9 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
   const from = addDays(utc, -1);
   const to = addDays(utc, 1);
 
-  const [profiles, settings, entries, habits, habitLogs, sends] = await Promise.all([
+  const [profiles, settings, entries, habits, habitLogs, sends, lifeItems, people] = await Promise.all([
     inChunks(admin, ids, (p) => admin.from("profiles").select("user_id,timezone").in("user_id", p)),
-    inChunks(admin, ids, (p) => admin.from("user_settings").select("user_id,checkin_reminder_time,habit_reminder_time").in("user_id", p)),
+    inChunks(admin, ids, (p) => admin.from("user_settings").select("user_id,checkin_reminder_time,habit_reminder_time,life_reminder_time").in("user_id", p)),
     inChunks(admin, ids, (p) =>
       admin
         .from("daily_entries")
@@ -42,6 +43,8 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
     inChunks(admin, ids, (p) => admin.from("habits").select("id,user_id,name,kind,days,start_date,archived").in("user_id", p).eq("archived", false)),
     inChunks(admin, ids, (p) => admin.from("habit_logs").select("user_id,habit_id,log_date").in("user_id", p).gte("log_date", from).lte("log_date", to)),
     inChunks(admin, ids, (p) => admin.from("reminder_sends").select("user_id,kind,ref,day").in("user_id", p).gte("day", from).lte("day", to)),
+    inChunks(admin, ids, (p) => admin.from("life_items").select("*").in("user_id", p).eq("archived", false)),
+    inChunks(admin, ids, (p) => admin.from("people").select("*").in("user_id", p).eq("archived", false)),
   ]);
 
   const by = (rows: Row[]) => {
@@ -57,6 +60,8 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
     habits: by(habits),
     habitLogs: by(habitLogs),
     sends: by(sends),
+    lifeItems: by(lifeItems),
+    people: by(people),
   };
 }
 
@@ -83,5 +88,18 @@ export function collectReminders(userId: string, d: ReminderData, now: Date): (R
     habitsLeft,
     sent,
   });
+  const lifeTime = s ? ((s.life_reminder_time as string | null) ?? null) : "09:00";
+  if (!sent.has("life:") && inWindow(lifeTime, minutes)) {
+    const lines = lifeMilestones((d.lifeItems.get(userId) ?? []) as unknown as LifeItem[], (d.people.get(userId) ?? []) as unknown as (Person & { created_at: string })[], date);
+    if (lines.length) {
+      reminders.push({
+        kind: "life",
+        ref: "",
+        title: lines.length === 1 ? lines[0] : `${lines.length} things coming up`,
+        body: lines.length === 1 ? "Open Life to see the details." : listNames(lines, 4),
+        url: "/life",
+      });
+    }
+  }
   return reminders.map((r) => ({ ...r, day: date }));
 }

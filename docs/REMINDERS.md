@@ -1,6 +1,6 @@
 # Reminder notifications
 
-People can turn on reminders in **Settings › Reminders** on each device: an evening check-in reminder (skipped on days they've already checked in) and a habits reminder (lists the habits still left that day). They're sent as web push notifications, which work in Chrome, Edge and Firefox on Android and desktop, in the Play Store app, and in Safari on iPhone once the app is added to the Home Screen.
+People can turn on reminders in **Settings › Reminders** on each device: an evening check-in reminder (skipped on days they've already checked in), a habits reminder (lists the habits still left that day), and a morning Life reminder (renewals, birthdays and people to get in touch with; sent only on days something crosses a milestone, such as a week before, the day before and the day). They're sent as web push notifications, which work in Chrome, Edge and Firefox on Android and desktop, in the Play Store app, and in Safari on iPhone once the app is added to the Home Screen.
 
 It takes three things: keys, a secret, and something that calls the app every few minutes.
 

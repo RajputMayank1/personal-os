@@ -14,6 +14,9 @@ import { getFitness } from "@/lib/fitness/data";
 import { WorkoutStrip } from "@/features/fitness/workout-strip";
 import { getHabits } from "@/lib/habits-data";
 import { TodayHabits } from "@/features/habits/today-habits";
+import { getLife } from "@/lib/life-data";
+import { lifeAlerts } from "@/lib/calc/life";
+import { LifeAlerts } from "@/features/life/alerts";
 import { getTrackers } from "@/lib/trackers-data";
 import { TrackerDay } from "@/features/trackers/tracker-day";
 import { getExperiments } from "@/lib/experiments-data";
@@ -48,7 +51,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, trackerData] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -62,8 +65,10 @@ export default async function TodayPage() {
     getHabits(supabase, user.id, addDays(today, -365)),
     supabase.from("accounts").select("*").order("created_at"),
     getExperiments(supabase, user.id),
+    getLife(supabase, user.id),
     getTrackers(supabase, user.id, today),
   ]);
+  const comingUp = lifeAlerts(life.items, life.people, today).slice(0, 5);
   const trackers = trackerData.trackers.filter((t) => !t.archived);
   const trackerToday = new Map(trackerData.entries.filter((e) => e.entry_date === today).map((e) => [e.tracker_id, e.data]));
   const liveExperiments = exp.experiments.filter((e) => ["running", "upcoming"].includes(experimentState(e, today)));
@@ -121,6 +126,13 @@ export default async function TodayPage() {
         <Card className="border-accent/40 bg-accent-soft">
           <div className="text-xs font-medium text-accent">Yesterday you said today&apos;s focus is</div>
           <div className="mt-1 text-base font-medium">{yEntry.top_focus}</div>
+        </Card>
+      )}
+
+      {comingUp.length > 0 && (
+        <Card>
+          <CardTitle action={<Link href="/life" className="text-xs text-accent">Life</Link>}>Coming up</CardTitle>
+          <LifeAlerts alerts={comingUp} />
         </Card>
       )}
 

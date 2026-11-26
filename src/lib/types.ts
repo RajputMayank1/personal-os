@@ -13,6 +13,7 @@ export interface UserSettings {
   theme: "system" | "light" | "dark";
   checkin_reminder_time: string | null;
   habit_reminder_time?: string | null;
+  life_reminder_time?: string | null;
   water_goal_ml?: number;
   steps_goal?: number;
   sleep_goal_min?: number;
