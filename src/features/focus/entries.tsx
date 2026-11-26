@@ -32,7 +32,7 @@ export function EntryList({ entries, timeZone }: { entries: TimeEntry[]; timeZon
   );
 }
 
-export function ManualTimeForm() {
+export function ManualTimeForm({ labels, deep = true }: { labels?: string[]; deep?: boolean } = {}) {
   const { state, onSubmit, pending } = useFormAction(addManualTime, { resetOnSuccess: true });
   return (
     <form
@@ -46,7 +46,14 @@ export function ManualTimeForm() {
       <input type="hidden" name="tz_offset" defaultValue="0" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Field label="What">
-          <input name="label" required maxLength={60} placeholder="Study" className={inputClass} />
+          <input name="label" required maxLength={60} placeholder={labels?.[0] ?? "Study"} list={labels ? "time-labels" : undefined} className={inputClass} />
+          {labels && (
+            <datalist id="time-labels">
+              {labels.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          )}
         </Field>
         <Field label="Started">
           <input name="start" type="datetime-local" required className={inputClass} />
@@ -59,7 +66,7 @@ export function ManualTimeForm() {
         </Field>
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="deep" defaultChecked className="size-4 accent-[var(--color-accent)]" /> Deep work
+        <input type="checkbox" name="deep" defaultChecked={deep} className="size-4 accent-[var(--color-accent)]" /> Deep work
       </label>
       <div className="flex items-center gap-3">
         <SubmitButton pending={pending} variant="secondary">Add time</SubmitButton>

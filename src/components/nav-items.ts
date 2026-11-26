@@ -1,4 +1,4 @@
-import { BookOpen, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { BookOpen, FolderKanban, Hourglass, StickyNote, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -11,6 +11,9 @@ export const NAV: NavItem[] = [
   { href: "/report", label: "Monthly report", icon: FileText, blurb: "Your month across every area" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
+  { href: "/notes", label: "Notes", icon: StickyNote, blurb: "Quick notes, lists and ideas" },
+  { href: "/projects", label: "Projects", icon: FolderKanban, blurb: "Projects, sub-projects, tasks and subtasks" },
+  { href: "/timelog", label: "Time log", icon: Hourglass, blurb: "Meditation, reading, practice and streaks" },
   { href: "/focus", label: "Focus", icon: Timer, blurb: "Timers, focus sessions, deep work" },
   { href: "/goals", label: "Goals", icon: Target, blurb: "Goals and key results (OKRs)" },
   { href: "/learn", label: "Learn", icon: GraduationCap, blurb: "Books, courses and skills" },
