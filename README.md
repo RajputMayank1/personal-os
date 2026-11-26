@@ -6,6 +6,7 @@ A personal tracker that takes about a minute a day: mood, energy, stress, sleep,
 Stack:  Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, row-level security), Recharts.
 
 
+
 ## What's in the app
 
 | Screen | What it does |
