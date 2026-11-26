@@ -116,8 +116,8 @@ export function Splash() {
     >
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-[radial-gradient(60%_50%_at_50%_30%,var(--accent-soft),transparent)]" />
 
-      <button type="button" aria-label="Show another tip" className="relative rounded-[22px] active:scale-95">
-        <span aria-hidden className="absolute inset-0 animate-[halo_2.4s_ease-out_infinite] rounded-[22px] bg-accent/30" />
+      <button type="button" aria-label="Show another tip" className="relative rounded-[17px] active:scale-95">
+        <span aria-hidden className="absolute inset-0 animate-[halo_2.4s_ease-out_infinite] rounded-[17px] bg-accent/30" />
         <span data-s="logo" className="relative block">
           <Logo spin className="size-[72px] drop-shadow-lg" />
         </span>

@@ -1,6 +1,7 @@
 import { AppNav } from "@/components/app-nav";
 import { Toaster } from "@/components/toast";
 import { NavProgress } from "@/components/nav-progress";
+import { InstallHint } from "@/components/install-hint";
 import { OfflineBanner } from "@/components/offline";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
@@ -32,7 +33,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <NavProgress />
       <Toaster />
       <div className="md:pl-60 print:pl-0">
-        <main className="mx-auto max-w-5xl px-4 pb-28 pt-[calc(3.5rem+env(safe-area-inset-top))] md:px-8 md:pb-12 md:pt-8">{children}</main>
+        <main className="mx-auto max-w-5xl px-4 pb-28 pt-[calc(3.5rem+env(safe-area-inset-top))] md:px-8 md:pb-12 md:pt-8">
+          <InstallHint />
+          {children}
+        </main>
       </div>
     </div>
   );

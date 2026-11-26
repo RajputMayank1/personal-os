@@ -1,5 +1,5 @@
 /* Personal OS service worker: opens the app with no signal and keeps it fast. */
-const VERSION = "v8";
+const VERSION = "v9";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const WARM = ["/", "/health", "/money", "/history", "/insights", "/habits", "/trackers", "/life", "/food", "/focus", "/goals", "/learn", "/media", "/travel", "/stuff", "/report", "/more", "/journal", "/family", "/money/budgets", "/money/recurring", "/money/savings", "/money/net-worth"];
