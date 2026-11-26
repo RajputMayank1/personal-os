@@ -2,6 +2,7 @@ import { addDays } from "./dates";
 import { isDue, weekday, type Habit, type HabitLog } from "./habits";
 import { sleepMinutes, formatDuration } from "./sleep";
 import { adjustP, compare, mean, type Comparison } from "./stats";
+import { formatMinutes, isMeasurable, numeric, type Tracker, type TrackerEntry } from "./trackers";
 
 /** What a pattern or experiment can measure. Sleep is the night after the day. */
 export type Metric = "mood" | "energy" | "stress" | "sleep" | "sleep_quality" | "steps" | "spend";
@@ -93,6 +94,8 @@ export function buildFactors(opts: {
   habitLogs: HabitLog[];
   workouts: string[];
   goals: { steps: number; sleep_min: number; water_ml: number };
+  trackers?: Tracker[];
+  trackerEntries?: TrackerEntry[];
 }): Factor[] {
   const { rows, today, goals } = opts;
   const factors: Factor[] = [];
@@ -168,6 +171,8 @@ export function buildFactors(opts: {
     },
     test: { title: `Drink ${water} of water a day`, change: `${water} of water every day` },
   });
+
+  factors.push(...trackerFactors(opts.trackers ?? [], opts.trackerEntries ?? []));
 
   factors.push({
     id: "weekend",
@@ -291,3 +296,51 @@ export const STRENGTH_LABEL: Record<Strength, string> = {
   likely: "Likely pattern",
   hint: "Early hint, could be chance",
 };
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+};
+
+/**
+ * Your own trackers as factors. Yes/no fields compare ticked days with unticked
+ * ones; numbers, times and scales split at your usual (median) value. Days with
+ * no entry count as unknown, not as "no".
+ */
+export function trackerFactors(trackers: Tracker[], entries: TrackerEntry[]): Factor[] {
+  const out: Factor[] = [];
+  for (const t of trackers.filter((x) => !x.archived)) {
+    const byDate = new Map(entries.filter((e) => e.tracker_id === t.id).map((e) => [e.entry_date, e.data]));
+    for (const f of t.fields.filter(isMeasurable)) {
+      const values = [...byDate.values()].map((d) => numeric(d[f.id])).filter((v): v is number => v !== null);
+      const name = t.fields.length > 1 ? `${t.name} ${f.label.toLowerCase()}` : t.name;
+      let when: string;
+      let on: (d: string) => boolean | null;
+      if (f.type === "checkbox") {
+        when = `you tick “${t.name}: ${f.label}”`;
+        on = (d) => {
+          const v = byDate.get(d)?.[f.id];
+          return typeof v === "boolean" ? v : null;
+        };
+      } else {
+        if (new Set(values).size < 3) continue;
+        // Split so the "with" side is the higher half; ties at the median go with it.
+        const distinct = [...new Set(values)].sort((a, b) => a - b);
+        const cut = median(values) > distinct[0] ? median(values) : distinct[1];
+        const shown = f.type === "timer" ? `${formatMinutes(cut)}+` : `${Math.round(cut * 10) / 10}+`;
+        when =
+          f.type === "scale"
+            ? `your ${name} is ${shown} out of 5`
+            : f.type === "timer"
+              ? `you log ${shown} of ${name}`
+              : `you log ${shown} ${f.unit || f.label.toLowerCase()} of ${t.name}`;
+        on = (d) => {
+          const v = numeric(byDate.get(d)?.[f.id]);
+          return v === null ? null : v >= cut;
+        };
+      }
+      out.push({ id: `tracker:${t.id}:${f.id}`, day: `on days ${when}`, night: `on nights after ${when}`, excludes: [], on });
+    }
+  }
+  return out;
+}

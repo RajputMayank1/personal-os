@@ -133,3 +133,40 @@ describe("describe", () => {
     expect(d("steps", "on weekends", { diff: 1200, meanA: 7200, meanB: 6000 }, money)).toMatch(/^You walk 1,200 more steps/);
   });
 });
+
+describe("tracker patterns", () => {
+  it("finds patterns from your own trackers", async () => {
+    const { trackerFactors } = await import("./patterns");
+    const coffee = {
+      id: "t1",
+      name: "Coffee",
+      emoji: null,
+      archived: false,
+      sort_order: 0,
+      fields: [
+        { id: "f1", label: "Cups", type: "number" as const, unit: "cups" },
+        { id: "f2", label: "After 4pm", type: "checkbox" as const },
+      ],
+    };
+    // Late coffee on every third day; those nights are 50 minutes shorter.
+    const entries = dates.map((d, i) => ({ tracker_id: "t1", entry_date: d, data: { f1: 1 + (i % 4), f2: i % 3 === 0 } }));
+    const ents: PatternEntry[] = dates.map((d, i) => ({
+      entry_date: d,
+      mood: 3 + (i % 2),
+      energy: null,
+      stress: null,
+      bedtime: (i - 1) % 3 === 0 ? "00:00" : "23:10",
+      wake_time: "07:00",
+      sleep_quality: null,
+      water_ml: null,
+      steps: null,
+    }));
+    const rows = buildRows(dates, ents, []);
+    const factors = trackerFactors([coffee], entries);
+    expect(factors.map((f) => f.day)).toEqual(["on days you log 3+ cups of Coffee", "on days you tick “Coffee: After 4pm”"]);
+    const found = findPatterns(dates, rows, factors, money);
+    const late = found.find((f) => f.id === "tracker:t1:f2|sleep")!;
+    expect(late.text).toBe("You sleep 50 min less on nights after you tick “Coffee: After 4pm” (7h vs 7h 50m).");
+    expect(late.good).toBe(false);
+  });
+});
