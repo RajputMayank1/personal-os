@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button, Field, cn, inputClass } from "@/components/ui";
 
 type Mode = "link" | "password";
-type Status = "idle" | "busy" | "sent" | "confirm" | "error";
+type Status = "idle" | "busy" | "sent" | "confirm" | "reset" | "error";
 
 // Only show Google once it's configured in Supabase (Authentication → Providers).
 const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
@@ -31,6 +31,18 @@ export function LoginForm() {
     setStatus("error");
   };
 
+  // Emails a link that signs you in and opens Settings → Password, where you pick a new one.
+  // Also how someone who joined with an email link adds a password for the first time.
+  async function forgot() {
+    if (status === "busy") return;
+    if (!email) return fail("Type your email above first.");
+    setStatus("busy");
+    const { error } = await createClient().auth.resetPasswordForEmail(email, {
+      redirectTo: `${redirectTo()}?next=${encodeURIComponent("/settings#password")}`,
+    });
+    return error ? fail(error.message) : setStatus("reset");
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (status === "busy") return;
@@ -49,7 +61,7 @@ export function LoginForm() {
       if (!data.session) return setStatus("confirm");
     } else {
       const { error } = await auth.signInWithPassword({ email, password });
-      if (error) return fail(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+      if (error) return fail(error.message === "Invalid login credentials" ? "Wrong email or password. If you joined with an email link and haven't set a password yet, tap \"Forgot password, or never set one?\" below." : error.message);
     }
     router.replace("/");
     router.refresh();
@@ -71,19 +83,21 @@ export function LoginForm() {
     // On success the browser is already on its way to Google.
     if (error) {
       setGoogleBusy(false);
-      setError("Couldn't open Google sign-in. Please try again.");
+      setError(`Couldn't open Google sign-in: ${error.message}`);
       setStatus("error");
     }
   }
 
-  if (status === "sent" || status === "confirm") {
+  if (status === "sent" || status === "confirm" || status === "reset") {
     return (
       <div className="mt-6 rounded-2xl border border-border bg-surface p-5 text-sm">
         <p className="font-medium">Check your email</p>
         <p className="mt-1 text-muted">
           {status === "sent"
             ? `We sent a sign-in link to ${email}. Open it on this device.`
-            : `We sent a confirmation link to ${email}. Open it, then sign in with your password.`}
+            : status === "reset"
+              ? `We sent a link to ${email}. Open it, and you'll be signed in and asked to choose a new password.`
+              : `We sent a confirmation link to ${email}. Open it, then sign in with your password.`}
         </p>
       </div>
     );
@@ -159,9 +173,16 @@ export function LoginForm() {
         </Button>
         {status === "error" && <p role="alert" className="text-sm text-bad">{error}</p>}
         {mode === "password" && (
-          <button type="button" onClick={() => setCreating(!creating)} className="w-full text-center text-xs text-accent">
-            {creating ? "I already have an account" : "New here? Create an account with a password"}
-          </button>
+          <div className="space-y-2 text-center text-xs">
+            {!creating && (
+              <button type="button" onClick={forgot} className="w-full text-accent">
+                Forgot password, or never set one?
+              </button>
+            )}
+            <button type="button" onClick={() => setCreating(!creating)} className="w-full text-accent">
+              {creating ? "I already have an account" : "New here? Create an account with a password"}
+            </button>
+          </div>
         )}
       </form>
 

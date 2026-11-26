@@ -4,6 +4,7 @@ import { formatMoney } from "@/lib/calc/finance";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { DeleteAccountForm, ProfileForm, RestoreButton } from "@/features/settings/settings-client";
 import { NotificationsCard } from "@/features/settings/notifications";
+import { PasswordForm } from "@/features/settings/password";
 import { vapidPublicKey } from "@/lib/push";
 import type { Task, Transaction, UserSettings } from "@/lib/types";
 
@@ -37,6 +38,11 @@ export default async function SettingsPage() {
       <Card>
         <CardTitle>Profile</CardTitle>
         <ProfileForm profile={profile} />
+      </Card>
+
+      <Card id="password" className="scroll-mt-20">
+        <CardTitle>Password</CardTitle>
+        <PasswordForm />
       </Card>
 
       <Card>
