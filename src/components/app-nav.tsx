@@ -7,6 +7,7 @@ import { LayoutGrid, Sun } from "lucide-react";
 import { cn } from "./ui";
 import { Logo } from "./logo";
 import { QuickAdd } from "./quick-add";
+import { CommandPalette } from "./command-palette";
 import { MOBILE_TOP, NAV } from "./nav-items";
 import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
@@ -67,8 +68,9 @@ export function AppNav({
             <span className="block truncate text-xs text-muted">{name}</span>
           </span>
         </Link>
-        <div className="px-1 pb-4">
+        <div className="space-y-2 px-1 pb-4">
           <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} variant="sidebar" />
+          <CommandPalette variant="sidebar" />
         </div>
         <nav className="-mx-1 space-y-0.5 overflow-y-auto px-1">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -107,6 +109,7 @@ export function AppNav({
             </span>
           </Link>
           <div className="flex shrink-0 gap-0.5">
+            <CommandPalette variant="icon" />
             {TOP.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}

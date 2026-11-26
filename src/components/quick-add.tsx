@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CheckSquare, HeartPulse, PenLine, Plus, UtensilsCrossed, Wallet, X } from "lucide-react";
+import { CheckSquare, HeartPulse, PenLine, Plus, StickyNote, UtensilsCrossed, Wallet, X } from "lucide-react";
 import { TransactionForm } from "@/features/money/transaction-form";
 import { addStarterAccounts } from "@/features/money/actions";
 import { addFocusTask } from "@/features/tasks/actions";
@@ -18,12 +18,15 @@ import { QuickLog } from "@/features/quicklog/quick-log";
 import { MealForm } from "@/features/food/meal-form";
 import { mealForHour } from "@/lib/calc/nutrition";
 import { DrinkButtons } from "@/features/food/drinks";
+import { saveNote } from "@/features/notes/actions";
+import { toast } from "./toast";
 
-type Kind = "log" | "task" | "money" | "health" | "food";
+type Kind = "log" | "task" | "note" | "money" | "health" | "food";
 
 const KINDS: { kind: Kind; label: string; title: string; Icon: typeof Plus }[] = [
   { kind: "log", label: "Type it", title: "Tell us about your day", Icon: PenLine },
   { kind: "task", label: "Task", title: "Add a top task for today", Icon: CheckSquare },
+  { kind: "note", label: "Note", title: "Jot something down", Icon: StickyNote },
   { kind: "money", label: "Money", title: "Add money in or out", Icon: Wallet },
   { kind: "health", label: "Health", title: "Log water, steps or weight", Icon: HeartPulse },
   { kind: "food", label: "Food", title: "Log a meal or a drink", Icon: UtensilsCrossed },
@@ -34,6 +37,7 @@ export function kindForPath(path: string): Kind {
   if (path.startsWith("/health")) return "health";
   if (path.startsWith("/money")) return "money";
   if (path.startsWith("/food")) return "food";
+  if (path.startsWith("/notes")) return "note";
   return "task";
 }
 
@@ -101,7 +105,7 @@ export function QuickAdd({
             </button>
           </div>
 
-          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-5 gap-1.5">
+          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-6 gap-1">
             {KINDS.map(({ kind: k, label, Icon }) => (
               <button
                 key={k}
@@ -110,7 +114,7 @@ export function QuickAdd({
                 aria-selected={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-medium",
+                  "flex flex-col items-center gap-1 rounded-xl border py-2.5 text-[11px] font-medium sm:text-xs",
                   kind === k ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:bg-surface-2",
                 )}
               >
@@ -122,6 +126,7 @@ export function QuickAdd({
 
           {open && kind === "log" && <QuickLog habits={habits} accounts={accounts} currency={currency} ai={ai} autoFocus />}
           {open && kind === "task" && <QuickTask today={today} />}
+          {open && kind === "note" && <QuickNote />}
           {open && kind === "money" && <QuickMoney accounts={accounts} today={today} currency={currency} onLeave={() => setOpen(false)} />}
           {open && kind === "health" && <QuickHealth today={today} />}
           {open && kind === "food" && (
@@ -153,6 +158,38 @@ function QuickTask({ today }: { today: string }) {
       </div>
       <p className="text-xs text-muted">Today holds up to 3 top tasks, so the list stays doable.</p>
     </form>
+  );
+}
+
+function QuickNote() {
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    const body = text.trim();
+    if (!body) return;
+    setSaving(true);
+    // First line becomes the title when there's more than one line.
+    const [first, ...rest] = body.split("\n");
+    const multi = rest.join("\n").trim();
+    const r = await saveNote({ id: null, title: multi ? first.slice(0, 120) : "", body: multi || body, items: null, color: "default", pinned: false, labels: [], project_id: null }).catch(() => ({ ok: false as const, error: "Couldn't save. Please try again." }));
+    setSaving(false);
+    if (r.ok) {
+      setText("");
+      toast("Note saved");
+    } else toast(r.error, { tone: "error" });
+  };
+  return (
+    <div className="space-y-3">
+      <textarea value={text} onChange={(e) => setText(e.target.value)} autoFocus rows={4} maxLength={20000} placeholder="An idea, a list, anything…" aria-label="Note" className={inputClass} onKeyDown={(e) => e.key === "Enter" && (e.metaKey || e.ctrlKey) && save()} />
+      <div className="flex items-center gap-3">
+        <Button type="button" disabled={saving || !text.trim()} onClick={save}>
+          {saving ? "Saving…" : "Save note"}
+        </Button>
+        <Link href="/notes" className="text-sm text-accent">
+          All notes
+        </Link>
+      </div>
+    </div>
   );
 }
 

@@ -7,10 +7,10 @@ export const metadata = { title: "More · Personal OS" };
 
 // Full class names so Tailwind keeps them. 500 shades read well in light and dark.
 const GROUPS = [
-  { title: "Every day", tint: "bg-sky-500/12 text-sky-500", hrefs: ["/", "/habits", "/journal", "/trackers", "/history"] },
+  { title: "Every day", tint: "bg-sky-500/12 text-sky-500", hrefs: ["/", "/habits", "/journal", "/notes", "/trackers", "/history"] },
   { title: "Health and food", tint: "bg-rose-500/12 text-rose-500", hrefs: ["/health", "/food"] },
   { title: "Money", tint: "bg-emerald-500/12 text-emerald-500", hrefs: ["/money"] },
-  { title: "Work and growth", tint: "bg-violet-500/12 text-violet-500", hrefs: ["/focus", "/goals", "/learn", "/media"] },
+  { title: "Work and growth", tint: "bg-violet-500/12 text-violet-500", hrefs: ["/projects", "/focus", "/timelog", "/goals", "/learn", "/media"] },
   { title: "Life", tint: "bg-amber-500/12 text-amber-500", hrefs: ["/life", "/family", "/travel", "/stuff"] },
   { title: "Look back", tint: "bg-indigo-500/12 text-indigo-500", hrefs: ["/insights", "/report", "/share"] },
 ];
