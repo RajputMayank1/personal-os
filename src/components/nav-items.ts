@@ -1,0 +1,21 @@
+import { BookOpen, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+
+export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
+
+/** Every area of the app. The first four sit in the phone's bottom bar. */
+export const NAV: NavItem[] = [
+  { href: "/", label: "Today", icon: Sun, blurb: "Your day at a glance" },
+  { href: "/health", label: "Health", icon: HeartPulse, blurb: "Water, steps, sleep, weight, workouts" },
+  { href: "/money", label: "Money", icon: Wallet, blurb: "Spending, budgets, recurring" },
+  { href: "/insights", label: "Insights", icon: LineChart, blurb: "Trends and patterns" },
+  { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
+  { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
+  { href: "/trackers", label: "Trackers", icon: ListChecks, blurb: "Your own daily trackers" },
+  { href: "/journal", label: "Journal", icon: BookOpen, blurb: "Wins, gratitude, reflections" },
+  { href: "/history", label: "History", icon: CalendarDays, blurb: "Any past day" },
+  { href: "/life", label: "Life", icon: CalendarClock, blurb: "Renewals, documents and people" },
+  { href: "/settings", label: "Settings", icon: Settings, blurb: "Profile, reminders, export" },
+];
+
+/** On phones these get an icon at the top right; everything else is under More. */
+export const MOBILE_TOP = ["/habits", "/journal"];

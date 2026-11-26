@@ -3,24 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, Wallet } from "lucide-react";
+import { LayoutGrid, Sun } from "lucide-react";
 import { cn } from "./ui";
 import { QuickAdd } from "./quick-add";
+import { MOBILE_TOP, NAV } from "./nav-items";
 import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
 
-const NAV = [
-  { href: "/", label: "Today", icon: Sun },
-  { href: "/health", label: "Health", icon: HeartPulse },
-  { href: "/money", label: "Money", icon: Wallet },
-  { href: "/insights", label: "Insights", icon: LineChart },
-  { href: "/habits", label: "Habits", icon: Repeat },
-  { href: "/trackers", label: "Trackers", icon: ListChecks },
-  { href: "/journal", label: "Journal", icon: BookOpen },
-  { href: "/history", label: "History", icon: CalendarDays },
-  { href: "/life", label: "Life", icon: CalendarClock },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
+const MORE = { href: "/more", label: "More", icon: LayoutGrid };
+const SETTINGS = NAV.find((n) => n.href === "/settings")!;
+const TOP = [...NAV.filter((n) => MOBILE_TOP.includes(n.href)), MORE, SETTINGS];
 
 function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path.startsWith(href);
@@ -66,7 +58,7 @@ export function AppNav({
         <div className="px-1 pb-4">
           <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} variant="sidebar" />
         </div>
-        <nav className="space-y-0.5">
+        <nav className="-mx-1 space-y-0.5 overflow-y-auto px-1">
           {NAV.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -88,9 +80,9 @@ export function AppNav({
         </form>
       </aside>
 
-      {/* Mobile: habits, journal, history and settings sit top-right; the rest is in the bottom bar */}
+      {/* Mobile: habits, journal, More and settings sit top-right; the main four are in the bottom bar */}
       <div className="absolute right-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex gap-1 md:hidden">
-        {NAV.slice(4).map(({ href, label, icon: Icon }) => (
+        {TOP.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}

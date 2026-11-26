@@ -10,7 +10,7 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | Screen | What it does |
 | --- | --- |
 | **Today** | Greeting, yesterday's "focus for tomorrow", top 3 tasks, today's and this month's money, the evening check-in |
-| **Quick add (+)** | Fits the page you're on: water, steps and weight on Health; money in or out on Money; a top task everywhere else. Tabs switch between them |
+| **Quick add (+)** | Fits the page you're on: water, steps and weight on Health; money in or out on Money; meals and drinks on Food; a top task everywhere else. Tabs switch between them |
 | **Quick log** | Type a sentence like "ran 5k, felt great, spent 200 on lunch" on Today or in the + sheet. Each piece is shown for you to check, then filed in the right place (money, water, steps, sleep, mood, workouts, habits, tasks, journal). Works offline with built-in rules; optional AI reads anything the rules miss |
 | **Weekly review** | What changed since the week before, what went well and what to try next week, worked out from your own numbers. Optional AI writes a short summary from the totals (never your journal text) |
 | **Patterns** | On Insights: plain-language patterns across trackers from the last 90 days, like "Your mood is 0.8 higher on days you walk 8,000+ steps". Compares days with and without each habit, workout, step/sleep/water goal and weekends against mood, energy, stress, that night's sleep, steps and spending. Needs 5+ days on each side, corrects for testing many pairs at once (Benjamini-Hochberg), and labels each as a strong pattern, likely pattern or early hint |
@@ -18,6 +18,8 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Trackers** | Build your own daily tracker from up to 6 fields: number, yes/no, 1 to 5, time (with a stopwatch) or a note. Log on Today or the Trackers page, backfill the last 7 days, see 30-day charts. Yes/no fields and numbers (split at your usual value) are fed into Patterns |
 | **Reminders** | Optional notifications on each device: an evening check-in reminder (skipped once you've checked in) and a habits reminder listing what's left. Web push, set up in Settings. See [docs/REMINDERS.md](docs/REMINDERS.md) |
 | **Life** | Renewals and documents (passport, insurance, warranties, car service) with repeat cycles and "Renewed" to roll them forward; people with birthdays (and age), keep-in-touch reminders and gift ideas. What's coming up shows on Today, and a morning notification on the days something crosses a milestone |
+| **Food** | Meals with calories and protein (pick from common Indian foods, type numbers, or get an optional AI estimate from a photo or description; photos are never stored), one-tap caffeine and alcohol with a daily caffeine limit and cut-off time, fasting timer (12:12 to 24h), grocery list that moves bought items into the pantry, and a pantry that warns when something runs low or is about to expire. Alcohol and late caffeine are fed into Patterns |
+| **More** | On phones, every area in one grid (the bottom bar fits four) |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
 | **Health** | Water (one tap per glass), steps, sleep and weight against daily goals, streaks, and 7/30/90-day charts. Also on Today and each day in History |

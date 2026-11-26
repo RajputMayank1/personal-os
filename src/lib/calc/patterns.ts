@@ -96,6 +96,8 @@ export function buildFactors(opts: {
   goals: { steps: number; sleep_min: number; water_ml: number };
   trackers?: Tracker[];
   trackerEntries?: TrackerEntry[];
+  /** Factors from other areas (drinks, focus time, …). */
+  extra?: Factor[];
 }): Factor[] {
   const { rows, today, goals } = opts;
   const factors: Factor[] = [];
@@ -173,6 +175,7 @@ export function buildFactors(opts: {
   });
 
   factors.push(...trackerFactors(opts.trackers ?? [], opts.trackerEntries ?? []));
+  factors.push(...(opts.extra ?? []));
 
   factors.push({
     id: "weekend",

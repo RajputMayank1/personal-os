@@ -6,6 +6,8 @@ import { hasCheckin } from "@/lib/calc/insights";
 import { getHabits } from "@/lib/habits-data";
 import { getHealthGoals } from "@/lib/health-goals";
 import { getTrackers } from "@/lib/trackers-data";
+import { getFoodGoals } from "@/lib/food-data";
+import { drinkFactors, type Drink } from "@/lib/calc/nutrition";
 
 export const PATTERN_DAYS = 90;
 
@@ -30,12 +32,14 @@ export async function loadRows(supabase: SupabaseClient, from: string, to: strin
 export async function loadPatterns(supabase: SupabaseClient, userId: string, today: string, currency: string) {
   const from = addDays(today, -(PATTERN_DAYS - 1));
   const dates = dateRange(from, today);
-  const [goals, habitData, { data: workouts }, { rows, checkins }, trackerData] = await Promise.all([
+  const [goals, habitData, { data: workouts }, { rows, checkins }, trackerData, foodGoals, { data: drinks }] = await Promise.all([
     getHealthGoals(supabase, userId),
     getHabits(supabase, userId, addDays(today, -365)),
     supabase.from("workout_logs").select("done_on").gte("done_on", from).lte("done_on", today),
     loadRows(supabase, from, today),
     getTrackers(supabase, userId, from),
+    getFoodGoals(supabase, userId),
+    supabase.from("drinks").select("drunk_on,drunk_at,kind").eq("user_id", userId).gte("drunk_on", from).lte("drunk_on", today),
   ]);
   const factors = buildFactors({
     dates,
@@ -47,6 +51,7 @@ export async function loadPatterns(supabase: SupabaseClient, userId: string, tod
     goals,
     trackers: trackerData.trackers,
     trackerEntries: trackerData.entries,
+    extra: drinkFactors((drinks ?? []) as Drink[], today, foodGoals.caffeine_cutoff),
   });
   const findings = findPatterns(dates, rows, factors, (n) => formatMoney(Math.round(n), currency));
   return { findings, checkins, days: PATTERN_DAYS };
