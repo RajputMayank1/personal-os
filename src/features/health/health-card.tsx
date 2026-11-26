@@ -99,7 +99,7 @@ function Tile({ label, icon, pct, children, action }: { label: string; icon: Rea
       <div className="mt-1 flex-1">{children}</div>
       {pct !== undefined && (
         <div className="mt-2 h-1.5 rounded-full bg-border/70">
-          <div className={cn("h-1.5 rounded-full transition-[width]", pct >= 100 ? "bg-good" : "bg-accent")} style={{ width: `${pct}%` }} />
+          <div className={cn("h-1.5 rounded-full transition-[width]", pct >= 100 ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${pct}%` }} />
         </div>
       )}
       {action && <div className="mt-2">{action}</div>}

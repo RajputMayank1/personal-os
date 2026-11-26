@@ -102,6 +102,12 @@ export default async function InsightsPage({
             >
               Weekly review
             </Link>
+            <Link
+              href="/share"
+              className="bg-grad-accent rounded-lg px-3 py-1.5 text-sm font-medium text-white shadow-sm shadow-accent/30 hover:opacity-90"
+            >
+              Share progress
+            </Link>
             <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
               {[7, 30].map((n) => (
                 <Link

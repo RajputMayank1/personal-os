@@ -76,7 +76,7 @@ function KrRow({ kr }: { kr: KeyResult }) {
       </div>
       <div className="mt-1.5 flex items-center gap-2">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(p * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={kr.title}>
-          <div className={cn("h-full", p >= 1 ? "bg-good" : "bg-accent")} style={{ width: `${p * 100}%` }} />
+          <div className={cn("h-full", p >= 1 ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${p * 100}%` }} />
         </div>
         <button type="button" disabled={pending} onClick={() => save(Number(val) + step * dir)} className="rounded border border-border px-2 py-0.5 text-xs hover:bg-surface-2" aria-label={`Add ${step} to ${kr.title}`}>
           {dir > 0 ? "+" : "−"}
@@ -189,7 +189,7 @@ export function GoalBars({ goals }: { goals: { id: string; title: string; progre
             <span className="tabular-nums text-muted">{Math.round(g.progress * 100)}%</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-            <div className={cn("h-full", g.progress >= 1 ? "bg-good" : "bg-accent")} style={{ width: `${g.progress * 100}%` }} />
+            <div className={cn("h-full", g.progress >= 1 ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${g.progress * 100}%` }} />
           </div>
         </li>
       ))}
