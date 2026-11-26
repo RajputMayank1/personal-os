@@ -59,7 +59,7 @@ export function AppNav({
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface px-3 py-5 md:flex print:hidden">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col glass-strong border-r px-3 py-5 md:flex print:hidden">
         <Link href="/" className="flex items-center gap-2.5 px-2 pb-6">
           <Logo className="size-8" />
           <span className="min-w-0">
@@ -96,7 +96,7 @@ export function AppNav({
       <header
         className={cn(
           "fixed inset-x-0 top-0 z-30 border-b pt-[env(safe-area-inset-top)] transition-[background-color,border-color,box-shadow] duration-200 md:hidden print:hidden",
-          scrolled ? "border-border bg-bg/85 shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-md" : "border-transparent bg-bg",
+          scrolled ? "glass-strong shadow-[0_1px_8px_rgba(0,0,0,0.04)]" : "border-transparent bg-transparent",
         )}
       >
         <div className="flex h-14 items-center justify-between gap-2 pl-4 pr-2">
@@ -127,7 +127,7 @@ export function AppNav({
       </header>
 
       {/* Mobile bottom bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 glass-strong border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {[NAV[0], NAV[1]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}

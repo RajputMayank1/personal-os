@@ -36,7 +36,7 @@ export default function MorePage() {
                   href={href}
                   prefetch
                   className={cn(
-                    "rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition hover:bg-surface-2",
+                    "glass rounded-2xl border p-4 transition hover:bg-surface-2",
                     // A lone item in a group spans the row, so the grid doesn't look broken.
                     g.hrefs.length === 1 && "col-span-2 sm:col-span-1",
                   )}
@@ -52,7 +52,7 @@ export default function MorePage() {
           </div>
         </section>
       ))}
-      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="glass divide-y divide-border overflow-hidden rounded-2xl border">
         {rest.map(({ href, label, icon: Icon, blurb }) => (
           <Link key={href} href={href} prefetch className="flex items-center gap-3 p-4 transition hover:bg-surface-2">
             <span className="flex size-9 items-center justify-center rounded-xl bg-surface-2 text-muted">
