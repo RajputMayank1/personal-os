@@ -126,7 +126,7 @@ export function MediaList({ items }: { items: MediaItem[] }) {
   const shown = items.filter((i) => i.status === status && (kind === "all" || i.kind === kind));
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 overflow-x-auto rounded-lg bg-surface-2 p-1 text-sm" role="tablist">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-lg bg-surface-2 p-1 text-sm" role="tablist">
         {MEDIA_STATUS.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={status === s.id} onClick={() => setStatus(s.id)} className={cn("flex-1 whitespace-nowrap rounded-md px-3 py-1.5", status === s.id ? "bg-surface font-medium shadow-sm" : "text-muted")}>
             {s.label} <span className="text-xs text-muted">{counts.get(s.id)}</span>

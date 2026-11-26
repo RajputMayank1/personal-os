@@ -45,7 +45,7 @@ export function SetupHousehold({ myName, code }: { myName: string; code?: string
   const join = useFormAction(joinHousehold);
   return (
     <div className="grid gap-5 md:grid-cols-2">
-      <form onSubmit={join.onSubmit} className="space-y-3 rounded-xl border border-border bg-surface p-4">
+      <form onSubmit={join.onSubmit} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
         <h2 className="font-semibold">Join with an invite code</h2>
         <p className="text-sm text-muted">Someone in your family can find the code on their Family page.</p>
         <Field label="Invite code">
@@ -59,7 +59,7 @@ export function SetupHousehold({ myName, code }: { myName: string; code?: string
           <FormMessage state={join.state} />
         </div>
       </form>
-      <form onSubmit={create.onSubmit} className="space-y-3 rounded-xl border border-border bg-surface p-4">
+      <form onSubmit={create.onSubmit} className="space-y-3 rounded-2xl border border-border bg-surface p-4">
         <h2 className="font-semibold">Start a household</h2>
         <p className="text-sm text-muted">You get an invite code to send to the people you live with.</p>
         <Field label="Household name">

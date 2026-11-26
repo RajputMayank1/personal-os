@@ -1,6 +1,6 @@
 export function SupportNote() {
   return (
-    <div role="note" className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm">
+    <div role="note" className="rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm">
       <p className="font-medium">Your mood has been low for most of the past week.</p>
       <p className="mt-1 text-muted">
         That&apos;s worth paying attention to. Talking to someone you trust can help, and free, confidential support is

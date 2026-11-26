@@ -11,6 +11,7 @@
   --muted: #6b6b66;
   --accent: #3b5bdb;
   --accent-soft: #e8edff;
+  --on-accent: #ffffff;
   --good: #2f9e44;
   --warn: #e67700;
   --bad: #c92a2a;
@@ -26,6 +27,7 @@
     --muted: #9a9aa2;
     --accent: #7c93ff;
     --accent-soft: #232a45;
+    --on-accent: #0d1024;
     --good: #51cf66;
     --warn: #ffa94d;
     --bad: #ff6b6b;
@@ -41,6 +43,7 @@
   --muted: #9a9aa2;
   --accent: #7c93ff;
   --accent-soft: #232a45;
+  --on-accent: #0d1024;
   --good: #51cf66;
   --warn: #ffa94d;
   --bad: #ff6b6b;
@@ -55,6 +58,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
@@ -72,9 +76,53 @@ select {
   font: inherit;
 }
 
-@keyframes navbar {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(300%); }
+/* Loading: the opening screen and the bar along the top between screens. */
+@keyframes splash-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes splash-progress {
+  0% { width: 3%; }
+  8% { width: 24%; }
+  25% { width: 52%; }
+  50% { width: 74%; }
+  100% { width: 94%; }
+}
+@keyframes shimmer {
+  from { transform: translateX(-2.5rem); }
+  to { transform: translateX(15rem); }
+}
+@keyframes halo {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes logo-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12) rotate(-6deg); }
+  100% { transform: scale(1); }
+}
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nav-trickle {
+  0% { width: 0; }
+  10% { width: 35%; }
+  40% { width: 65%; }
+  100% { width: 88%; }
+}
+@keyframes nav-done {
+  0% { opacity: 1; }
+  50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Taps respond immediately on phones (no 300ms double-tap wait, no grey flash). */
@@ -115,6 +163,61 @@ button, a {
     font-size: 16px !important;
   }
 }
+/* Keyboard users see where they are; taps don't leave a ring behind. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: none;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Dialogs: a soft blurred backdrop that fades in. */
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(2px);
+  animation: fade-in 200ms ease-out;
+}
+
+/* Fold-out sections ("Add something", "Sold or gone"): a chevron that turns
+   instead of the browser's small triangle, and a bigger tap area. */
+summary:not(.list-none) {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+summary:not(.list-none)::-webkit-details-marker {
+  display: none;
+}
+summary:not(.list-none)::before {
+  content: "";
+  flex-shrink: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0 0.15rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease-out;
+}
+details[open] > summary:not(.list-none)::before {
+  transform: rotate(45deg);
+}
+
+/* Rows of tabs or chips that scroll sideways, without a scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;

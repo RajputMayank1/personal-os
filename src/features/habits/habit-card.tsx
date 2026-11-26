@@ -60,14 +60,14 @@ export function HabitCard({ habit: h, logs: serverLogs, today }: { habit: Habit;
 
   if (panel === "edit") {
     return (
-      <li className="rounded-xl border border-border bg-surface p-4">
+      <li className="rounded-2xl border border-border bg-surface p-4">
         <HabitForm today={today} habit={h} onDone={() => setPanel(null)} />
       </li>
     );
   }
 
   return (
-    <li className="rounded-xl border border-border bg-surface p-4">
+    <li className="rounded-2xl border border-border bg-surface p-4">
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xl" aria-hidden>
           {h.emoji || (h.kind === "quit" ? "🚫" : "✨")}

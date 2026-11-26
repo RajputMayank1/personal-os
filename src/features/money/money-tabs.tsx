@@ -15,7 +15,7 @@ const TABS = [
 export function MoneyTabs() {
   const path = usePathname();
   return (
-    <nav className="-mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav className="-mx-4 mb-5 no-scrollbar overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <div className="flex w-max min-w-full gap-1 rounded-lg bg-surface-2 p-1 text-sm sm:inline-flex sm:min-w-0">
       {TABS.map((t) => (
         <Link

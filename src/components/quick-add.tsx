@@ -80,9 +80,9 @@ export function QuickAdd({
         <button
           aria-label="Quick add"
           onClick={show}
-          className="-mt-5 flex size-12 items-center justify-center rounded-full bg-accent text-white shadow-lg"
+          className="-mt-6 flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg shadow-accent/30 ring-4 ring-surface"
         >
-          <Plus className="size-6" />
+          <Plus className="size-7" />
         </button>
       )}
 
@@ -90,12 +90,13 @@ export function QuickAdd({
         ref={ref}
         onClose={() => setOpen(false)}
         onClick={(e) => e.target === ref.current && setOpen(false)}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-border bg-surface p-0 text-text backdrop:bg-black/40"
+        className="mx-auto mb-0 mt-auto max-h-[92dvh] w-full max-w-none animate-[sheet-up_260ms_cubic-bezier(0.2,0.8,0.2,1)] overflow-y-auto rounded-t-3xl border-t border-border bg-surface p-0 pb-[env(safe-area-inset-bottom)] text-text shadow-2xl sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-md sm:animate-[toast-in_160ms_ease-out] sm:rounded-2xl sm:border sm:pb-0"
       >
-        <div className="p-5">
+        <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-border sm:hidden" />
+        <div className="p-5 pt-3 sm:pt-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold">{current.title}</h2>
-            <button aria-label="Close" onClick={() => setOpen(false)} className="rounded p-1 text-muted hover:bg-surface-2">
+            <button aria-label="Close" onClick={() => setOpen(false)} className="-mr-2 rounded-full p-2 text-muted hover:bg-surface-2">
               <X className="size-4" />
             </button>
           </div>
@@ -109,7 +110,7 @@ export function QuickAdd({
                 aria-selected={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-lg border py-2 text-xs font-medium",
+                  "flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-medium",
                   kind === k ? "border-accent bg-accent-soft text-accent" : "border-border text-muted hover:bg-surface-2",
                 )}
               >

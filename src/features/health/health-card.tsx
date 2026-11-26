@@ -194,7 +194,7 @@ function NumberTile({
               aria-label={label}
               className={cn(inputClass, "h-8 min-w-0 px-2 py-1")}
             />
-            <button className="h-8 rounded-md bg-accent px-2.5 text-xs font-medium text-white">Save</button>
+            <button className="h-8 rounded-md bg-accent px-2.5 text-xs font-medium text-on-accent">Save</button>
           </form>
         ) : (
           <button
