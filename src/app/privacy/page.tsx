@@ -20,6 +20,7 @@ export default function PrivacyPage() {
         <li>Trackers you build (their names and fields) and the values you log in them.</li>
         <li>Life admin you add (things like a passport or insurance, their dates and notes) and people you add: name, birthday, how often you want to be in touch, when you last were, gift ideas and notes. Information about other people is only shown to you.</li>
         <li>Tasks you enter, weekly review summaries you choose to generate, and experiments you run (what you&apos;re trying, for how long, and the days you mark as kept or not).</li>
+        <li>Family mode, if you use it: the household name, the name you choose to show there, and the grocery items and to-dos added to the shared lists.</li>
         <li>Money you enter: account names, starting balances, transactions (amount, date, category, note), budgets and recurring payments.</li>
       </ul>
       <p>
@@ -34,7 +35,10 @@ export default function PrivacyPage() {
       <p>
         Data is stored with Supabase (database and sign-in) and the app is served by Vercel. Both act as service providers
         and process data only to run the app. Data is encrypted in transit (HTTPS) and at rest by those providers. Each
-        account can only read its own records; this is enforced by the database itself.
+        account can only read its own records; this is enforced by the database itself. The one exception is family
+        mode: if you join a household, its members can see the shared grocery list and to-dos, each member&apos;s
+        chosen name, and who added or ticked off each item. Nothing else of yours is shared, and leaving the household
+        stops it.
       </p>
 
       <h2>Reminder notifications</h2>
