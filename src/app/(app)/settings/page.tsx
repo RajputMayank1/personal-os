@@ -57,6 +57,7 @@ export default async function SettingsPage() {
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=workout_logs">Workouts (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=meals">Meals (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=drinks">Caffeine and alcohol (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=time_entries">Time tracked (CSV)</a>
         </div>
       </Card>
 

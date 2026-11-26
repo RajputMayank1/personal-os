@@ -75,7 +75,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           </Card>
           <Card>
             <CardTitle>Fasting</CardTitle>
-            <FastCard fasts={food.fasts} />
+            <FastCard fasts={food.fasts} timeZone={profile.timezone} />
           </Card>
         </div>
       </div>

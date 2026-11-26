@@ -1,4 +1,5 @@
 import { cn } from "@/components/ui";
+import { MiniBars } from "@/components/mini-bars";
 import type { DayTotals, FoodGoals } from "@/lib/calc/nutrition";
 
 function Meter({ label, value, goal, unit, over }: { label: string; value: number; goal: number | null; unit: string; over?: "bad" }) {
@@ -42,22 +43,5 @@ export function FoodTotals({ t, goals, weekAlcohol }: { t: DayTotals; goals: Foo
 }
 
 export function CalorieBars({ days, goal }: { days: { date: string; calories: number | null }[]; goal: number | null }) {
-  const max = Math.max(goal ?? 0, ...days.map((d) => d.calories ?? 0), 1);
-  return (
-    <div className="flex h-28 gap-1.5" role="img" aria-label="Calories for the last 7 days">
-      {days.map((d) => {
-        const day = new Date(`${d.date}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "narrow", timeZone: "UTC" });
-        return (
-          <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
-            <span className="text-[10px] tabular-nums text-muted">{d.calories != null ? Math.round(d.calories) : ""}</span>
-            <div className="relative w-full flex-1">
-              <div className={cn("absolute inset-x-0 bottom-0 rounded-t", d.calories == null ? "h-0.5 bg-border" : goal && d.calories > goal ? "bg-bad/70" : "bg-accent/70")} style={d.calories != null ? { height: `${(d.calories / max) * 100}%` } : undefined} />
-              {goal && <div className="absolute inset-x-0 border-t border-dashed border-muted/60" style={{ bottom: `${(goal / max) * 100}%` }} />}
-            </div>
-            <span className="text-[10px] text-muted">{day}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <MiniBars days={days.map((d) => ({ date: d.date, value: d.calories }))} goal={goal} label="Calories for the last 7 days" overIsBad />;
 }
