@@ -133,5 +133,5 @@ begin
   end if;
   return ex;
 end $$;
-revoke execute on function public.create_exam(text, text, date, jsonb) from public, anon;
+revoke all on function public.create_exam(text, text, date, jsonb) from public;
 grant execute on function public.create_exam(text, text, date, jsonb) to authenticated;
