@@ -6,6 +6,8 @@ import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
 import { saveLogSchema } from "@/lib/quicklog/schema";
 import { aiEnabled, aiParse } from "@/lib/quicklog/ai";
+import { isPro } from "@/lib/pro";
+import { PRO_PITCH } from "@/lib/pro-plan";
 import type { HabitRef, Parsed } from "@/lib/quicklog/parse";
 import type { ActionResult } from "@/lib/types";
 
@@ -162,7 +164,8 @@ export async function saveQuickLog(input: unknown): Promise<ActionResult> {
 export async function understandWithAI(text: string, habits: HabitRef[]): Promise<{ ok: true; parsed: Parsed } | { ok: false; error: string }> {
   if (!aiEnabled()) return { ok: false, error: "AI isn't set up" };
   if (typeof text !== "string" || !text.trim() || text.length > 2000) return { ok: false, error: "Write a short note first" };
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.ai };
   const { data: allowed, error } = await supabase.rpc("bump_ai_usage", { p_kind: "parse", p_limit: 40 });
   if (error) return { ok: false, error: "Couldn't reach the AI. Please try again." };
   if (!allowed) return { ok: false, error: "You've used today's AI help. The app's own reading still works." };

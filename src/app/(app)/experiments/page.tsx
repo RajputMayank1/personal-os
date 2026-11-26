@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isPro } from "@/lib/pro";
+import { ProUpsell } from "@/features/pro/pro-upsell";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { localToday, formatShortDate } from "@/lib/calc/dates";
@@ -16,6 +18,13 @@ export const metadata = { title: "Experiments · Personal OS" };
 export default async function ExperimentsPage({ searchParams }: { searchParams: Promise<{ title?: string; change?: string; metric?: string }> }) {
   const sp = await searchParams;
   const { supabase, user } = await requireUser();
+  if (!(await isPro(supabase, user)))
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Experiments" />
+        <ProUpsell feature="experiments">Try one change for 7 to 30 days and see whether your mood, sleep or spending really changed.</ProUpsell>
+      </div>
+    );
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const { experiments, logs } = await getExperiments(supabase, user.id);

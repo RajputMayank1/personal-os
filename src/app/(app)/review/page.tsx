@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { addDays, formatShortDate, isISODate, localToday } from "@/lib/calc/dates";
 import { loadReview } from "@/lib/review-data";
-import { aiEnabled } from "@/lib/quicklog/ai";
+import { aiAllowed } from "@/lib/pro";
 import { Card, CardTitle, EmptyState, PageHeader, cn } from "@/components/ui";
 import { AiReview } from "@/features/quicklog/ai-review";
 
@@ -47,7 +47,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         </EmptyState>
       ) : (
         <>
-          <AiReview end={end} enabled={aiEnabled()} saved={saved?.body ?? null} />
+          <AiReview end={end} enabled={await aiAllowed(supabase, user)} saved={saved?.body ?? null} />
 
           <div className="grid gap-5 lg:grid-cols-2">
             <Card>

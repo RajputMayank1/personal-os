@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { isPro } from "@/lib/pro";
+import { PRO_PITCH } from "@/lib/pro-plan";
 import { requireUser } from "@/lib/supabase/server";
 import { cleanCode } from "@/lib/calc/family";
 import { deleteFailed, done, fail, optDate, optText, saveFailed } from "@/lib/action-helpers";
@@ -20,7 +22,8 @@ export async function createHousehold(_prev: ActionResult | null, fd: FormData):
     .object({ name: z.string().trim().min(1, "Name your household").max(60, "Keep the name under 60 characters"), display_name: nameField })
     .safeParse(Object.fromEntries(fd));
   if (!parsed.success) return fail(parsed.error);
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.family };
   const { error } = await supabase.rpc("create_household", { p_name: parsed.data.name, p_display_name: parsed.data.display_name });
   return error ? rpcError(error.message) : done(`Created ${parsed.data.name}`);
 }

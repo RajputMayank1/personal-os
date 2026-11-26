@@ -6,6 +6,8 @@ import { getProfile } from "@/lib/profile";
 import { isISODate, localToday } from "@/lib/calc/dates";
 import { DRINK_PRESETS, onList, type GroceryItem } from "@/lib/calc/nutrition";
 import { aiEnabled } from "@/lib/quicklog/ai";
+import { isPro } from "@/lib/pro";
+import { PRO_PITCH } from "@/lib/pro-plan";
 import { estimateMeal, type MealEstimate } from "@/lib/food-ai";
 import { deleteFailed, done, fail, optDate, optInt, optNum, optText, saveFailed } from "@/lib/action-helpers";
 import type { ActionResult } from "@/lib/types";
@@ -45,8 +47,9 @@ export async function deleteMeal(id: string): Promise<ActionResult> {
 
 /** AI estimate from a photo (resized in the browser) or a description. Nothing is saved here. */
 export async function estimateMealAction(fd: FormData): Promise<{ ok: true; estimate: MealEstimate } | { ok: false; error: string }> {
-  await requireUser();
+  const { supabase, user } = await requireUser();
   if (!aiEnabled()) return { ok: false, error: "AI estimates are off. Pick common foods or type the numbers." };
+  if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.ai };
   const text = String(fd.get("text") ?? "").trim().slice(0, 300);
   const photo = fd.get("photo");
   let image: { data: string; mediaType: "image/jpeg" | "image/png" | "image/webp" } | undefined;

@@ -7,6 +7,8 @@ import { getProfile } from "@/lib/profile";
 import { addDays, isISODate, localToday } from "@/lib/calc/dates";
 import { MAX_ACTIVE, experimentState, type Experiment } from "@/lib/calc/experiments";
 import { METRICS } from "@/lib/calc/patterns";
+import { isPro } from "@/lib/pro";
+import { PRO_PITCH } from "@/lib/pro-plan";
 import type { ActionResult } from "@/lib/types";
 
 const metricIds = METRICS.map((m) => m.id) as [string, ...string[]];
@@ -28,6 +30,7 @@ export async function startExperiment(_prev: unknown, fd: FormData): Promise<Act
   const parsed = experimentSchema.safeParse({ ...Object.fromEntries(fd), metrics: fd.getAll("metrics") });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form" };
   const { supabase, user } = await requireUser();
+  if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.experiments };
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const { title, change, days, start, metrics } = parsed.data;
