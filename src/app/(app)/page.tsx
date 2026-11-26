@@ -150,7 +150,7 @@ export default async function TodayPage() {
       </Card>
 
       {Number(today.slice(8, 10)) <= 3 && (
-        <Link href="/report" className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+        <Link href="/report" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>
             <b>Your monthly report is ready.</b> See last month across money, health, work and more.
           </span>
@@ -159,7 +159,7 @@ export default async function TodayPage() {
       )}
 
       {[0, 1].includes(new Date(`${today}T00:00:00Z`).getUTCDay()) && (
-        <Link href="/review" className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+        <Link href="/review" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>
             <b>Your week in review is ready.</b> See what changed and what to adjust.
           </span>
@@ -263,7 +263,7 @@ export default async function TodayPage() {
         const items = (tripPacking ?? []).filter((p) => p.trip_id === t.id);
         const packed = items.filter((p) => p.packed).length;
         return (
-          <Link key={t.id} href={`/travel/${t.id}`} className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-sm">
+          <Link key={t.id} href={`/travel/${t.id}`} className="flex items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
             <span>
               ✈️ <b>{t.name}</b> {ph.phase === "now" ? `· day ${ph.days} of ${ph.length}` : `in ${ph.days} ${ph.days === 1 ? "day" : "days"}`}
               {ph.phase === "upcoming" && items.length > 0 && <span className="text-muted"> · {packed}/{items.length} packed</span>}

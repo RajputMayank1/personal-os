@@ -15,7 +15,7 @@ export function Card({ className, flush = false, ...props }: ComponentProps<"sec
   return (
     <section
       className={cn(
-        "rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
+        "rounded-2xl border border-border bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.03)]",
         !flush && "p-4 sm:p-5",
         className,
       )}
@@ -27,14 +27,14 @@ export function Card({ className, flush = false, ...props }: ComponentProps<"sec
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold tracking-tight">{children}</h2>
+      <h2 className="text-[15px] font-semibold tracking-tight sm:text-sm">{children}</h2>
       {action}
     </div>
   );
 }
 
 const buttonStyles = {
-  primary: "bg-accent text-white hover:opacity-90",
+  primary: "bg-accent text-on-accent shadow-sm shadow-accent/20 hover:opacity-90",
   secondary: "border border-border bg-surface hover:bg-surface-2",
   ghost: "hover:bg-surface-2",
   danger: "bg-bad text-white hover:opacity-90",
@@ -48,7 +48,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:px-3",
         buttonStyles[variant],
         className,
       )}
@@ -58,7 +58,7 @@ export function Button({
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-accent focus:ring-3 focus:ring-accent/15 sm:py-2";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -72,7 +72,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-lg bg-surface-2 p-3">
+    <div className="rounded-xl bg-surface-2 p-3">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
@@ -80,9 +80,10 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   );
 }
 
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+export function EmptyState({ title, children, icon }: { title: string; children?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-border p-6 text-center">
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-4 py-7 text-center">
+      {icon && <div className="mb-2 flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent [&>svg]:size-5">{icon}</div>}
       <p className="text-sm font-medium">{title}</p>
       {children && <div className="mt-1 text-sm text-muted">{children}</div>}
     </div>
@@ -93,7 +94,7 @@ export function PageHeader({ title, sub, action }: { title: string; sub?: ReactN
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight sm:text-2xl sm:font-semibold">{title}</h1>
         {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
       </div>
       {action}

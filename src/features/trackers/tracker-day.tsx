@@ -106,7 +106,7 @@ export function TrackerDay({ tracker, date, data: saved, compact = false }: { tr
                       role="radio"
                       aria-checked={v === n}
                       onClick={() => setField(f.id, v === n ? null : n)}
-                      className={cn("size-9 rounded-lg border text-sm tabular-nums", v === n ? "border-accent bg-accent text-white" : "border-border hover:bg-surface-2")}
+                      className={cn("size-9 rounded-lg border text-sm tabular-nums", v === n ? "border-accent bg-accent text-on-accent" : "border-border hover:bg-surface-2")}
                     >
                       {n}
                     </button>

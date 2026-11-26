@@ -72,7 +72,7 @@ export function UpcomingList({ rules, today, currency }: { rules: RecurringRule[
 export function AutoAddedNotice({ added, currency }: { added: Transaction[]; currency: string }) {
   if (added.length === 0) return null;
   return (
-    <div role="status" className="flex gap-2 rounded-xl border border-accent/30 bg-accent-soft p-3 text-sm">
+    <div role="status" className="flex gap-2 rounded-2xl border border-accent/30 bg-accent-soft p-3 text-sm">
       <Repeat className="mt-0.5 size-4 shrink-0 text-accent" />
       <p>
         Added automatically from your recurring list:{" "}

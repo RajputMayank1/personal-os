@@ -158,7 +158,7 @@ function Schedule({ plan, done, today }: { plan: Session[]; done: string[]; toda
             className={cn(
               "flex size-6 items-center justify-center rounded-full text-[10px] tabular-nums",
               state === "done" && "bg-good text-white",
-              state === "today" && "bg-accent text-white",
+              state === "today" && "bg-accent text-on-accent",
               state === "missed" && "bg-border/70 text-muted",
               state === "upcoming" && "border border-border text-muted",
             )}

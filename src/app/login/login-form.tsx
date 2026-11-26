@@ -78,7 +78,7 @@ export function LoginForm() {
 
   if (status === "sent" || status === "confirm") {
     return (
-      <div className="mt-6 rounded-xl border border-border bg-surface p-5 text-sm">
+      <div className="mt-6 rounded-2xl border border-border bg-surface p-5 text-sm">
         <p className="font-medium">Check your email</p>
         <p className="mt-1 text-muted">
           {status === "sent"
@@ -90,7 +90,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mt-6 space-y-4 rounded-xl border border-border bg-surface p-5">
+    <div className="mt-6 space-y-4 rounded-2xl border border-border bg-surface p-5">
       {GOOGLE_ENABLED && (
         <>
           <button
