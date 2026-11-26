@@ -2,6 +2,7 @@
 
 A personal tracker that takes about a minute a day: mood, energy, stress, sleep, money in and out, your top 3 tasks and a short reflection. It is built to grow into a full life dashboard (finance, habits, health, goals and more) one phase at a time, and to be multi-user from day one so it can be offered to others later.
 
+
 Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, Auth, row-level security), Recharts.
 
 ## What's in the app
