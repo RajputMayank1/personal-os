@@ -74,7 +74,11 @@ export function PatternsCard({ findings, checkins, days }: { findings: Finding[]
       )}
       <p className="mt-3 text-xs text-muted">
         From your last {days} days. A pattern means two things tend to move together, not that one causes the other; an experiment is the way to find
-        out. Want to check something like late coffee? Add it as a habit and tick it off, and it will be compared here.
+        out. Want to check something like late coffee? Add it as a{" "}
+        <Link href="/trackers" className="text-accent">
+          tracker
+        </Link>{" "}
+        or a habit, and it will be compared here.
       </p>
     </Card>
   );
