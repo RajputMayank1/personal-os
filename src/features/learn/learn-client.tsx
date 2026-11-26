@@ -14,7 +14,7 @@ import { archiveSkill, deleteBook, deleteCourse, logPractice, rateBook, saveBook
 function Bar({ value, label }: { value: number; label: string }) {
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cn("h-full", value >= 1 ? "bg-good" : "bg-accent")} style={{ width: `${value * 100}%` }} />
+      <div className={cn("h-full", value >= 1 ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${value * 100}%` }} />
     </div>
   );
 }

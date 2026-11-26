@@ -12,11 +12,20 @@ const TOP = 14;
 const LEFT = 18;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Colour for a 0-1 value: empty, then four steps of the accent colour. */
-function level(v: number | null): { className: string; opacity?: number } {
+/**
+ * Colour for a 0-1 value: empty, then four steps that deepen from a pale
+ * accent blue into violet, so the best days glow.
+ */
+const STEPS = [
+  "color-mix(in oklab, var(--accent) 32%, var(--surface-2))",
+  "color-mix(in oklab, var(--accent) 62%, var(--surface-2))",
+  "color-mix(in oklab, var(--accent) 55%, var(--accent-2))",
+  "var(--accent-2)",
+];
+function level(v: number | null): { className?: string; fill?: string } {
   if (v === null) return { className: "fill-surface-2" };
   if (v <= 0) return { className: "fill-border" };
-  return { className: "fill-accent", opacity: v < 0.34 ? 0.3 : v < 0.67 ? 0.55 : v < 1 ? 0.8 : 1 };
+  return { fill: STEPS[v < 0.34 ? 0 : v < 0.67 ? 1 : v < 1 ? 2 : 3] };
 }
 
 /**
@@ -48,9 +57,9 @@ export function Heatmap({ cells, end, weeks = 53, label, legend = ["Less", "More
       const date = addDays(weekStart, d);
       if (date > end) continue;
       const c = by.get(date);
-      const { className, opacity } = level(c?.value ?? null);
+      const { className, fill } = level(c?.value ?? null);
       squares.push(
-        <rect key={date} x={LEFT + w * (CELL + GAP)} y={TOP + d * (CELL + GAP)} width={CELL} height={CELL} rx={2} className={className} opacity={opacity}>
+        <rect key={date} x={LEFT + w * (CELL + GAP)} y={TOP + d * (CELL + GAP)} width={CELL} height={CELL} rx={3} className={className} style={fill ? { fill } : undefined}>
           <title>{c?.label ?? date}</title>
         </rect>,
       );
@@ -72,10 +81,10 @@ export function Heatmap({ cells, end, weeks = 53, label, legend = ["Less", "More
       <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted">
         {legend[0]}
         {[0, 0.2, 0.5, 0.8, 1].map((v) => {
-          const { className, opacity } = level(v);
+          const { className, fill } = level(v);
           return (
             <svg key={v} width={CELL} height={CELL} aria-hidden>
-              <rect width={CELL} height={CELL} rx={2} className={cn(className)} opacity={opacity} />
+              <rect width={CELL} height={CELL} rx={3} className={cn(className)} style={fill ? { fill } : undefined} />
             </svg>
           );
         })}

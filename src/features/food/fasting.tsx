@@ -37,7 +37,7 @@ export function FastCard({ fasts, compact, timeZone }: { fasts: Fast[]; compact?
           </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Fast progress">
-          <div className={s.reached ? "h-full bg-good" : "h-full bg-accent"} style={{ width: `${s.progress * 100}%` }} />
+          <div className={s.reached ? "h-full bg-grad-good" : "h-full bg-grad-accent"} style={{ width: `${s.progress * 100}%` }} />
         </div>
         <div className="flex items-center gap-2">
           <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => endFast(open.id))}>

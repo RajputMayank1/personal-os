@@ -77,7 +77,7 @@ export function FocusTimer({ running, labels, goals = [], compact }: { running: 
         </div>
         {pct != null && (
           <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full bg-accent transition-[width] duration-1000" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-grad-accent transition-[width] duration-1000" style={{ width: `${pct}%` }} />
           </div>
         )}
       </div>

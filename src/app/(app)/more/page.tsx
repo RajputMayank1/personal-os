@@ -12,7 +12,7 @@ const GROUPS = [
   { title: "Money", tint: "bg-emerald-500/12 text-emerald-500", hrefs: ["/money"] },
   { title: "Work and growth", tint: "bg-violet-500/12 text-violet-500", hrefs: ["/projects", "/focus", "/timelog", "/goals", "/learn", "/media"] },
   { title: "Life", tint: "bg-amber-500/12 text-amber-500", hrefs: ["/life", "/family", "/travel", "/stuff"] },
-  { title: "Look back", tint: "bg-indigo-500/12 text-indigo-500", hrefs: ["/insights", "/report"] },
+  { title: "Look back", tint: "bg-indigo-500/12 text-indigo-500", hrefs: ["/insights", "/report", "/share"] },
 ];
 
 /** Every area in one place, mainly for phones where the bottom bar only fits four. */

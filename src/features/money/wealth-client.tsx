@@ -117,7 +117,7 @@ export function SavingsGoalRow({ goal, today, currency }: { goal: SavingsGoal; t
         <DeleteButton label={goal.name} disabled={pending} onConfirm={() => run(() => deleteSavingsGoal(goal.id))} />
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={goal.name}>
-        <div className={cn("h-full", s.progress >= 1 ? "bg-good" : "bg-accent")} style={{ width: `${s.progress * 100}%` }} />
+        <div className={cn("h-full", s.progress >= 1 ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${s.progress * 100}%` }} />
       </div>
       <AmountAction
         label="Add"
