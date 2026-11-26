@@ -33,6 +33,7 @@ import { FocusTimer } from "@/features/focus/timer";
 import { GoalBars } from "@/features/goals/goals";
 import { BookRow } from "@/features/learn/learn-client";
 import { daysToFinish, type Book, type ReadingLog } from "@/lib/calc/learning";
+import { tripPhase, type Trip } from "@/lib/calc/travel";
 import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
@@ -61,7 +62,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -84,6 +85,8 @@ export default async function TodayPage() {
     getGoals(supabase, user.id),
     supabase.from("books").select("id,title,author,total_pages,current_page,status,rating,started_on,finished_on,notes").eq("user_id", user.id).eq("status", "reading").limit(3),
     supabase.from("reading_logs").select("book_id,log_date,pages").eq("user_id", user.id).gte("log_date", addDays(today, -13)),
+    supabase.from("trips").select("id,name,destination,start_date,end_date,budget,notes").eq("user_id", user.id).gte("end_date", today).lte("start_date", addDays(today, 14)).order("start_date").limit(2),
+    supabase.from("packing_items").select("trip_id,packed").eq("user_id", user.id),
   ]);
   const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
   const recentLabels = [...new Set(time.entries.map((e) => e.label.trim()))];
@@ -241,6 +244,21 @@ export default async function TodayPage() {
           </Card>
         )}
       </div>
+
+      {((soonTrips ?? []) as Trip[]).map((t) => {
+        const ph = tripPhase(t, today);
+        const items = (tripPacking ?? []).filter((p) => p.trip_id === t.id);
+        const packed = items.filter((p) => p.packed).length;
+        return (
+          <Link key={t.id} href={`/travel/${t.id}`} className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-sm">
+            <span>
+              ✈️ <b>{t.name}</b> {ph.phase === "now" ? `· day ${ph.days} of ${ph.length}` : `in ${ph.days} ${ph.days === 1 ? "day" : "days"}`}
+              {ph.phase === "upcoming" && items.length > 0 && <span className="text-muted"> · {packed}/{items.length} packed</span>}
+            </span>
+            <span className="ml-3 shrink-0 font-medium text-accent">Open</span>
+          </Link>
+        );
+      })}
 
       {(readingBooks ?? []).length > 0 && (
         <Card>
