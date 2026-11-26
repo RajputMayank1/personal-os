@@ -4,10 +4,23 @@ import { useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import { useFormAction } from "@/components/use-form-action";
 import { useMutation, rowOf } from "@/components/use-mutation";
-import { DeleteButton, FormMessage, SubmitButton } from "@/components/form-bits";
+import { toast } from "@/components/toast";
+import {
+  DeleteButton,
+  FormMessage,
+  SubmitButton,
+} from "@/components/form-bits";
 import { Button, Field, cn, inputClass } from "@/components/ui";
 import { formatShortDate } from "@/lib/calc/dates";
-import { LIFE_IDEAS, LIFE_KINDS, kindInfo, urgency, whenText, type LifeItem, type LifeKind } from "@/lib/calc/life";
+import {
+  LIFE_IDEAS,
+  LIFE_KINDS,
+  kindInfo,
+  urgency,
+  whenText,
+  type LifeItem,
+  type LifeKind,
+} from "@/lib/calc/life";
 import { completeLifeItem, deleteLifeItem, saveLifeItem } from "./actions";
 
 const REPEATS: [string, string][] = [
@@ -30,9 +43,18 @@ const REMIND: [number, string][] = [
   [90, "3 months before"],
   [180, "6 months before"],
 ];
-const repeatLabel = (m: number | null) => REPEATS.find(([v]) => v === String(m ?? ""))?.[1] ?? `Every ${m} months`;
+const repeatLabel = (m: number | null) =>
+  REPEATS.find(([v]) => v === String(m ?? ""))?.[1] ?? `Every ${m} months`;
 
-export function LifeItemForm({ item, today, onDone }: { item?: LifeItem; today: string; onDone?: () => void }) {
+export function LifeItemForm({
+  item,
+  today,
+  onDone,
+}: {
+  item?: LifeItem;
+  today: string;
+  onDone?: () => void;
+}) {
   const [title, setTitle] = useState(item?.title ?? "");
   const [kind, setKind] = useState<LifeKind>(item?.kind ?? "document");
   const [repeat, setRepeat] = useState(String(item?.repeat_months ?? ""));
@@ -72,10 +94,23 @@ export function LifeItemForm({ item, today, onDone }: { item?: LifeItem; today: 
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="What is it?">
-          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={80} placeholder="e.g. Car insurance" className={inputClass} />
+          <input
+            name="title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            maxLength={80}
+            placeholder="e.g. Car insurance"
+            className={inputClass}
+          />
         </Field>
         <Field label="Type">
-          <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as LifeKind)} className={inputClass}>
+          <select
+            name="kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as LifeKind)}
+            className={inputClass}
+          >
             {LIFE_KINDS.map((k) => (
               <option key={k.id} value={k.id}>
                 {k.emoji} {k.label}
@@ -83,11 +118,31 @@ export function LifeItemForm({ item, today, onDone }: { item?: LifeItem; today: 
             ))}
           </select>
         </Field>
-        <Field label={kind === "document" || kind === "warranty" ? "Expires on" : kind === "insurance" ? "Renews on" : "Next due"}>
-          <input type="date" name="due_date" required defaultValue={item?.due_date ?? ""} min={item ? undefined : "2000-01-01"} className={inputClass} />
+        <Field
+          label={
+            kind === "document" || kind === "warranty"
+              ? "Expires on"
+              : kind === "insurance"
+                ? "Renews on"
+                : "Next due"
+          }
+        >
+          <input
+            type="date"
+            name="due_date"
+            required
+            defaultValue={item?.due_date ?? ""}
+            min={item ? undefined : "2000-01-01"}
+            className={inputClass}
+          />
         </Field>
         <Field label="Repeats">
-          <select name="repeat_months" value={repeat} onChange={(e) => setRepeat(e.target.value)} className={inputClass}>
+          <select
+            name="repeat_months"
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value)}
+            className={inputClass}
+          >
             {REPEATS.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
@@ -96,7 +151,12 @@ export function LifeItemForm({ item, today, onDone }: { item?: LifeItem; today: 
           </select>
         </Field>
         <Field label="Remind me">
-          <select name="remind_days" value={remind} onChange={(e) => setRemind(Number(e.target.value))} className={inputClass}>
+          <select
+            name="remind_days"
+            value={remind}
+            onChange={(e) => setRemind(Number(e.target.value))}
+            className={inputClass}
+          >
             {REMIND.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
@@ -104,8 +164,16 @@ export function LifeItemForm({ item, today, onDone }: { item?: LifeItem; today: 
             ))}
           </select>
         </Field>
-        <Field label="Note (optional)" hint="Where it's kept, who to call. Avoid full ID or card numbers.">
-          <input name="note" defaultValue={item?.note ?? ""} maxLength={500} className={inputClass} />
+        <Field
+          label="Note (optional)"
+          hint="Where it's kept, who to call. Avoid full ID or card numbers."
+        >
+          <input
+            name="note"
+            defaultValue={item?.note ?? ""}
+            maxLength={500}
+            className={inputClass}
+          />
         </Field>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -117,7 +185,9 @@ export function LifeItemForm({ item, today, onDone }: { item?: LifeItem; today: 
         )}
         <FormMessage state={state} />
       </div>
-      {!item && <p className="text-xs text-muted">Today is {formatShortDate(today)}.</p>}
+      {!item && (
+        <p className="text-xs text-muted">Today is {formatShortDate(today)}.</p>
+      )}
     </form>
   );
 }
@@ -126,11 +196,20 @@ function ItemRow({ item, today }: { item: LifeItem; today: string }) {
   const [editing, setEditing] = useState(false);
   const { run, pending } = useMutation();
   const u = urgency(item, today);
-  const verb = item.kind === "document" || item.kind === "warranty" ? "Expires" : item.kind === "insurance" ? "Renews" : "Due";
+  const verb =
+    item.kind === "document" || item.kind === "warranty"
+      ? "Expires"
+      : item.kind === "insurance"
+        ? "Renews"
+        : "Due";
   if (editing)
     return (
       <li className="py-3">
-        <LifeItemForm item={item} today={today} onDone={() => setEditing(false)} />
+        <LifeItemForm
+          item={item}
+          today={today}
+          onDone={() => setEditing(false)}
+        />
       </li>
     );
   return (
@@ -141,7 +220,15 @@ function ItemRow({ item, today }: { item: LifeItem; today: string }) {
       <div className="min-w-0 flex-1">
         <p className="font-medium">{item.title}</p>
         <p className="text-xs text-muted">
-          <span className={cn(u.urgency === "overdue" && "font-medium text-bad", u.urgency === "soon" && "font-medium text-orange-600 dark:text-orange-400")}>{whenText(u.days, verb)}</span>
+          <span
+            className={cn(
+              u.urgency === "overdue" && "font-medium text-bad",
+              u.urgency === "soon" &&
+                "font-medium text-orange-600 dark:text-orange-400",
+            )}
+          >
+            {whenText(u.days, verb)}
+          </span>
           {" · "}
           {formatShortDate(item.due_date)} · {repeatLabel(item.repeat_months)}
         </p>
@@ -149,20 +236,56 @@ function ItemRow({ item, today }: { item: LifeItem; today: string }) {
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {u.urgency !== "later" && (
-          <Button type="button" variant="secondary" disabled={pending} onClick={(e) => { const row = rowOf(e.currentTarget); run(() => completeLifeItem(item.id), item.repeat_months ? undefined : row.hide, { undo: row.show }); }}>
-            <Check className="size-4" /> {item.repeat_months ? (item.kind === "vehicle" || item.kind === "home" ? "Done" : "Renewed") : "Done"}
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            onClick={(e) => {
+              const row = rowOf(e.currentTarget);
+              run(
+                async () => {
+                  const r = await completeLifeItem(item.id);
+                  if (r.ok && r.message) toast(r.message);
+                  return r;
+                },
+                item.repeat_months ? undefined : row.hide,
+                { undo: row.show },
+              );
+            }}
+          >
+            <Check className="size-4" />{" "}
+            {item.repeat_months
+              ? item.kind === "vehicle" || item.kind === "home"
+                ? "Done"
+                : "Renewed"
+              : "Done"}
           </Button>
         )}
-        <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${item.title}`} className="rounded p-1 text-muted hover:bg-surface-2">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`Edit ${item.title}`}
+          className="rounded p-1 text-muted hover:bg-surface-2"
+        >
           <Pencil className="size-4" />
         </button>
-        <DeleteButton label={item.title} disabled={pending} onConfirm={() => run(() => deleteLifeItem(item.id))} />
+        <DeleteButton
+          label={item.title}
+          disabled={pending}
+          onConfirm={() => run(() => deleteLifeItem(item.id))}
+        />
       </div>
     </li>
   );
 }
 
-export function LifeItemList({ items, today }: { items: LifeItem[]; today: string }) {
+export function LifeItemList({
+  items,
+  today,
+}: {
+  items: LifeItem[];
+  today: string;
+}) {
   return (
     <ul className="divide-y divide-border">
       {items.map((i) => (

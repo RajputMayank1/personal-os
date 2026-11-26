@@ -7,6 +7,7 @@ import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { LifeItemForm, LifeItemList } from "@/features/life/life-items";
 import { PeopleList, PersonForm } from "@/features/life/people";
 import { LifeAlerts } from "@/features/life/alerts";
+import { AddSection } from "@/features/life/add-section";
 
 export const metadata = { title: "Life · Personal OS" };
 
@@ -33,23 +34,17 @@ export default async function LifePage() {
       <Card>
         <CardTitle>Renewals and documents</CardTitle>
         {items.length ? <LifeItemList items={items} today={today} /> : <p className="text-sm text-muted">Passport, insurance, warranties, car service: add anything with a date to renew, replace or service.</p>}
-        <details className="mt-3 rounded-lg border border-border p-3" open={items.length === 0}>
-          <summary className="cursor-pointer text-sm font-medium">Add something</summary>
-          <div className="mt-3">
-            <LifeItemForm today={today} />
-          </div>
-        </details>
+        <AddSection label="Add something" startOpen={items.length === 0}>
+          <LifeItemForm today={today} />
+        </AddSection>
       </Card>
 
       <Card id="people">
         <CardTitle>People</CardTitle>
         {people.length ? <PeopleList people={sorted} today={today} /> : <p className="text-sm text-muted">Birthdays, a nudge to stay in touch, and gift ideas for when you need them.</p>}
-        <details className="mt-3 rounded-lg border border-border p-3" open={people.length === 0}>
-          <summary className="cursor-pointer text-sm font-medium">Add a person</summary>
-          <div className="mt-3">
-            <PersonForm />
-          </div>
-        </details>
+        <AddSection label="Add a person" startOpen={people.length === 0}>
+          <PersonForm />
+        </AddSection>
       </Card>
     </div>
   );
