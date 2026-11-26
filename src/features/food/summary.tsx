@@ -16,7 +16,7 @@ function Meter({ label, value, goal, unit, over }: { label: string; value: numbe
       </div>
       {goal != null && goal > 0 && (
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border">
-          <div className={cn("h-full", isOver && over === "bad" ? "bg-bad" : isOver ? "bg-good" : "bg-accent")} style={{ width: `${pct}%` }} />
+          <div className={cn("h-full", isOver && over === "bad" ? "bg-bad" : isOver ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${pct}%` }} />
         </div>
       )}
     </div>

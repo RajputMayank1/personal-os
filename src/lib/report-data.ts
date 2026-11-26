@@ -3,12 +3,15 @@ import { weekStats, type ReviewEntry, type ReviewTask, type ReviewTx } from "@/l
 import { bestDay, monthBounds, monthExtras, type MonthData } from "@/lib/calc/report";
 import { getHabits } from "@/lib/habits-data";
 import { startOfLocalDay } from "@/lib/productivity-data";
-import { addDays } from "@/lib/calc/dates";
+import { addDays, dateRange } from "@/lib/calc/dates";
+import { habitDayScores, habitStats } from "@/lib/calc/habits";
+import { hasCheckin } from "@/lib/calc/insights";
 import type { Drink, Meal } from "@/lib/calc/nutrition";
 import type { TimeEntry } from "@/lib/calc/productivity";
 
 /** Everything for the monthly report of `ym` (YYYY-MM), plus the month before for comparison. */
-export async function loadMonthReport(supabase: SupabaseClient, userId: string, ym: string, timeZone: string) {
+/** `today` (optional) caps the month for streaks and the day-by-day strip when the month isn't over. */
+export async function loadMonthReport(supabase: SupabaseClient, userId: string, ym: string, timeZone: string, today?: string) {
   const b = monthBounds(ym);
   const from = b.prevStart;
   const to = b.end;
@@ -58,5 +61,12 @@ export async function loadMonthReport(supabase: SupabaseClient, userId: string, 
     wins: monthEntries.map((e) => ({ entry_date: e.entry_date, went_well: e.went_well ?? null })),
   });
   const best = bestDay(monthEntries as Parameters<typeof bestDay>[0]);
-  return { bounds: b, cur, prev, extras, best, days: Number(b.end.slice(8, 10)) };
+  // Day by day: share of habits done and whether you checked in, for the share card's strip.
+  const last = today && today < b.end ? today : b.end;
+  const dates = dateRange(b.start, b.end);
+  const scores = habitDayScores(habits, habitData.logs, dates);
+  const checked = new Set(monthEntries.filter((e) => hasCheckin(e)).map((e) => e.entry_date));
+  const daily = dates.map((d) => ({ date: d, habits: d > last ? null : (scores.get(d) ?? null), checkin: checked.has(d), future: d > last }));
+  const topStreak = habits.reduce((m, h) => Math.max(m, habitStats(h, habitData.logs, last).streak), 0);
+  return { bounds: b, cur, prev, extras, best, days: Number(b.end.slice(8, 10)), daily, topStreak };
 }

@@ -166,7 +166,12 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         </Card>
       )}
 
-      <PrintButton />
+      <div className="flex flex-wrap gap-2 print:hidden">
+        <PrintButton />
+        <Link href={`/share?m=${ym}`} className="bg-grad-accent inline-flex h-10 items-center rounded-lg px-3.5 text-sm font-medium text-white shadow-sm shadow-accent/30 hover:opacity-90 sm:h-9">
+          Share as an image
+        </Link>
+      </div>
     </div>
   );
 }

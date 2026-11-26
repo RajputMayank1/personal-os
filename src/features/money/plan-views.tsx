@@ -6,7 +6,7 @@ import type { RecurringRule, Transaction } from "@/lib/types";
 import { cn } from "@/components/ui";
 import { ConfirmDueButtons, RemoveBudgetButton } from "./plan-client";
 
-const LEVEL_BAR = { ok: "bg-good", watch: "bg-warn", over: "bg-bad" } as const;
+const LEVEL_BAR = { ok: "bg-grad-good", watch: "bg-warn", over: "bg-bad" } as const;
 
 export function BudgetBars({ statuses, currency, removable = false }: { statuses: BudgetStatus[]; currency: string; removable?: boolean }) {
   const money = (n: number) => formatMoney(n, currency);

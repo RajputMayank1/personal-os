@@ -63,7 +63,7 @@ export default async function FocusPage() {
                     <span className="tabular-nums text-muted">{formatMins(l.minutes)}</span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full bg-accent" style={{ width: `${(l.minutes / byLabel[0].minutes) * 100}%` }} />
+                    <div className="h-full bg-grad-accent" style={{ width: `${(l.minutes / byLabel[0].minutes) * 100}%` }} />
                   </div>
                 </li>
               ))}

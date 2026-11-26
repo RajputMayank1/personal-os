@@ -107,7 +107,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                     </span>
                   </div>
                   <div className="mt-1 h-1.5 rounded-full bg-surface-2">
-                    <div className="h-1.5 rounded-full bg-accent" style={{ width: `${(c.amount / maxCat) * 100}%` }} />
+                    <div className="h-1.5 rounded-full bg-grad-accent" style={{ width: `${(c.amount / maxCat) * 100}%` }} />
                   </div>
                 </li>
               ))}

@@ -57,7 +57,7 @@ export function FitnessPlan({ goal, done, today }: { goal: FitnessGoal; done: st
         </div>
         <div className="mt-3 flex items-center gap-3">
           <div className="h-2 flex-1 rounded-full bg-border/70" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Workouts done">
-            <div className={cn("h-2 rounded-full transition-[width]", pct >= 100 ? "bg-good" : "bg-accent")} style={{ width: `${pct}%` }} />
+            <div className={cn("h-2 rounded-full transition-[width]", pct >= 100 ? "bg-grad-good" : "bg-grad-accent")} style={{ width: `${pct}%` }} />
           </div>
           <span className="text-sm tabular-nums">
             <b>{doneCount}</b> of {plan.length} workouts
