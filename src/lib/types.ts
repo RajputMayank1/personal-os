@@ -108,4 +108,5 @@ export interface RecurringRule {
   end_date: string | null;
   auto_add: boolean;
   paused: boolean;
+  is_subscription?: boolean;
 }

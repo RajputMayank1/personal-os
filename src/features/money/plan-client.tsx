@@ -258,6 +258,12 @@ export function RecurringForm({
         </Field>
       </div>
 
+      {kind === "expense" && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="is_subscription" className="size-4 accent-[var(--color-accent)]" /> It&apos;s a subscription (Netflix, gym, apps)
+        </label>
+      )}
+
       <div className="flex items-center gap-3">
         <SubmitButton pending={pending}>Save</SubmitButton>
         <FormMessage state={state} />

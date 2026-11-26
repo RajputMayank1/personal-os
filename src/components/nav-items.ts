@@ -6,7 +6,7 @@ export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: st
 export const NAV: NavItem[] = [
   { href: "/", label: "Today", icon: Sun, blurb: "Your day at a glance" },
   { href: "/health", label: "Health", icon: HeartPulse, blurb: "Water, steps, sleep, weight, workouts" },
-  { href: "/money", label: "Money", icon: Wallet, blurb: "Spending, budgets, recurring" },
+  { href: "/money", label: "Money", icon: Wallet, blurb: "Spending, budgets, subscriptions, savings, debt, net worth" },
   { href: "/insights", label: "Insights", icon: LineChart, blurb: "Trends and patterns" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },

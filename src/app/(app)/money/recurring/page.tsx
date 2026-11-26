@@ -7,6 +7,7 @@ import { Card, CardTitle, EmptyState, PageHeader, cn } from "@/components/ui";
 import { MoneyTabs } from "@/features/money/money-tabs";
 import { AutoAddedNotice } from "@/features/money/plan-views";
 import { ConfirmDueButtons, RecurringForm, RecurringRowActions } from "@/features/money/plan-client";
+import { SubscriptionToggle } from "@/features/money/wealth-client";
 import type { Account, RecurringRule } from "@/lib/types";
 
 export const metadata = { title: "Recurring · Personal OS" };
@@ -31,12 +32,45 @@ export default async function RecurringPage() {
   const active = list.filter((r) => !r.paused && (!r.end_date || r.end_date >= today));
   const out = active.filter((r) => r.type === "expense").reduce((a, r) => a + perMonth(r), 0);
   const inc = active.filter((r) => r.type === "income").reduce((a, r) => a + perMonth(r), 0);
+  const subs = list.filter((r) => r.is_subscription && r.type === "expense");
+  const liveSubs = subs.filter((r) => active.includes(r));
+  const subsMonth = liveSubs.reduce((a, r) => a + perMonth(r), 0);
 
   return (
     <div className="space-y-5">
       <PageHeader title="Money" sub="Rent, EMIs, subscriptions, salary" />
       <MoneyTabs />
       <AutoAddedNotice added={added} currency={profile.currency} />
+
+      <Card id="subscriptions">
+        <CardTitle>Subscriptions</CardTitle>
+        {subs.length ? (
+          <>
+            <p className="-mt-1 mb-2 text-sm">
+              <b>{money(Math.round(subsMonth))}</b> a month, <b>{money(Math.round(subsMonth * 12))}</b> a year on {liveSubs.length} {liveSubs.length === 1 ? "subscription" : "subscriptions"}.
+            </p>
+            <ul className="divide-y divide-border text-sm">
+              {[...subs].sort((a, b) => perMonth(b) - perMonth(a)).map((r) => (
+                <li key={r.id} className={cn("flex items-center gap-3 py-2", !active.includes(r) && "opacity-60")}>
+                  <span className="min-w-0 flex-1">
+                    {r.name}
+                    <span className="block text-xs text-muted">
+                      {r.paused ? "Paused" : `Renews ${formatShortDate(r.next_due)}`} · {money(Math.round(perMonth(r) * 12))} a year
+                    </span>
+                  </span>
+                  <span className="tabular-nums">
+                    {money(Number(r.amount))}
+                    <span className="text-xs text-muted">/{r.frequency === "weekly" ? "wk" : r.frequency === "yearly" ? "yr" : "mo"}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Not using one? Pause it below, and cancel it with the provider.</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted">Tap the star on a recurring payment below (or tick &quot;It&apos;s a subscription&quot; when adding one) to see what your subscriptions cost a month and a year.</p>
+        )}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-5">
         <Card flush className="lg:col-span-3">
@@ -76,6 +110,7 @@ export default async function RecurringPage() {
                       {money(Number(r.amount))}
                     </span>
                     {due && <ConfirmDueButtons id={r.id} name={r.name} />}
+                    {r.type === "expense" && <SubscriptionToggle id={r.id} name={r.name} on={!!r.is_subscription} />}
                     <RecurringRowActions id={r.id} name={r.name} paused={r.paused} />
                   </li>
                 );

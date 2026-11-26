@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import { useFormAction } from "@/components/use-form-action";
-import { useMutation } from "@/components/use-mutation";
+import { useMutation, withToast } from "@/components/use-mutation";
 import { DeleteButton, FormMessage, SubmitButton } from "@/components/form-bits";
 import { Button, Card, Field, cn, inputClass } from "@/components/ui";
 import { formatShortDate } from "@/lib/calc/dates";
@@ -160,7 +160,7 @@ export function GoalCard({ goal, krs, today, minutes }: { goal: Goal; krs: KeyRe
               <Button type="button" variant="secondary" onClick={() => setAddingKr(true)}>
                 Add key result
               </Button>
-              <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => setGoalStatus(goal.id, "done"))}>
+              <Button type="button" variant="secondary" disabled={pending} onClick={() => run(withToast(() => setGoalStatus(goal.id, "done")))}>
                 <Check className="size-4" /> Achieved
               </Button>
               <Button type="button" variant="ghost" disabled={pending} onClick={() => run(() => setGoalStatus(goal.id, "dropped"))}>

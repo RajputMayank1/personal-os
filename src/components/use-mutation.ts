@@ -37,3 +37,10 @@ export function rowOf(el: HTMLElement | null) {
     show: () => row && (row.style.display = ""),
   };
 }
+
+/** Wraps an action so its success message (like "Goal reached") shows as a notice. */
+export const withToast = (fn: () => Promise<ActionResult>) => async () => {
+  const r = await fn();
+  if (r.ok && r.message) toast(r.message);
+  return r;
+};
