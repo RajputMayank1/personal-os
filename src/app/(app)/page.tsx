@@ -210,7 +210,7 @@ export default async function TodayPage() {
           {runningFast.length > 0 && (
             <div className="mt-3 border-t border-border pt-3">
               <div className="mb-2 text-xs font-medium text-muted">Fasting</div>
-              <FastCard fasts={runningFast} compact />
+              <FastCard fasts={runningFast} compact timeZone={profile.timezone} />
             </div>
           )}
         </Card>
