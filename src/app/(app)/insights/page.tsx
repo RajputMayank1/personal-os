@@ -58,7 +58,7 @@ export default async function InsightsPage({
         .gte("occurred_on", start)
         .lte("occurred_on", today)
         .is("deleted_at", null),
-      loadPatterns(supabase, user.id, today, profile.currency),
+      loadPatterns(supabase, user.id, today, profile.currency, profile.timezone),
     ]);
 
   const series = dailySeries((entries ?? []) as DailyEntry[], dates);

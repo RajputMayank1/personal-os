@@ -27,6 +27,10 @@ import { getFood, getFoodGoals } from "@/lib/food-data";
 import { dayTotals } from "@/lib/calc/nutrition";
 import { FoodTotals } from "@/features/food/summary";
 import { FastCard } from "@/features/food/fasting";
+import { getDeepGoal, getGoals, getTime, startOfLocalDay } from "@/lib/productivity-data";
+import { formatMins, goalProgress, minutesByDay } from "@/lib/calc/productivity";
+import { FocusTimer } from "@/features/focus/timer";
+import { GoalBars } from "@/features/goals/goals";
 import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
@@ -55,7 +59,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -73,7 +77,17 @@ export default async function TodayPage() {
     getTrackers(supabase, user.id, today),
     getFood(supabase, user.id, addDays(today, -6), today),
     getFoodGoals(supabase, user.id),
+    getTime(supabase, user.id, startOfLocalDay(addDays(today, -6), profile.timezone)),
+    getDeepGoal(supabase, user.id),
+    getGoals(supabase, user.id),
   ]);
+  const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
+  const recentLabels = [...new Set(time.entries.map((e) => e.label.trim()))];
+  const goalBars = goalData.goals
+    .filter((g) => g.status === "active")
+    .map((g) => ({ id: g.id, title: g.title, progress: goalProgress(goalData.krs.filter((k) => k.goal_id === g.id)) }))
+    .filter((g): g is { id: string; title: string; progress: number } => g.progress != null)
+    .slice(0, 3);
   // Food shows once you've used it this week (or a fast is running), so Today stays short otherwise.
   const usesFood = food.meals.length + food.drinks.length > 0 || food.fasts.some((f) => !f.ended_at);
   const foodToday = dayTotals(
@@ -201,6 +215,27 @@ export default async function TodayPage() {
             />
           </div>
         </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardTitle
+            action={
+              <Link href="/focus" className="text-xs text-accent">
+                {deepToday.total > 0 ? `${formatMins(deepToday.deep)} deep${deepGoal ? ` of ${formatMins(deepGoal)}` : ""}` : "Focus"}
+              </Link>
+            }
+          >
+            Focus
+          </CardTitle>
+          <FocusTimer running={time.running} labels={recentLabels} compact />
+        </Card>
+        {goalBars.length > 0 && (
+          <Card>
+            <CardTitle action={<Link href="/goals" className="text-xs text-accent">All goals</Link>}>Goals</CardTitle>
+            <GoalBars goals={goalBars} />
+          </Card>
+        )}
       </div>
 
       {usesFood && (

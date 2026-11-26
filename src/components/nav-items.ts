@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { BookOpen, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -10,6 +10,8 @@ export const NAV: NavItem[] = [
   { href: "/insights", label: "Insights", icon: LineChart, blurb: "Trends and patterns" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
+  { href: "/focus", label: "Focus", icon: Timer, blurb: "Timers, focus sessions, deep work" },
+  { href: "/goals", label: "Goals", icon: Target, blurb: "Goals and key results (OKRs)" },
   { href: "/trackers", label: "Trackers", icon: ListChecks, blurb: "Your own daily trackers" },
   { href: "/journal", label: "Journal", icon: BookOpen, blurb: "Wins, gratitude, reflections" },
   { href: "/history", label: "History", icon: CalendarDays, blurb: "Any past day" },

@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/supabase/server";
+import { getProfile } from "@/lib/profile";
+import { addDays, dateRange, localToday } from "@/lib/calc/dates";
+import { formatMins, localDate, minutesByDay, minutesByLabel } from "@/lib/calc/productivity";
+import { getDeepGoal, getGoals, getTime, startOfLocalDay } from "@/lib/productivity-data";
+import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
+import { MiniBars } from "@/components/mini-bars";
+import { AddSection } from "@/features/life/add-section";
+import { FocusTimer } from "@/features/focus/timer";
+import { DeepGoalForm, EntryList, ManualTimeForm } from "@/features/focus/entries";
+
+export const metadata = { title: "Focus · Personal OS" };
+
+export default async function FocusPage() {
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  const today = localToday(profile.timezone);
+  const week = dateRange(addDays(today, -6), today);
+  const [{ entries, running }, deepGoal, { goals }] = await Promise.all([
+    getTime(supabase, user.id, startOfLocalDay(addDays(today, -29), profile.timezone)),
+    getDeepGoal(supabase, user.id),
+    getGoals(supabase, user.id),
+  ]);
+  const days = minutesByDay(entries, week, profile.timezone);
+  const todayRow = days[days.length - 1];
+  const weekEntries = entries.filter((e) => localDate(e.started_at, profile.timezone) >= week[0]);
+  const byLabel = minutesByLabel(weekEntries);
+  const labels = [...new Set(entries.map((e) => e.label.trim()))].slice(0, 8);
+  const weekDeep = days.reduce((s, d) => s + d.deep, 0);
+  const daysHit = days.filter((d) => deepGoal > 0 && d.deep >= deepGoal).length;
+  const activeGoals = goals.filter((g) => g.status === "active").map(({ id, title }) => ({ id, title }));
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title="Focus" sub="Time tracking, focus sessions and deep work" action={<Link href="/goals" className="text-sm text-accent">Goals →</Link>} />
+
+      <Card>
+        <CardTitle>{running ? "Running" : "Start"}</CardTitle>
+        <FocusTimer running={running} labels={labels} goals={activeGoals} />
+      </Card>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Deep work today" value={formatMins(todayRow.deep)} sub={deepGoal ? `Goal ${formatMins(deepGoal)}` : undefined} />
+        <Stat label="Tracked today" value={formatMins(todayRow.total)} />
+        <Stat label="Deep work, 7 days" value={formatMins(weekDeep)} />
+        <Stat label="Goal hit" value={`${daysHit} of 7 days`} />
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardTitle>Deep work, last 7 days</CardTitle>
+          <MiniBars days={days.map((d) => ({ date: d.date, value: d.deep }))} goal={deepGoal || null} label="Deep work minutes for the last 7 days" format={(n) => formatMins(n)} />
+        </Card>
+        <Card>
+          <CardTitle>Where your time went this week</CardTitle>
+          {byLabel.length ? (
+            <ul className="space-y-2 text-sm">
+              {byLabel.slice(0, 8).map((l) => (
+                <li key={l.label}>
+                  <div className="flex justify-between">
+                    <span>{l.label}</span>
+                    <span className="tabular-nums text-muted">{formatMins(l.minutes)}</span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <div className="h-full bg-accent" style={{ width: `${(l.minutes / byLabel[0].minutes) * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">Nothing tracked this week yet.</p>
+          )}
+        </Card>
+      </div>
+
+      <Card>
+        <CardTitle>Recent</CardTitle>
+        {weekEntries.filter((e) => e.ended_at).length ? <EntryList entries={weekEntries.filter((e) => e.ended_at)} timeZone={profile.timezone} /> : <p className="text-sm text-muted">Finished timers and sessions show here.</p>}
+        <AddSection label="Add time you forgot to track" startOpen={false}>
+          <ManualTimeForm />
+        </AddSection>
+      </Card>
+
+      <Card>
+        <CardTitle>Goal</CardTitle>
+        <DeepGoalForm minutes={deepGoal} />
+      </Card>
+    </div>
+  );
+}
