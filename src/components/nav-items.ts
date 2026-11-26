@@ -1,4 +1,4 @@
-import { BookOpen, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { BookOpen, BrainCircuit, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -11,6 +11,7 @@ export const NAV: NavItem[] = [
   { href: "/report", label: "Monthly report", icon: FileText, blurb: "Your month across every area" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
+  { href: "/study", label: "Study", icon: BrainCircuit, blurb: "Exam syllabus progress and extreme study sessions" },
   { href: "/focus", label: "Focus", icon: Timer, blurb: "Timers, focus sessions, deep work" },
   { href: "/goals", label: "Goals", icon: Target, blurb: "Goals and key results (OKRs)" },
   { href: "/learn", label: "Learn", icon: GraduationCap, blurb: "Books, courses and skills" },
