@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { CheckSquare, HeartPulse, PenLine, Plus, Wallet, X } from "lucide-react";
+import { CheckSquare, HeartPulse, PenLine, Plus, UtensilsCrossed, Wallet, X } from "lucide-react";
 import { TransactionForm } from "@/features/money/transaction-form";
 import { addStarterAccounts } from "@/features/money/actions";
 import { addFocusTask } from "@/features/tasks/actions";
@@ -15,20 +15,25 @@ import { Button, Field, cn, inputClass } from "./ui";
 import type { Account, ActionResult } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
 import { QuickLog } from "@/features/quicklog/quick-log";
+import { MealForm } from "@/features/food/meal-form";
+import { mealForHour } from "@/lib/calc/nutrition";
+import { DrinkButtons } from "@/features/food/drinks";
 
-type Kind = "log" | "task" | "money" | "health";
+type Kind = "log" | "task" | "money" | "health" | "food";
 
 const KINDS: { kind: Kind; label: string; title: string; Icon: typeof Plus }[] = [
   { kind: "log", label: "Type it", title: "Tell us about your day", Icon: PenLine },
   { kind: "task", label: "Task", title: "Add a top task for today", Icon: CheckSquare },
   { kind: "money", label: "Money", title: "Add money in or out", Icon: Wallet },
   { kind: "health", label: "Health", title: "Log water, steps or weight", Icon: HeartPulse },
+  { kind: "food", label: "Food", title: "Log a meal or a drink", Icon: UtensilsCrossed },
 ];
 
 /** What + adds depends on where you are: health on Health, money on Money, a task elsewhere. */
 export function kindForPath(path: string): Kind {
   if (path.startsWith("/health")) return "health";
   if (path.startsWith("/money")) return "money";
+  if (path.startsWith("/food")) return "food";
   return "task";
 }
 
@@ -95,7 +100,7 @@ export function QuickAdd({
             </button>
           </div>
 
-          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-4 gap-1.5">
+          <div role="tablist" aria-label="What to add" className="mb-4 grid grid-cols-5 gap-1.5">
             {KINDS.map(({ kind: k, label, Icon }) => (
               <button
                 key={k}
@@ -118,6 +123,12 @@ export function QuickAdd({
           {open && kind === "task" && <QuickTask today={today} />}
           {open && kind === "money" && <QuickMoney accounts={accounts} today={today} currency={currency} onLeave={() => setOpen(false)} />}
           {open && kind === "health" && <QuickHealth today={today} />}
+          {open && kind === "food" && (
+            <div className="space-y-4">
+              <DrinkButtons date={today} />
+              <MealForm date={today} ai={ai} defaultMeal={mealForHour(new Date().getHours())} compact />
+            </div>
+          )}
         </div>
       </dialog>
     </>

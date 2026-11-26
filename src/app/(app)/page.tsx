@@ -23,6 +23,10 @@ import { getExperiments } from "@/lib/experiments-data";
 import { experimentState } from "@/lib/calc/experiments";
 import { ExperimentTracker } from "@/features/experiments/tracker";
 import { QuickLog } from "@/features/quicklog/quick-log";
+import { getFood, getFoodGoals } from "@/lib/food-data";
+import { dayTotals } from "@/lib/calc/nutrition";
+import { FoodTotals } from "@/features/food/summary";
+import { FastCard } from "@/features/food/fasting";
 import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
@@ -51,7 +55,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -67,7 +71,17 @@ export default async function TodayPage() {
     getExperiments(supabase, user.id),
     getLife(supabase, user.id),
     getTrackers(supabase, user.id, today),
+    getFood(supabase, user.id, addDays(today, -6), today),
+    getFoodGoals(supabase, user.id),
   ]);
+  // Food shows once you've used it this week (or a fast is running), so Today stays short otherwise.
+  const usesFood = food.meals.length + food.drinks.length > 0 || food.fasts.some((f) => !f.ended_at);
+  const foodToday = dayTotals(
+    food.meals.filter((m) => m.eaten_on === today),
+    food.drinks.filter((d) => d.drunk_on === today),
+    foodGoals.caffeine_cutoff,
+  );
+  const runningFast = food.fasts.filter((f) => !f.ended_at);
   const comingUp = lifeAlerts(life.items, life.people, today).slice(0, 5);
   const trackers = trackerData.trackers.filter((t) => !t.archived);
   const trackerToday = new Map(trackerData.entries.filter((e) => e.entry_date === today).map((e) => [e.tracker_id, e.data]));
@@ -188,6 +202,19 @@ export default async function TodayPage() {
           </div>
         </Card>
       </div>
+
+      {usesFood && (
+        <Card>
+          <CardTitle action={<Link href="/food" className="text-xs text-accent">Food</Link>}>Food today</CardTitle>
+          <FoodTotals t={foodToday} goals={foodGoals} />
+          {runningFast.length > 0 && (
+            <div className="mt-3 border-t border-border pt-3">
+              <div className="mb-2 text-xs font-medium text-muted">Fasting</div>
+              <FastCard fasts={runningFast} compact timeZone={profile.timezone} />
+            </div>
+          )}
+        </Card>
+      )}
 
       <Card>
         <CardTitle action={<Link href="/health" className="text-xs text-accent">Trends</Link>}>Health</CardTitle>

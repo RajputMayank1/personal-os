@@ -48,12 +48,13 @@ export default function PrivacyPage() {
       <h2>AI features</h2>
       <p>
         Quick log and the weekly review work fully without AI, using rules built into the app. If AI is switched on for
-        the app, two things can be sent to Anthropic (the maker of Claude), which processes them only to return an answer
+        the app, these can be sent to Anthropic (the maker of Claude), which processes them only to return an answer
         and does not use them to train its models:
       </p>
       <ul>
         <li>When you tap &quot;Ask AI to read it&quot; in Quick log, the text you typed in that box, plus the names of your habits.</li>
         <li>When you tap &quot;Write my review&quot; on the weekly review, totals and averages for the week (for example average sleep, spending by category, habit completion). Your journal text, notes and transaction notes are never sent.</li>
+        <li>When you tap &quot;Estimate from photo&quot; or &quot;Estimate from text&quot; on a meal, that photo (shrunk on your phone first) or the meal description. The photo is used once for the estimate and is never stored.</li>
       </ul>
       <p>Nothing is sent unless you tap one of those buttons. The weekly summary it writes is saved with your account.</p>
 
