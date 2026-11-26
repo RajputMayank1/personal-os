@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habits", "habit_logs", "weekly_reviews", "experiments", "experiment_logs", "trackers", "tracker_entries", "life_items", "people", "meals", "drinks", "fasts", "grocery_items", "pantry_items", "time_entries", "goals", "key_results", "savings_goals", "debts", "assets", "net_worth_snapshots", "books", "reading_logs", "courses", "skills", "skill_practice", "media_items", "trips", "packing_items", "places", "possessions"] as const;
+const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habits", "habit_logs", "weekly_reviews", "experiments", "experiment_logs", "trackers", "tracker_entries", "life_items", "people", "meals", "drinks", "fasts", "grocery_items", "pantry_items", "time_entries", "goals", "key_results", "savings_goals", "debts", "assets", "net_worth_snapshots", "books", "reading_logs", "courses", "skills", "skill_practice", "media_items", "trips", "packing_items", "places", "possessions", "interactions", "favors"] as const;
 type Table = (typeof TABLES)[number];
 
 function toCsv(rows: Record<string, unknown>[]): string {

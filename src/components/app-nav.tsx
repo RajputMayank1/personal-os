@@ -50,7 +50,7 @@ export function AppNav({
         </div>
       )}
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface px-3 py-5 md:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface px-3 py-5 md:flex print:hidden">
         <div className="px-2 pb-6">
           <div className="text-base font-semibold tracking-tight">Personal OS</div>
           <div className="truncate text-xs text-muted">{name}</div>
@@ -81,7 +81,7 @@ export function AppNav({
       </aside>
 
       {/* Mobile: habits, journal, More and settings sit top-right; the main four are in the bottom bar */}
-      <div className="absolute right-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex gap-1 md:hidden">
+      <div className="absolute right-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-30 flex gap-1 md:hidden print:hidden">
         {TOP.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
@@ -97,7 +97,7 @@ export function AppNav({
       </div>
 
       {/* Mobile bottom bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
         {[NAV[0], NAV[1]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}

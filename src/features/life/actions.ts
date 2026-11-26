@@ -104,3 +104,64 @@ export async function deletePerson(id: string): Promise<ActionResult> {
   if (error) return { ok: false, error: "Couldn't delete. Please try again." };
   return done("Deleted");
 }
+
+const interactionSchema = z.object({
+  person_id: z.string().uuid(),
+  happened_on: z.string().refine(isISODate, "Pick a date"),
+  kind: z.enum(["call", "meet", "message", "talk"]),
+  note: z.string().trim().max(1000, "Keep it under 1,000 characters"),
+});
+
+/** A conversation or time together. Also counts as being in touch. */
+export async function logInteraction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const parsed = interactionSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return fail(parsed.error);
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  const i = parsed.data;
+  if (i.happened_on > localToday(profile.timezone)) return { ok: false, error: "That date is in the future" };
+  const { error } = await supabase.from("interactions").insert({ ...i, note: i.note || null, user_id: user.id });
+  if (error) return { ok: false, error: "Couldn't save. Please try again." };
+  const { data: p } = await supabase.from("people").select("last_contacted").eq("id", i.person_id).eq("user_id", user.id).maybeSingle();
+  if (p && (!p.last_contacted || p.last_contacted < i.happened_on)) await supabase.from("people").update({ last_contacted: i.happened_on }).eq("id", i.person_id).eq("user_id", user.id);
+  return done("Saved");
+}
+
+export async function deleteInteraction(id: string): Promise<ActionResult> {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("interactions").delete().eq("id", id).eq("user_id", user.id);
+  if (error) return { ok: false, error: "Couldn't delete. Please try again." };
+  return done();
+}
+
+const favorSchema = z.object({
+  person_id: z.string().uuid(),
+  direction: z.enum(["i_owe", "they_owe"]),
+  what: z.string().trim().min(1, "What was it?").max(200),
+  amount: z.union([z.literal("").transform(() => null), z.undefined().transform(() => null), z.coerce.number().positive("Enter an amount").max(1e11)]),
+});
+
+export async function addFavor(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const parsed = favorSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return fail(parsed.error);
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  const { error } = await supabase.from("favors").insert({ ...parsed.data, happened_on: localToday(profile.timezone), user_id: user.id });
+  if (error) return { ok: false, error: "Couldn't save. Please try again." };
+  return done("Noted");
+}
+
+export async function settleFavor(id: string, settled: boolean): Promise<ActionResult> {
+  const { supabase, user } = await requireUser();
+  const profile = await getProfile(supabase, user.id);
+  const { error } = await supabase.from("favors").update({ settled_on: settled ? localToday(profile.timezone) : null }).eq("id", id).eq("user_id", user.id);
+  if (error) return { ok: false, error: "Couldn't save. Please try again." };
+  return done(settled ? "Settled ✓" : undefined);
+}
+
+export async function deleteFavor(id: string): Promise<ActionResult> {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("favors").delete().eq("id", id).eq("user_id", user.id);
+  if (error) return { ok: false, error: "Couldn't delete. Please try again." };
+  return done();
+}

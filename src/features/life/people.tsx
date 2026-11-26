@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Cake, Gift, MessageCircle, Pencil } from "lucide-react";
+import { Cake, Gift, History, MessageCircle, Pencil } from "lucide-react";
+import { PersonExtras } from "./person-extras";
 import { useFormAction } from "@/components/use-form-action";
 import { useMutation } from "@/components/use-mutation";
 import {
@@ -16,6 +17,8 @@ import {
   daysBetween,
   giftList,
   nextBirthday,
+  type Favor,
+  type Interaction,
   type Person,
 } from "@/lib/calc/life";
 import { deletePerson, markContacted, savePerson } from "./actions";
@@ -167,11 +170,17 @@ export function PersonForm({
 function PersonRow({
   p,
   today,
+  interactions,
+  favors,
 }: {
   p: Person & { created_at: string };
   today: string;
+  interactions: Interaction[];
+  favors: Favor[];
 }) {
   const [editing, setEditing] = useState(false);
+  const [history, setHistory] = useState(false);
+  const openFavors = favors.filter((f) => !f.settled_on).length;
   const [open, setOpen] = useState(false);
   const { run, pending } = useMutation();
   const b = nextBirthday(p, today);
@@ -252,6 +261,17 @@ function PersonRow({
             </ul>
           )}
           {p.note && <p className="mt-1 text-xs text-muted">{p.note}</p>}
+          <button
+            type="button"
+            onClick={() => setHistory(!history)}
+            aria-expanded={history}
+            className="mt-1 inline-flex items-center gap-1 text-xs text-accent"
+          >
+            <History className="size-3.5" />
+            Conversations and favors
+            {(interactions.length > 0 || openFavors > 0) &&
+              ` (${[interactions.length && `${interactions.length} logged`, openFavors && `${openFavors} open`].filter(Boolean).join(", ")})`}
+          </button>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {p.contact_every_days && since !== 0 && (
@@ -283,6 +303,15 @@ function PersonRow({
           />
         </div>
       </div>
+      {history && (
+        <PersonExtras
+          personId={p.id}
+          name={p.name}
+          today={today}
+          interactions={interactions}
+          favors={favors}
+        />
+      )}
     </li>
   );
 }
@@ -290,14 +319,24 @@ function PersonRow({
 export function PeopleList({
   people,
   today,
+  interactions = [],
+  favors = [],
 }: {
   people: (Person & { created_at: string })[];
   today: string;
+  interactions?: Interaction[];
+  favors?: Favor[];
 }) {
   return (
     <ul className="divide-y divide-border">
       {people.map((p) => (
-        <PersonRow key={p.id} p={p} today={today} />
+        <PersonRow
+          key={p.id}
+          p={p}
+          today={today}
+          interactions={interactions.filter((i) => i.person_id === p.id)}
+          favors={favors.filter((f) => f.person_id === p.id)}
+        />
       ))}
     </ul>
   );

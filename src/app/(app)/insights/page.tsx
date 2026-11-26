@@ -88,6 +88,12 @@ export default async function InsightsPage({
               Experiments
             </Link>
             <Link
+              href="/report"
+              className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
+            >
+              Monthly report
+            </Link>
+            <Link
               href="/review"
               className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
             >

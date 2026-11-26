@@ -163,3 +163,38 @@ export function lifeMilestones(items: LifeItem[], people: (Person & { created_at
   }
   return lines;
 }
+
+export interface Interaction {
+  id: string;
+  person_id: string;
+  happened_on: string;
+  kind: "call" | "meet" | "message" | "talk";
+  note: string | null;
+}
+export interface Favor {
+  id: string;
+  person_id: string;
+  direction: "i_owe" | "they_owe";
+  what: string;
+  amount: string | number | null;
+  happened_on: string;
+  settled_on: string | null;
+}
+export const INTERACTION_KINDS: { id: Interaction["kind"]; label: string; emoji: string }[] = [
+  { id: "talk", label: "Talked", emoji: "💬" },
+  { id: "call", label: "Call", emoji: "📞" },
+  { id: "meet", label: "Met up", emoji: "🤝" },
+  { id: "message", label: "Messages", emoji: "✉️" },
+];
+
+/** Open favors as money and things, each way. */
+export function favorBalance(favors: Favor[]) {
+  const open = favors.filter((f) => !f.settled_on);
+  const sum = (d: Favor["direction"]) => open.filter((f) => f.direction === d && f.amount != null).reduce((s, f) => s + Number(f.amount), 0);
+  return {
+    iOwe: open.filter((f) => f.direction === "i_owe").length,
+    theyOwe: open.filter((f) => f.direction === "they_owe").length,
+    iOweMoney: sum("i_owe"),
+    theyOweMoney: sum("they_owe"),
+  };
+}
