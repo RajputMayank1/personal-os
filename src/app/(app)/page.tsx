@@ -31,6 +31,8 @@ import { getDeepGoal, getGoals, getTime, startOfLocalDay } from "@/lib/productiv
 import { formatMins, goalProgress, minutesByDay } from "@/lib/calc/productivity";
 import { FocusTimer } from "@/features/focus/timer";
 import { GoalBars } from "@/features/goals/goals";
+import { BookRow } from "@/features/learn/learn-client";
+import { daysToFinish, type Book, type ReadingLog } from "@/lib/calc/learning";
 import { aiEnabled } from "@/lib/quicklog/ai";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
@@ -59,7 +61,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -80,6 +82,8 @@ export default async function TodayPage() {
     getTime(supabase, user.id, startOfLocalDay(addDays(today, -6), profile.timezone)),
     getDeepGoal(supabase, user.id),
     getGoals(supabase, user.id),
+    supabase.from("books").select("id,title,author,total_pages,current_page,status,rating,started_on,finished_on,notes").eq("user_id", user.id).eq("status", "reading").limit(3),
+    supabase.from("reading_logs").select("book_id,log_date,pages").eq("user_id", user.id).gte("log_date", addDays(today, -13)),
   ]);
   const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
   const recentLabels = [...new Set(time.entries.map((e) => e.label.trim()))];
@@ -237,6 +241,17 @@ export default async function TodayPage() {
           </Card>
         )}
       </div>
+
+      {(readingBooks ?? []).length > 0 && (
+        <Card>
+          <CardTitle action={<Link href="/learn" className="text-xs text-accent">Learn</Link>}>Reading</CardTitle>
+          <ul className="divide-y divide-border">
+            {((readingBooks ?? []) as Book[]).map((b) => (
+              <BookRow key={b.id} book={b} eta={daysToFinish(b, (readingLogs ?? []) as ReadingLog[], today, addDays)} />
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {usesFood && (
         <Card>
