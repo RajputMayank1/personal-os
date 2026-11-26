@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isPro } from "@/lib/pro";
+import { ProUpsell } from "@/features/pro/pro-upsell";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { formatShortDate, localToday } from "@/lib/calc/dates";
@@ -33,6 +35,13 @@ function Delta({ cur, prev, unit = "", better = "up", digits = 0, fmt }: { cur: 
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { supabase, user } = await requireUser();
+  if (!(await isPro(supabase, user)))
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Monthly report" />
+        <ProUpsell feature="report">One page for your month across every area, compared with the month before, printable as a PDF.</ProUpsell>
+      </div>
+    );
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const q = (await searchParams).m;

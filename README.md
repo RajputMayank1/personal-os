@@ -45,6 +45,7 @@ Stack:  Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres,
 | **Money › Net worth** | Accounts, other things you own (investments, PF, gold, property, vehicle) and debts in one number, with a month-by-month history |
 | **Today (money)** | Budgets close to or over their limit, and recurring payments due in the next 7 days |
 | **Insights** | 7 or 30 days of mood, energy, stress, sleep and spending; a sleep-vs-mood pattern once there's enough data |
+| **Pro** | Optional paid plan (₹99/month or ₹799/year, 7-day free trial) for AI, Patterns, Experiments, the monthly report, more trackers and starting a Family household. Paid on the website through Razorpay; the Play app unlocks it without a buy button. Off until you turn it on. See [docs/PRO.md](docs/PRO.md) |
 | **Settings** | Name, timezone, currency, check-in time, export (JSON/CSV), restore deleted items, delete account |
 
 ## Publishing to Google Play

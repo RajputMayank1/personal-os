@@ -8,7 +8,8 @@ import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
 import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
-import { aiEnabled } from "@/lib/quicklog/ai";
+import { aiAllowed } from "@/lib/pro";
+import { PlayAppFlag } from "@/features/pro/play-app";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
@@ -27,8 +28,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         today={today}
         currency={profile.currency}
         habits={(habits ?? []) as HabitRef[]}
-        ai={aiEnabled()}
+        ai={await aiAllowed(supabase, user)}
       />
+      <PlayAppFlag />
       <OfflineBanner />
       <NavProgress />
       <Toaster />

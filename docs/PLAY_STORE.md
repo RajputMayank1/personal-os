@@ -20,6 +20,7 @@ The Android app is a **Trusted Web Activity (TWA)**: a small Android shell that 
    - **App name:** Personal OS · **Short name:** Personal OS
    - **Status bar colour:** `#f7f7f5` (dark `#111113`) · **Navigation bar colour:** `#ffffff` (dark `#19191c`) · **Background / splash:** `#f7f7f5` · **Splash fade:** 300 ms
    - These match the app's own background, so opening the app goes from splash to screen with no colour jump.
+   - **Start URL:** `/?app=play` (lets the site know it's inside the Play app, so it hides the Pro buy button as Play requires)
    - **Display:** standalone · **Orientation:** portrait
    - **Signing key:** let PWABuilder create a new one
 4. Download the zip. It contains the `.aab` file to upload, a **signing key with its passwords**, and an `assetlinks.json`.

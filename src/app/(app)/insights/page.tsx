@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isPro } from "@/lib/pro";
+import { ProUpsell } from "@/features/pro/pro-upsell";
 import { requireUser } from "@/lib/supabase/server";
 import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
@@ -36,6 +38,7 @@ export default async function InsightsPage({
     getHealthGoals(supabase, user.id),
   ]);
   const today = localToday(profile.timezone);
+  const pro = await isPro(supabase, user);
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
 
@@ -58,7 +61,7 @@ export default async function InsightsPage({
         .gte("occurred_on", start)
         .lte("occurred_on", today)
         .is("deleted_at", null),
-      loadPatterns(supabase, user.id, today, profile.currency, profile.timezone),
+      pro ? loadPatterns(supabase, user.id, today, profile.currency, profile.timezone) : null,
     ]);
 
   const series = dailySeries((entries ?? []) as DailyEntry[], dates);
@@ -140,7 +143,11 @@ export default async function InsightsPage({
         />
       </div>
 
-      <PatternsCard {...patterns} />
+      {patterns ? (
+        <PatternsCard {...patterns} />
+      ) : (
+        <ProUpsell feature="patterns">Plain-language patterns across everything you track, like how your mood changes on days you walk more.</ProUpsell>
+      )}
 
       {logged === 0 ? (
         <EmptyState title="No check-ins in this period yet">

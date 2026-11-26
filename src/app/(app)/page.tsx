@@ -36,7 +36,7 @@ import { daysToFinish, type Book, type ReadingLog } from "@/lib/calc/learning";
 import { tripPhase, type Trip } from "@/lib/calc/travel";
 import { myDueTodos, type HouseItem } from "@/lib/calc/family";
 import { FamilyDue } from "@/features/family/family-client";
-import { aiEnabled } from "@/lib/quicklog/ai";
+import { aiAllowed } from "@/lib/pro";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
@@ -145,7 +145,7 @@ export default async function TodayPage() {
           habits={habitData.habits.filter((h) => !h.archived).map(({ id, name, kind }) => ({ id, name, kind }))}
           accounts={(accounts ?? []) as Account[]}
           currency={profile.currency}
-          ai={aiEnabled()}
+          ai={await aiAllowed(supabase, user)}
         />
       </Card>
 

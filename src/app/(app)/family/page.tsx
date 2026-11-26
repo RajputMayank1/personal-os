@@ -1,3 +1,5 @@
+import { isPro } from "@/lib/pro";
+import { ProUpsell } from "@/features/pro/pro-upsell";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { getFamily } from "@/lib/family-data";
@@ -9,13 +11,14 @@ export const metadata = { title: "Family · Personal OS" };
 export default async function FamilyPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const { code } = await searchParams;
   const { supabase, user } = await requireUser();
-  const [profile, family] = await Promise.all([getProfile(supabase, user.id), getFamily(supabase)]);
+  const [profile, family, pro] = await Promise.all([getProfile(supabase, user.id), getFamily(supabase), isPro(supabase, user)]);
 
   if (!family)
     return (
       <div className="space-y-5">
         <PageHeader title="Family" sub="Share a grocery list and to-dos with the people you live with" />
         <SetupHousehold myName={profile.display_name ?? ""} code={code?.slice(0, 20)} />
+        {!pro && <ProUpsell feature="family" />}
         <p className="text-sm text-muted">
           Only the shared lists are shared. Your check-ins, money, health, journal and everything else stay private to you.
         </p>

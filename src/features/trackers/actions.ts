@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/supabase/server";
 import { isISODate } from "@/lib/calc/dates";
 import { cleanEntry, trackerSchema, type TrackerField } from "@/lib/calc/trackers";
 import type { ActionResult } from "@/lib/types";
+import { isPro } from "@/lib/pro";
+import { FREE_TRACKERS, PRO_PITCH } from "@/lib/pro-plan";
 
 const done = (message?: string): ActionResult => {
   revalidatePath("/", "layout");
@@ -33,6 +35,7 @@ export async function saveTracker(_prev: ActionResult | null, fd: FormData): Pro
     return done("Saved");
   }
   const { count } = await supabase.from("trackers").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("archived", false);
+  if ((count ?? 0) >= FREE_TRACKERS && !(await isPro(supabase, user))) return { ok: false, error: `${PRO_PITCH.trackers} Archive one, or see Pro in the menu.` };
   if ((count ?? 0) >= 20) return { ok: false, error: "You can have up to 20 trackers. Archive one first." };
   const { error } = await supabase.from("trackers").insert({ user_id: user.id, name, emoji: emoji || null, fields, sort_order: count ?? 0 });
   if (error) return { ok: false, error: "Couldn't add the tracker. Please try again." };

@@ -1,4 +1,4 @@
-import { BookOpen, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { BookOpen, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -22,6 +22,7 @@ export const NAV: NavItem[] = [
   { href: "/history", label: "History", icon: CalendarDays, blurb: "Any past day" },
   { href: "/family", label: "Family", icon: House, blurb: "Shared grocery list and to-dos with your household" },
   { href: "/life", label: "Life", icon: CalendarClock, blurb: "Renewals, documents and people" },
+  { href: "/pro", label: "Pro", icon: Sparkles, blurb: "AI, patterns, experiments, reports and more" },
   { href: "/settings", label: "Settings", icon: Settings, blurb: "Profile, reminders, export" },
 ];
 

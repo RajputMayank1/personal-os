@@ -9,7 +9,7 @@
   "navigationColor": "#ffffff",
   "backgroundColor": "#f7f7f5",
   "enableNotifications": true,
-  "startUrl": "/",
+  "startUrl": "/?app=play",
   "iconUrl": "https://YOUR-DOMAIN/icons/icon-512.png",
   "maskableIconUrl": "https://YOUR-DOMAIN/icons/maskable-512.png",
   "appVersionName": "1.0.0",
