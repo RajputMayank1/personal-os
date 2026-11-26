@@ -263,7 +263,7 @@ export default async function TodayPage() {
         const items = (tripPacking ?? []).filter((p) => p.trip_id === t.id);
         const packed = items.filter((p) => p.packed).length;
         return (
-          <Link key={t.id} href={`/travel/${t.id}`} className="flex items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
+          <Link key={t.id} href={`/travel/${t.id}`} className="flex items-center justify-between glass rounded-2xl border px-4 py-3 text-sm">
             <span>
               ✈️ <b>{t.name}</b> {ph.phase === "now" ? `· day ${ph.days} of ${ph.length}` : `in ${ph.days} ${ph.days === 1 ? "day" : "days"}`}
               {ph.phase === "upcoming" && items.length > 0 && <span className="text-muted"> · {packed}/{items.length} packed</span>}

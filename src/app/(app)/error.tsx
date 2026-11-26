@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 
 export default function AppError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-border bg-surface px-6 py-10 text-center">
+    <div className="flex flex-col items-center glass rounded-2xl border px-6 py-10 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-warn/15 text-warn">
         <CloudOff className="size-6" />
       </span>

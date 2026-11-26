@@ -12,6 +12,13 @@
   --accent: #3b5bdb;
   --accent-soft: #e8edff;
   --on-accent: #ffffff;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.9);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --glass-edge: rgb(20 20 40 / 0.07);
+  --glow-1: rgb(76 110 245 / 0.26);
+  --glow-2: rgb(112 72 232 / 0.2);
+  --glow-3: rgb(32 201 151 / 0.16);
   --good: #2f9e44;
   --warn: #e67700;
   --bad: #c92a2a;
@@ -28,6 +35,13 @@
     --accent: #7c93ff;
     --accent-soft: #232a45;
     --on-accent: #0d1024;
+    --glass: rgb(32 32 40 / 0.55);
+    --glass-strong: rgb(24 24 30 / 0.88);
+    --glass-border: rgb(255 255 255 / 0.09);
+    --glass-edge: rgb(0 0 0 / 0.3);
+    --glow-1: rgb(76 110 245 / 0.22);
+    --glow-2: rgb(112 72 232 / 0.2);
+    --glow-3: rgb(32 201 151 / 0.10);
     --good: #51cf66;
     --warn: #ffa94d;
     --bad: #ff6b6b;
@@ -44,6 +58,13 @@
   --accent: #7c93ff;
   --accent-soft: #232a45;
   --on-accent: #0d1024;
+  --glass: rgb(32 32 40 / 0.55);
+  --glass-strong: rgb(24 24 30 / 0.88);
+  --glass-border: rgb(255 255 255 / 0.09);
+  --glass-edge: rgb(0 0 0 / 0.3);
+  --glow-1: rgb(76 110 245 / 0.22);
+  --glow-2: rgb(112 72 232 / 0.2);
+  --glow-3: rgb(32 201 151 / 0.10);
   --good: #51cf66;
   --warn: #ffa94d;
   --bad: #ff6b6b;
@@ -68,6 +89,46 @@
 body {
   background: var(--bg);
   color: var(--text);
+}
+
+/* Translucent look: soft colour glows sit behind everything, and cards, bars
+   and sheets are frosted glass over them. Fixed, so scrolling stays smooth. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 40% at 10% 0%, var(--glow-1), transparent 70%),
+    radial-gradient(50% 35% at 95% 25%, var(--glow-2), transparent 70%),
+    radial-gradient(60% 40% at 30% 100%, var(--glow-3), transparent 70%);
+}
+@media print {
+  body::before { display: none; }
+}
+
+@utility glass {
+  background-color: var(--glass);
+  border-color: var(--glass-border);
+  box-shadow: 0 1px 0 var(--glass-border) inset, 0 4px 18px -6px var(--glass-edge), 0 1px 2px var(--glass-edge);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+@utility glass-strong {
+  background-color: var(--glass-strong);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+/* For anyone who turns transparency off in their phone's settings. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-strong {
+    background-color: var(--surface);
+    border-color: var(--border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 input,

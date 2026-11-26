@@ -140,7 +140,7 @@ export function Splash() {
 
       <button
         type="button"
-        className="relative mt-12 w-full max-w-sm rounded-2xl border border-border bg-surface/80 p-4 text-left shadow-sm backdrop-blur active:scale-[0.98]"
+        className="relative mt-12 w-full max-w-sm glass rounded-2xl border p-4 text-left active:scale-[0.98]"
       >
         <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">Did you know?</span>
         <span data-s="tip" className="mt-1 block min-h-10 text-sm leading-snug">

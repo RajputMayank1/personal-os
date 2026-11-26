@@ -15,7 +15,7 @@ export function Card({ className, flush = false, ...props }: ComponentProps<"sec
   return (
     <section
       className={cn(
-        "rounded-2xl border border-border bg-surface shadow-[0_1px_3px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.03)]",
+        "glass rounded-2xl border",
         !flush && "p-4 sm:p-5",
         className,
       )}
@@ -35,7 +35,7 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
 
 const buttonStyles = {
   primary: "bg-accent text-on-accent shadow-sm shadow-accent/20 hover:opacity-90",
-  secondary: "border border-border bg-surface hover:bg-surface-2",
+  secondary: "border border-border bg-surface/70 hover:bg-surface-2",
   ghost: "hover:bg-surface-2",
   danger: "bg-bad text-white hover:opacity-90",
 } as const;
@@ -58,7 +58,7 @@ export function Button({
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-accent focus:ring-3 focus:ring-accent/15 sm:py-2";
+  "w-full rounded-lg border border-border bg-surface/80 px-3 py-2.5 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-accent focus:ring-3 focus:ring-accent/15 sm:py-2";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -72,7 +72,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-xl bg-surface-2 p-3">
+    <div className="rounded-xl bg-surface-2/70 p-3">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
       {sub && <div className="text-xs text-muted">{sub}</div>}
