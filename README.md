@@ -7,6 +7,7 @@ Stack:  Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres,
 
 
 
+
 ## What's in the app
 
 | Screen | What it does |
