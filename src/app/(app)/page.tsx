@@ -145,6 +145,15 @@ export default async function TodayPage() {
         />
       </Card>
 
+      {Number(today.slice(8, 10)) <= 3 && (
+        <Link href="/report" className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+          <span>
+            <b>Your monthly report is ready.</b> See last month across money, health, work and more.
+          </span>
+          <span className="ml-3 shrink-0 font-medium text-accent">Open</span>
+        </Link>
+      )}
+
       {[0, 1].includes(new Date(`${today}T00:00:00Z`).getUTCDay()) && (
         <Link href="/review" className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>

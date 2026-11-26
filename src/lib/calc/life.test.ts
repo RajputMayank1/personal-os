@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, contactOverdue, lifeAlerts, lifeMilestones, nextBirthday, nextDue, urgency, whenText, type LifeItem, type Person } from "./life";
+import { addMonths, contactOverdue, favorBalance, lifeAlerts, lifeMilestones, nextBirthday, nextDue, urgency, whenText, type Favor, type LifeItem, type Person } from "./life";
 
 const today = "2026-11-25";
 const item = (o: Partial<LifeItem>): LifeItem => ({ id: "i", kind: "other", title: "Thing", due_date: today, repeat_months: null, remind_days: 30, note: null, archived: false, ...o });
@@ -73,5 +73,12 @@ describe("alerts and morning reminder", () => {
     expect(lifeMilestones(items, people, today)).toEqual(["Car service due tomorrow", "Time to get in touch with Ravi"]);
     expect(lifeMilestones(items, people, "2026-11-23")).toEqual(["Asha's birthday in a week"]);
     expect(lifeMilestones(items, people, "2026-11-29")).toEqual(["Passport expired 7 days ago", "Asha's birthday tomorrow"]);
+  });
+});
+
+describe("favorBalance", () => {
+  it("counts open favors and money each way", () => {
+    const f = (o: Partial<Favor>): Favor => ({ id: "f", person_id: "p", direction: "i_owe", what: "x", amount: null, happened_on: "2026-11-01", settled_on: null, ...o });
+    expect(favorBalance([f({ amount: "500" }), f({}), f({ direction: "they_owe", amount: 200 }), f({ amount: 999, settled_on: "2026-11-02" })])).toEqual({ iOwe: 2, theyOwe: 1, iOweMoney: 500, theyOweMoney: 200 });
   });
 });

@@ -25,6 +25,8 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Watchlist** | Movies, shows, anime, games and podcasts: want to, in progress (with where you're up to), done with a 1 to 5 star rating, or dropped. Filter by type |
 | **Travel** | Trips with dates, a countdown and a budget; a packing list (start it with the essentials); trip expenses that are recorded in Money too, with spent, left and per day; places to see on each trip, and a bucket list of places you want to go. Trips in the next 2 weeks show on Today |
 | **Things** | What you own, grouped into collections, with what you paid, what it's worth now and its condition. Tap +1 use each time you use something to see its cost per use fall; mark things as sold or gone |
+| **People (extras)** | On Life › People: a log of conversations and time together (which also counts as being in touch), and favors either way, with or without money, to tick off when settled |
+| **Monthly report** | One page per month: check-ins, mood, energy and stress; money earned, spent and saved; sleep, steps, workouts and habits; food, caffeine, alcohol and fasts; deep work, tasks and goals achieved; pages, books, courses, practice and what you watched; conversations and trips; and your wins. Compared with the month before, and printable as a PDF. Shown on Today in the first days of a month |
 | **More** | On phones, every area in one grid (the bottom bar fits four) |
 | **History** | The last 42 days at a glance; open any day to fill it in or edit it |
 | **Money** | Month view: income, spending, net, savings rate, spending by category, transactions, accounts and balances |
