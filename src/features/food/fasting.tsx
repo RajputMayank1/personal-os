@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMutation } from "@/components/use-mutation";
+import { useMutation, withToast } from "@/components/use-mutation";
 import { DeleteButton } from "@/components/form-bits";
 import { Button, Field, inputClass } from "@/components/ui";
 import { fastStatus, formatHours, type Fast } from "@/lib/calc/nutrition";
@@ -60,7 +60,7 @@ export function FastCard({ fasts, compact, timeZone }: { fasts: Fast[]; compact?
         ))}
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <Button type="button" disabled={pending} onClick={() => run(() => startFast(plan, earlier ? new Date(earlier).toISOString() : undefined))}>
+        <Button type="button" disabled={pending} onClick={() => run(withToast(() => startFast(plan, earlier ? new Date(earlier).toISOString() : undefined)))}>
           Start {plan}h fast
         </Button>
         {!compact && (

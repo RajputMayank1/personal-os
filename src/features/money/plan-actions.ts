@@ -65,6 +65,7 @@ export async function addRecurring(_prev: ActionResult | null, formData: FormDat
     next_due: v.next_due,
     end_date: v.end_date || null,
     auto_add: v.auto_add === "on",
+    is_subscription: v.type === "expense" && formData.get("is_subscription") === "on",
   });
   if (error) return { ok: false, error: "Couldn't save. Check the accounts and try again." };
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Minus, Pencil, Plus, ShoppingCart } from "lucide-react";
 import { useFormAction } from "@/components/use-form-action";
-import { useMutation } from "@/components/use-mutation";
+import { useMutation, withToast } from "@/components/use-mutation";
 import { DeleteButton, FormMessage, SubmitButton } from "@/components/form-bits";
 import { Button, Field, cn, inputClass } from "@/components/ui";
 import { formatShortDate } from "@/lib/calc/dates";
@@ -54,7 +54,7 @@ export function GroceryList({ items }: { items: GroceryItem[] }) {
       )}
       {bought > 0 && (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" disabled={pending} onClick={() => run(stockBoughtGroceries)}>
+          <Button type="button" variant="secondary" disabled={pending} onClick={() => run(withToast(stockBoughtGroceries))}>
             Move {bought} bought to pantry
           </Button>
           <Button type="button" variant="ghost" disabled={pending} onClick={() => run(clearBoughtGroceries)}>
@@ -139,7 +139,7 @@ function PantryRow({ item, today }: { item: PantryItem; today: string }) {
         <Plus className="size-3.5" />
       </button>
       {(st === "low" || st === "expired" || Number(item.quantity) === 0) && (
-        <button type="button" aria-label={`Add ${item.name} to grocery list`} disabled={pending} onClick={() => run(async () => pantryToGrocery(item.id), undefined, { success: "Added to grocery list" })} className="rounded p-1 text-accent hover:bg-surface-2">
+        <button type="button" aria-label={`Add ${item.name} to grocery list`} disabled={pending} onClick={() => run(withToast(() => pantryToGrocery(item.id)))} className="rounded p-1 text-accent hover:bg-surface-2">
           <ShoppingCart className="size-4" />
         </button>
       )}

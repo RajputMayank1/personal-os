@@ -30,6 +30,9 @@ Stack: Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres, 
 | **Fitness goal** | Type what you want to achieve and by when; get a home workout plan from a built-in library of 25 exercises, each with an animated figure, steps and a tip. Mark workouts done and track progress |
 | **Money › Budgets** | Monthly limits for all spending or per category, with an even-pace marker and last month for comparison; a monthly savings target |
 | **Money › Recurring** | Rent, EMIs, subscriptions, salary. Each is either added automatically on its date or waits for you to tap Paid or Skip. Missed dates are caught up the next time you open the app |
+| **Money › Recurring (subscriptions)** | Star a recurring payment as a subscription to see what all of them cost a month and a year, and when each renews |
+| **Money › Savings & debt** | Savings goals with a target and date (and what to put aside each month), add or take out money. Debts and EMIs with interest; record payments; a payoff plan comparing avalanche (least interest) and snowball (quick wins), and how much an extra amount each month saves |
+| **Money › Net worth** | Accounts, other things you own (investments, PF, gold, property, vehicle) and debts in one number, with a month-by-month history |
 | **Today (money)** | Budgets close to or over their limit, and recurring payments due in the next 7 days |
 | **Insights** | 7 or 30 days of mood, energy, stress, sleep and spending; a sleep-vs-mood pattern once there's enough data |
 | **Settings** | Name, timezone, currency, check-in time, export (JSON/CSV), restore deleted items, delete account |
