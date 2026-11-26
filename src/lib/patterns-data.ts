@@ -9,6 +9,7 @@ import { getTrackers } from "@/lib/trackers-data";
 import { getFoodGoals } from "@/lib/food-data";
 import { drinkFactors, type Drink } from "@/lib/calc/nutrition";
 import { deepWorkFactor } from "@/lib/calc/productivity";
+import { readingFactor, type ReadingLog } from "@/lib/calc/learning";
 import { getDeepGoal, getTime, startOfLocalDay } from "@/lib/productivity-data";
 
 export const PATTERN_DAYS = 90;
@@ -34,7 +35,7 @@ export async function loadRows(supabase: SupabaseClient, from: string, to: strin
 export async function loadPatterns(supabase: SupabaseClient, userId: string, today: string, currency: string, timeZone = "Asia/Kolkata") {
   const from = addDays(today, -(PATTERN_DAYS - 1));
   const dates = dateRange(from, today);
-  const [goals, habitData, { data: workouts }, { rows, checkins }, trackerData, foodGoals, { data: drinks }, time, deepGoal] = await Promise.all([
+  const [goals, habitData, { data: workouts }, { rows, checkins }, trackerData, foodGoals, { data: drinks }, time, deepGoal, { data: reading }] = await Promise.all([
     getHealthGoals(supabase, userId),
     getHabits(supabase, userId, addDays(today, -365)),
     supabase.from("workout_logs").select("done_on").gte("done_on", from).lte("done_on", today),
@@ -44,7 +45,9 @@ export async function loadPatterns(supabase: SupabaseClient, userId: string, tod
     supabase.from("drinks").select("drunk_on,drunk_at,kind").eq("user_id", userId).gte("drunk_on", from).lte("drunk_on", today),
     getTime(supabase, userId, startOfLocalDay(from, timeZone)),
     getDeepGoal(supabase, userId),
+    supabase.from("reading_logs").select("book_id,log_date,pages").eq("user_id", userId).gte("log_date", from).lte("log_date", today),
   ]);
+  const read = readingFactor((reading ?? []) as ReadingLog[], today);
   const deep = deepWorkFactor(time.entries.filter((e) => e.ended_at), from, today, timeZone, deepGoal);
   const factors = buildFactors({
     dates,
@@ -56,7 +59,7 @@ export async function loadPatterns(supabase: SupabaseClient, userId: string, tod
     goals,
     trackers: trackerData.trackers,
     trackerEntries: trackerData.entries,
-    extra: [...drinkFactors((drinks ?? []) as Drink[], today, foodGoals.caffeine_cutoff), ...(deep ? [deep] : [])],
+    extra: [...drinkFactors((drinks ?? []) as Drink[], today, foodGoals.caffeine_cutoff), ...(deep ? [deep] : []), ...(read ? [read] : [])],
   });
   const findings = findPatterns(dates, rows, factors, (n) => formatMoney(Math.round(n), currency));
   return { findings, checkins, days: PATTERN_DAYS };
