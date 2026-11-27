@@ -65,34 +65,60 @@ export function ShareStudio({ input, days, period, partial, name }: { input: Sha
       return metrics.map((m) => m.id).filter((x) => x === id || s.includes(x));
     });
 
-  const blob = () => new Promise<Blob | null>((res) => canvas.current?.toBlob(res, "image/png") ?? res(null));
   const fileName = `my-progress-${period.toLowerCase().replace(/\s+/g, "-")}.png`;
 
-  const download = async () => {
-    const b = await blob();
-    if (!b) return;
+  /**
+   * The card as a PNG, made synchronously from the canvas. Waiting on the async
+   * toBlob() before calling navigator.share() loses the tap that allows it on
+   * phones (Safari and some Android browsers refuse the share sheet then).
+   */
+  const pngBlob = (): Blob | null => {
+    const c = canvas.current;
+    if (!c) return null;
+    const data = c.toDataURL("image/png");
+    const bin = atob(data.slice(data.indexOf(",") + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: "image/png" });
+  };
+
+  const save = (b: Blob) => {
     const url = URL.createObjectURL(b);
     const a = document.createElement("a");
     a.href = url;
     a.download = fileName;
+    a.rel = "noopener";
+    // Some browsers only follow a link that's in the page.
+    document.body.appendChild(a);
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  const download = () => {
+    const b = pngBlob();
+    if (!b) return toast("Couldn't make the image. Try again.", { tone: "error" });
+    save(b);
+    toast("Image saved. Find it in your downloads or gallery.");
   };
 
   const share = async () => {
+    const b = pngBlob();
+    if (!b) return toast("Couldn't make the image. Try again.", { tone: "error" });
+    const file = new File([b], fileName, { type: "image/png" });
+    if (!navigator.canShare?.({ files: [file] })) {
+      save(b);
+      toast("This browser can't share images directly, so it's saved instead. Post it from your gallery.");
+      return;
+    }
     setBusy(true);
     try {
-      const b = await blob();
-      if (!b) return;
-      const file = new File([b], fileName, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `My ${period}` });
-      } else {
-        await download();
-        toast("Saved the image. Post it from your gallery.");
-      }
+      await navigator.share({ files: [file] });
     } catch (e) {
-      if ((e as Error).name !== "AbortError") toast("Couldn't open sharing, so use Save image instead.", { tone: "error" });
+      const name = (e as Error).name;
+      if (name === "AbortError") return; // closed the share sheet
+      save(b);
+      toast("Sharing didn't open, so the image is saved instead.");
     } finally {
       setBusy(false);
     }
