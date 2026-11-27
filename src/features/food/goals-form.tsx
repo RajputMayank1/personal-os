@@ -6,12 +6,12 @@ import { Field, inputClass } from "@/components/ui";
 import type { FoodGoals } from "@/lib/calc/nutrition";
 import { saveFoodGoals } from "./actions";
 
-export function FoodGoalsForm({ goals }: { goals: FoodGoals }) {
+export function FoodGoalsForm({ goals, fromWeightGoal }: { goals: FoodGoals; fromWeightGoal?: boolean }) {
   const { state, onSubmit, pending } = useFormAction(saveFoodGoals);
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Field label="Calories a day" hint="Optional">
+        <Field label="Calories a day" hint={fromWeightGoal ? "Set by your weight goal" : "Optional"}>
           <input name="calorie_goal" inputMode="numeric" defaultValue={goals.calories ?? ""} placeholder="2000" className={inputClass} />
         </Field>
         <Field label="Protein (g a day)" hint="Optional">

@@ -12,9 +12,23 @@ import { estimateMeal, type MealEstimate } from "@/lib/food-ai";
 import { deleteFailed, done, fail, optDate, optInt, optNum, optText, saveFailed } from "@/lib/action-helpers";
 import type { ActionResult } from "@/lib/types";
 
+/** AI meal estimates a person can make in a day. */
+const FOOD_AI_PER_DAY = 30;
+
 function localTime(timeZone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(now).replace(/^24/, "00");
 }
+
+const itemSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  portion: z.string().trim().max(60),
+  grams: z.number().min(0).max(5000),
+  calories: z.number().min(0).max(5000),
+  protein_g: z.number().min(0).max(500),
+  carbs_g: z.number().min(0).max(500),
+  fat_g: z.number().min(0).max(500),
+  qty: z.number().min(0.25).max(10),
+});
 
 const mealSchema = z.object({
   eaten_on: z.string().refine(isISODate, "Pick a date"),
@@ -25,6 +39,19 @@ const mealSchema = z.object({
   carbs_g: optNum(0, 1000),
   fat_g: optNum(0, 1000),
   source: z.enum(["manual", "ai_photo", "ai_text"]).catch("manual"),
+  items: z
+    .string()
+    .optional()
+    .transform((s, ctx) => {
+      if (!s) return null;
+      try {
+        return JSON.parse(s) as unknown;
+      } catch {
+        ctx.addIssue({ code: "custom", message: "Couldn't read the foods list" });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.array(itemSchema).max(20).nullable()),
 });
 
 export async function saveMeal(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
@@ -59,6 +86,9 @@ export async function estimateMealAction(fd: FormData): Promise<{ ok: true; esti
     image = { data: Buffer.from(await photo.arrayBuffer()).toString("base64"), mediaType: photo.type as "image/jpeg" };
   }
   if (!image && !text) return { ok: false, error: "Add a photo or describe the meal first." };
+  const { data: allowed, error } = await supabase.rpc("bump_ai_usage", { p_kind: "food", p_limit: FOOD_AI_PER_DAY });
+  if (error) return { ok: false, error: "Couldn't reach the AI. Please try again." };
+  if (!allowed) return { ok: false, error: `That's today's ${FOOD_AI_PER_DAY} AI estimates. Pick common foods or type the numbers.` };
   return estimateMeal({ text: text || undefined, image });
 }
 

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { Camera, Pencil, Sparkles } from "lucide-react";
+import { Camera, Pencil, Sparkles, X } from "lucide-react";
 import { useFormAction } from "@/components/use-form-action";
 import { useMutation } from "@/components/use-mutation";
 import { DeleteButton, FormMessage, SubmitButton } from "@/components/form-bits";
 import { Button, Field, cn, inputClass } from "@/components/ui";
-import { COMMON_FOODS, MEAL_TYPES, type Meal, type MealType } from "@/lib/calc/nutrition";
+import { COMMON_FOODS, ITEM_QTYS, MEAL_TYPES, itemTotals, type Meal, type MealItem, type MealType } from "@/lib/calc/nutrition";
 import { deleteMeal, estimateMealAction, saveMeal } from "./actions";
 
 /** Shrinks a photo in the browser (max 1024 px, JPEG) so it uploads fast and fits the limit. */
@@ -24,13 +25,16 @@ type Nums = { description: string; calories: string; protein_g: string; carbs_g:
 const empty: Nums = { description: "", calories: "", protein_g: "", carbs_g: "", fat_g: "" };
 const str = (v: unknown) => (v == null ? "" : String(Number(v)));
 
-export function MealForm({ date, ai, meal, defaultMeal, onDone, compact }: { date: string; ai: boolean; meal?: Meal; defaultMeal?: MealType; onDone?: () => void; compact?: boolean }) {
+export function MealForm({ date, ai, meal, defaultMeal, onDone, compact, proHint }: { date: string; ai: boolean; meal?: Meal; defaultMeal?: MealType; onDone?: () => void; compact?: boolean; /** AI is set up but you're on the free plan. */ proHint?: boolean }) {
   const [v, setV] = useState<Nums>(meal ? { description: meal.description, calories: str(meal.calories), protein_g: str(meal.protein_g), carbs_g: str(meal.carbs_g), fat_g: str(meal.fat_g) } : empty);
   const [source, setSource] = useState<Meal["source"]>(meal?.source ?? "manual");
   const [type, setType] = useState<MealType>(meal?.meal ?? defaultMeal ?? "snack");
   const [aiNote, setAiNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [estimating, setEstimating] = useState(false);
   const [showFoods, setShowFoods] = useState(false);
+  const [foodQuery, setFoodQuery] = useState("");
+  const [items, setItems] = useState<MealItem[] | null>(meal?.items?.length ? meal.items : null);
+  const [preview, setPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const { state, onSubmit, pending } = useFormAction(saveMeal, {
     onSuccess: () => {
@@ -38,12 +42,21 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact }: { dat
         setV(empty);
         setSource("manual");
         setAiNote(null);
+        setItems(null);
+        setPreview(null);
       }
       onDone?.();
     },
   });
 
   const set = (k: keyof Nums) => (e: React.ChangeEvent<HTMLInputElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
+
+  /** Changing a food's portion (or removing it) recalculates the meal's numbers. */
+  const updateItems = (next: MealItem[]) => {
+    setItems(next.length ? next : null);
+    const t = itemTotals(next);
+    setV((x) => ({ ...x, calories: String(t.calories), protein_g: String(t.protein_g), carbs_g: String(t.carbs_g), fat_g: String(t.fat_g) }));
+  };
   const addFood = (f: (typeof COMMON_FOODS)[number]) => {
     const add = (a: string, b: number) => String(Math.round(((Number(a) || 0) + b) * 10) / 10);
     setV((x) => ({
@@ -61,14 +74,23 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact }: { dat
     try {
       const fd = new FormData();
       fd.set("text", v.description);
-      if (file) fd.set("photo", new File([await shrink(file)], "meal.jpg", { type: "image/jpeg" }));
+      if (file) {
+        const small = await shrink(file);
+        fd.set("photo", new File([small], "meal.jpg", { type: "image/jpeg" }));
+        setPreview((old) => {
+          if (old) URL.revokeObjectURL(old);
+          return URL.createObjectURL(small);
+        });
+      }
       const r = await estimateMealAction(fd);
       if (!r.ok) setAiNote({ ok: false, text: r.error });
       else {
         const e = r.estimate;
         setV({ description: v.description || e.description, calories: String(e.calories), protein_g: String(e.protein_g), carbs_g: String(e.carbs_g), fat_g: String(e.fat_g) });
+        setItems(e.items);
         setSource(file ? "ai_photo" : "ai_text");
-        setAiNote({ ok: true, text: `AI estimate: ${e.note} Check it and change anything that's off.` });
+        const sure = e.confidence === "low" ? " The AI wasn't sure about this one, so check the portions closely." : "";
+        setAiNote({ ok: true, text: `AI estimate: ${e.note}${sure} Change a portion below, or edit any number.` });
       }
     } catch {
       setAiNote({ ok: false, text: navigator.onLine ? "Couldn't get an estimate. Please try again." : "You're offline." });
@@ -82,6 +104,7 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact }: { dat
       <input type="hidden" name="eaten_on" value={meal?.eaten_on ?? date} />
       <input type="hidden" name="source" value={source} />
       <input type="hidden" name="meal" value={type} />
+      <input type="hidden" name="items" value={items ? JSON.stringify(items) : ""} />
       <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Meal">
         {MEAL_TYPES.map((m) => (
           <button
@@ -103,6 +126,11 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact }: { dat
         <Button type="button" variant="secondary" onClick={() => setShowFoods((s) => !s)} aria-expanded={showFoods}>
           Common foods
         </Button>
+        {!ai && proHint && (
+          <Link href="/pro" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-dashed border-accent/40 px-3 text-sm text-accent sm:h-9">
+            <Camera className="size-4" /> Photo estimates with Pro
+          </Link>
+        )}
         {ai && (
           <>
             <Button type="button" variant="secondary" disabled={estimating} onClick={() => fileRef.current?.click()}>
@@ -129,15 +157,27 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact }: { dat
         )}
       </div>
       {showFoods && (
-        <div className="flex flex-wrap gap-1.5">
-          {COMMON_FOODS.map((f) => (
+        <div className="space-y-2">
+          <input value={foodQuery} onChange={(e) => setFoodQuery(e.target.value)} placeholder="Search foods, e.g. dosa" aria-label="Search common foods" className={cn(inputClass, "sm:w-64")} />
+          <div className="flex flex-wrap gap-1.5">
+          {COMMON_FOODS.filter((f) => f.name.toLowerCase().includes(foodQuery.trim().toLowerCase())).map((f) => (
             <button key={f.name} type="button" onClick={() => addFood(f)} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted hover:text-text">
               + {f.name} <span className="opacity-70">{f.calories}</span>
             </button>
           ))}
+          </div>
         </div>
       )}
       {aiNote && <p className={cn("text-xs", aiNote.ok ? "text-muted" : "text-bad")}>{aiNote.text}</p>}
+      {(items || preview) && (
+        <div className="flex gap-3">
+          {preview && (
+            // eslint-disable-next-line @next/next/no-img-element -- a local blob preview, never uploaded or stored
+            <img src={preview} alt="Your meal" className="size-20 shrink-0 rounded-lg object-cover" />
+          )}
+          {items && <ItemList items={items} onChange={updateItems} />}
+        </div>
+      )}
       <div className={cn("grid gap-3", compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4")}>
         <Field label="Calories (kcal)">
           <input name="calories" value={v.calories} onChange={set("calories")} inputMode="numeric" placeholder="Optional" className={inputClass} />
@@ -216,6 +256,40 @@ export function MealList({ meals, ai }: { meals: Meal[]; ai: boolean }) {
     <ul className="divide-y divide-border">
       {sorted.map((m) => (
         <MealRow key={m.id} meal={m} ai={ai} />
+      ))}
+    </ul>
+  );
+}
+
+/** What the AI saw, one food per row, with a portion picker for each. */
+function ItemList({ items, onChange }: { items: MealItem[]; onChange: (items: MealItem[]) => void }) {
+  return (
+    <ul className="min-w-0 flex-1 divide-y divide-border rounded-lg border border-border text-sm" aria-label="Foods in this meal">
+      {items.map((it, i) => (
+        <li key={i} className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{it.name}</p>
+            <p className="text-xs text-muted">
+              {it.portion}
+              {it.qty !== 1 && ` ×${it.qty}`} · {Math.round(it.calories * it.qty)} kcal · {Math.round(it.protein_g * it.qty)}g protein
+            </p>
+          </div>
+          <select
+            value={it.qty}
+            onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, qty: Number(e.target.value) } : x)))}
+            aria-label={`Portion of ${it.name}`}
+            className="rounded-md border border-border bg-surface px-1.5 py-1 text-xs"
+          >
+            {ITEM_QTYS.map((q) => (
+              <option key={q} value={q}>
+                ×{q}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${it.name}`} className="rounded p-1 text-muted hover:bg-surface-2">
+            <X className="size-4" />
+          </button>
+        </li>
       ))}
     </ul>
   );
