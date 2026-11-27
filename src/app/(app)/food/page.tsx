@@ -13,6 +13,8 @@ import { FastCard } from "@/features/food/fasting";
 import { GroceryList, PantryForm, PantryList } from "@/features/food/kitchen";
 import { FoodGoalsForm } from "@/features/food/goals-form";
 import { CalorieBars, FoodTotals } from "@/features/food/summary";
+import { getWeightGoalView } from "@/lib/weight-goal-data";
+import { WeightGoalPanel } from "@/features/weight/weight-goal";
 
 export const metadata = { title: "Food · Personal OS" };
 
@@ -23,12 +25,13 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   const q = (await searchParams).date;
   const date = q && isISODate(q) && q <= today ? q : today;
   const week = dateRange(addDays(date, -6), date);
-  const [goals, food, kitchen] = await Promise.all([getFoodGoals(supabase, user.id), getFood(supabase, user.id, week[0], date), getKitchen(supabase, user.id)]);
+  const [goals, food, kitchen, weightGoal] = await Promise.all([getFoodGoals(supabase, user.id), getFood(supabase, user.id, week[0], date), getKitchen(supabase, user.id), getWeightGoalView(supabase, user.id, today)]);
   const meals = food.meals.filter((m) => m.eaten_on === date);
   const drinks = food.drinks.filter((d) => d.drunk_on === date);
   const totals = dayTotals(meals, drinks, goals.caffeine_cutoff);
   const weekAlcohol = Math.round(food.drinks.reduce((s, d) => s + Number(d.alcohol_units ?? 0), 0) * 10) / 10;
   const ai = await aiAllowed(supabase, user);
+  const proHint = !ai && Boolean(process.env.ANTHROPIC_API_KEY);
   const nav = (d: string) => (d === today ? "/food" : `/food?date=${d}`);
 
   return (
@@ -58,7 +61,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           <CardTitle>Meals</CardTitle>
           {meals.length ? <MealList meals={meals} ai={ai} /> : <p className="text-sm text-muted">Nothing logged {date === today ? "yet today" : "on this day"}.</p>}
           <AddSection label="Log a meal" startOpen={meals.length === 0}>
-            <MealForm date={date} ai={ai} defaultMeal={date === today ? mealForHour(localHour(profile.timezone)) : "lunch"} />
+            <MealForm date={date} ai={ai} proHint={proHint} defaultMeal={date === today ? mealForHour(localHour(profile.timezone)) : "lunch"} />
           </AddSection>
         </Card>
 
@@ -79,6 +82,11 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           </Card>
         </div>
       </div>
+
+      <Card id="weight-goal">
+        <CardTitle>Weight goal</CardTitle>
+        <WeightGoalPanel view={weightGoal} today={today} />
+      </Card>
 
       <Card>
         <CardTitle>Calories, last 7 days</CardTitle>
@@ -101,7 +109,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
 
       <Card>
         <CardTitle>Goals</CardTitle>
-        <FoodGoalsForm goals={goals} />
+        <FoodGoalsForm goals={goals} fromWeightGoal={!!weightGoal.goal} />
       </Card>
     </div>
   );

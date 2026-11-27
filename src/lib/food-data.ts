@@ -16,7 +16,7 @@ export const getFoodGoals = cache(async (supabase: SupabaseClient, userId: strin
 /** Meals and drinks from `from` to `to`, and the fast that's running (or the last one). */
 export async function getFood(supabase: SupabaseClient, userId: string, from: string, to: string) {
   const [{ data: meals }, { data: drinks }, { data: fasts }] = await Promise.all([
-    supabase.from("meals").select("id,eaten_on,meal,description,calories,protein_g,carbs_g,fat_g,source").eq("user_id", userId).gte("eaten_on", from).lte("eaten_on", to).order("created_at"),
+    supabase.from("meals").select("id,eaten_on,meal,description,calories,protein_g,carbs_g,fat_g,source,items").eq("user_id", userId).gte("eaten_on", from).lte("eaten_on", to).order("created_at"),
     supabase.from("drinks").select("id,drunk_on,drunk_at,kind,label,caffeine_mg,alcohol_units").eq("user_id", userId).gte("drunk_on", from).lte("drunk_on", to).order("created_at"),
     supabase.from("fasts").select("id,started_at,ended_at,target_hours").eq("user_id", userId).order("started_at", { ascending: false }).limit(10),
   ]);

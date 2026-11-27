@@ -10,6 +10,8 @@ import { HealthCard } from "@/features/health/health-card";
 import { HealthGoalsForm } from "@/features/health/goals-form";
 import { FitnessSection } from "@/features/fitness/fitness-section";
 import { getFitness } from "@/lib/fitness/data";
+import { getWeightGoalView } from "@/lib/weight-goal-data";
+import { WeightGoalPrompt, WeightGoalSummary } from "@/features/weight/weight-goal";
 import { BarsChart, TrendChart } from "@/features/insights/charts";
 import type { DailyEntry } from "@/lib/types";
 
@@ -23,6 +25,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
   const { supabase, user } = await requireUser();
   const [profile, goals, fitness] = await Promise.all([getProfile(supabase, user.id), getHealthGoals(supabase, user.id), getFitness(supabase, user.id)]);
   const today = localToday(profile.timezone);
+  const weightGoal = await getWeightGoalView(supabase, user.id, today);
   // Load at least 90 days so streaks and the last weigh-in are right whatever range you view.
   const since = addDays(today, -Math.max(days, 90) + 1);
   const { data } = await supabase
@@ -74,6 +77,11 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
             {stepsStreak > 1 && <>👟 Steps goal <b>{stepsStreak} days</b> in a row.</>}
           </p>
         )}
+      </Card>
+
+      <Card>
+        <CardTitle action={<Link href="/food#weight-goal" className="text-xs text-accent">{weightGoal.goal ? "Change" : "Set up"}</Link>}>Weight goal</CardTitle>
+        {weightGoal.goal ? <WeightGoalSummary view={weightGoal} /> : <WeightGoalPrompt />}
       </Card>
 
       <FitnessSection fitness={fitness} today={today} />

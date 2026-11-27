@@ -27,6 +27,8 @@ import { getFood, getFoodGoals } from "@/lib/food-data";
 import { dayTotals } from "@/lib/calc/nutrition";
 import { FoodTotals } from "@/features/food/summary";
 import { FastCard } from "@/features/food/fasting";
+import { getWeightGoalView } from "@/lib/weight-goal-data";
+import { WeightGoalSummary } from "@/features/weight/weight-goal";
 import { getDeepGoal, getGoals, getTime, startOfLocalDay } from "@/lib/productivity-data";
 import { formatMins, goalProgress, minutesByDay } from "@/lib/calc/productivity";
 import { FocusTimer } from "@/features/focus/timer";
@@ -64,7 +66,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }, { data: familyTodos }] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }, { data: familyTodos }, weightGoal] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -90,6 +92,7 @@ export default async function TodayPage() {
     supabase.from("trips").select("id,name,destination,start_date,end_date,budget,notes").eq("user_id", user.id).gte("end_date", today).lte("start_date", addDays(today, 14)).order("start_date").limit(2),
     supabase.from("packing_items").select("trip_id,packed").eq("user_id", user.id),
     supabase.from("household_items").select("id,kind,title,quantity,due_on,assigned_to,done_at,done_by,created_by,created_at").eq("kind", "todo").is("done_at", null).lte("due_on", today),
+    getWeightGoalView(supabase, user.id, today),
   ]);
   const familyDue = myDueTodos((familyTodos ?? []) as HouseItem[], user.id, today);
   const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
@@ -291,10 +294,16 @@ export default async function TodayPage() {
         </Card>
       )}
 
-      {usesFood && (
+      {(usesFood || weightGoal.goal) && (
         <Card>
           <CardTitle action={<Link href="/food" className="text-xs text-accent">Food</Link>}>Food today</CardTitle>
           <FoodTotals t={foodToday} goals={foodGoals} />
+          {weightGoal.goal && (
+            <div className="mt-3 border-t border-border pt-3">
+              <div className="mb-2 text-xs font-medium text-muted">Weight goal</div>
+              <WeightGoalSummary view={weightGoal} compact />
+            </div>
+          )}
           {runningFast.length > 0 && (
             <div className="mt-3 border-t border-border pt-3">
               <div className="mb-2 text-xs font-medium text-muted">Fasting</div>

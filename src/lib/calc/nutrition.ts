@@ -27,6 +27,39 @@ export interface Meal {
   carbs_g: string | number | null;
   fat_g: string | number | null;
   source: "manual" | "ai_photo" | "ai_text";
+  /** What the AI saw, one food per entry. Null for meals typed in by hand. */
+  items?: MealItem[] | null;
+}
+
+/** One food in a meal, as the AI estimated it. qty scales the portion (0.5 = half). */
+export interface MealItem {
+  name: string;
+  portion: string;
+  grams: number;
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  qty: number;
+}
+
+export const ITEM_QTYS = [0.5, 1, 1.5, 2, 3] as const;
+
+/** Totals for a meal's items at their chosen portions. */
+export function itemTotals(items: MealItem[]): { calories: number; protein_g: number; carbs_g: number; fat_g: number } {
+  const t = { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
+  for (const i of items) {
+    t.calories += i.calories * i.qty;
+    t.protein_g += i.protein_g * i.qty;
+    t.carbs_g += i.carbs_g * i.qty;
+    t.fat_g += i.fat_g * i.qty;
+  }
+  return { calories: Math.round(t.calories), protein_g: Math.round(t.protein_g * 10) / 10, carbs_g: Math.round(t.carbs_g * 10) / 10, fat_g: Math.round(t.fat_g * 10) / 10 };
+}
+
+/** "2 rotis, Dal" from the items, with ×1.5 where a portion was changed. */
+export function itemsDescription(items: MealItem[]): string {
+  return items.map((i) => (i.qty === 1 ? i.name : `${i.name} ×${i.qty}`)).join(", ").slice(0, 200);
 }
 
 export interface Drink {
@@ -96,6 +129,21 @@ export const COMMON_FOODS: { name: string; calories: number; protein: number; ca
   { name: "Salad (1 bowl)", calories: 80, protein: 2, carbs: 10, fat: 4 },
   { name: "Protein shake", calories: 150, protein: 25, carbs: 5, fat: 2 },
   { name: "Nuts (handful)", calories: 170, protein: 5, carbs: 6, fat: 15 },
+  { name: "Phulka (no ghee)", calories: 75, protein: 2.5, carbs: 15, fat: 0.5 },
+  { name: "Rajma (1 bowl)", calories: 210, protein: 11, carbs: 28, fat: 6 },
+  { name: "Chole (1 bowl)", calories: 240, protein: 10, carbs: 30, fat: 9 },
+  { name: "Upma (1 plate)", calories: 230, protein: 5, carbs: 35, fat: 8 },
+  { name: "Masala dosa", calories: 380, protein: 7, carbs: 50, fat: 16 },
+  { name: "Sambar (1 bowl)", calories: 130, protein: 6, carbs: 18, fat: 4 },
+  { name: "Khichdi (1 bowl)", calories: 220, protein: 8, carbs: 38, fat: 4 },
+  { name: "Aloo paratha", calories: 300, protein: 6, carbs: 40, fat: 13 },
+  { name: "Paneer butter masala (1 bowl)", calories: 400, protein: 16, carbs: 12, fat: 32 },
+  { name: "Dhokla (4 pieces)", calories: 160, protein: 6, carbs: 26, fat: 4 },
+  { name: "Vada pav", calories: 290, protein: 6, carbs: 40, fat: 12 },
+  { name: "Puri", calories: 110, protein: 2, carbs: 12, fat: 6 },
+  { name: "Chai with sugar", calories: 90, protein: 2.5, carbs: 12, fat: 3.5 },
+  { name: "Lassi (sweet, 1 glass)", calories: 220, protein: 7, carbs: 32, fat: 7 },
+  { name: "Gulab jamun (1)", calories: 150, protein: 2, carbs: 22, fat: 6 },
 ];
 
 const num = (v: string | number | null | undefined) => (v == null || v === "" ? 0 : Number(v));
