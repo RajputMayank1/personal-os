@@ -10,15 +10,40 @@ import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
 import { aiAllowed } from "@/lib/pro";
 import { PlayAppFlag } from "@/features/pro/play-app";
+import { getRunningStudy } from "@/lib/study-data";
+import { daysUntil } from "@/lib/calc/study";
+import { StudyLock, type LockInfo } from "@/features/study/lock-screen";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
-  const [profile, { data: accounts }, { data: habits }] = await Promise.all([
+  const [profile, study, { data: accounts }, { data: habits }] = await Promise.all([
     getProfile(supabase, user.id),
+    getRunningStudy(supabase, user.id),
     supabase.from("accounts").select("*").order("created_at"),
     supabase.from("habits").select("id,name,kind").eq("archived", false).order("sort_order"),
   ]);
   const today = localToday(profile.timezone);
+
+  // Extreme study mode: while a session runs, the whole app is this one screen.
+  if (study) {
+    const [{ data: exam }, { data: subject }, { data: chapter }] = await Promise.all([
+      study.exam_id ? supabase.from("exams").select("name,exam_date").eq("id", study.exam_id).maybeSingle() : Promise.resolve({ data: null }),
+      study.subject_id ? supabase.from("exam_subjects").select("name").eq("id", study.subject_id).maybeSingle() : Promise.resolve({ data: null }),
+      study.chapter_id ? supabase.from("exam_chapters").select("name,stage").eq("id", study.chapter_id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    const info: LockInfo = {
+      title: chapter ? `${subject ? `${subject.name}: ` : ""}${chapter.name}` : (subject?.name ?? study.intent ?? "Deep study"),
+      examName: exam?.name ?? null,
+      daysLeft: exam?.exam_date ? daysUntil(exam.exam_date, today) : null,
+      chapter: chapter ? { name: chapter.name, stage: chapter.stage } : null,
+    };
+    return (
+      <div className="min-h-dvh">
+        <StudyLock key={study.id} session={study} info={info} />
+        <Toaster />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh">

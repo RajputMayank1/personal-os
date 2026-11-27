@@ -172,6 +172,13 @@ select {
   50% { width: 74%; }
   100% { width: 94%; }
 }
+/* Study breaks: 4s in, 4s hold, 6s out. */
+@keyframes breathe {
+  0% { transform: scale(0.55); }
+  28.5% { transform: scale(1); }
+  57% { transform: scale(1); }
+  100% { transform: scale(0.55); }
+}
 @keyframes shimmer {
   from { transform: translateX(-2.5rem); }
   to { transform: translateX(15rem); }

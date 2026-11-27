@@ -1,4 +1,4 @@
-import { BookOpen, FolderKanban, Hourglass, StickyNote, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { BookOpen, BrainCircuit, FolderKanban, Hourglass, StickyNote, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -12,6 +12,7 @@ export const NAV: NavItem[] = [
   { href: "/share", label: "Share progress", icon: Share2, blurb: "A card of your month for social media" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
+  { href: "/study", label: "Study", icon: BrainCircuit, blurb: "Exam syllabus progress and extreme study sessions" },
   { href: "/notes", label: "Notes", icon: StickyNote, blurb: "Quick notes, lists and ideas" },
   { href: "/projects", label: "Projects", icon: FolderKanban, blurb: "Projects, sub-projects, tasks and subtasks" },
   { href: "/timelog", label: "Time log", icon: Hourglass, blurb: "Meditation, reading, practice and streaks" },
