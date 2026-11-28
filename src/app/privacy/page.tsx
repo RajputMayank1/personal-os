@@ -1,10 +1,11 @@
 import { LegalPage, SupportContact } from "@/components/legal-page";
+import { aiProvider } from "@/lib/ai/provider";
 
 export const metadata = { title: "Privacy policy · Personal OS" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="25 November 2026">
+    <LegalPage title="Privacy policy" updated="28 November 2026">
       <p>
         Personal OS is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
         This page explains what is stored, why, and the control you have over it.
@@ -52,8 +53,11 @@ export default function PrivacyPage() {
       <h2>AI features</h2>
       <p>
         Quick log and the weekly review work fully without AI, using rules built into the app. If AI is switched on for
-        the app, these can be sent to Anthropic (the maker of Claude), which processes them only to return an answer
-        and does not use them to train its models:
+        the app, these can be sent to the AI service the app uses:{" "}
+        {aiProvider() === "gemini"
+          ? "Google Gemini. On Google's free tier, Google may use what's sent to improve its products and people at Google may review it, so don't include anything you wouldn't want seen"
+          : "Anthropic (the maker of Claude), which processes them only to return an answer and does not use them to train its models"}
+        :
       </p>
       <ul>
         <li>When you tap &quot;Ask AI to read it&quot; in Quick log, the text you typed in that box, plus the names of your habits.</li>

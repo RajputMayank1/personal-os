@@ -5,13 +5,15 @@ import { z } from "zod";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/calc/finance";
 import { logItemSchema } from "./schema";
 import type { HabitRef, LogItem, Parsed } from "./parse";
+import { aiProvider } from "@/lib/ai/provider";
+import { geminiJson, geminiText } from "@/lib/ai/gemini";
 
 /**
- * Optional AI help, used only when ANTHROPIC_API_KEY is set on the server.
+ * Optional AI help, used only when ANTHROPIC_API_KEY or GEMINI_API_KEY is set on the server.
  * Without it the app reads notes with its own rules and writes the weekly
  * review from templates, so nothing breaks.
  */
-export const aiEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
+export { aiEnabled } from "@/lib/ai/provider";
 const MODEL = () => process.env.AI_MODEL || "claude-opus-5-5";
 
 let client: Anthropic | null = null;
@@ -50,6 +52,12 @@ Only include what the note actually says; never guess numbers. Put anything you 
 /** Reads a note with the AI and returns items in the same shape as the built-in reader. */
 export async function aiParse(text: string, habits: HabitRef[]): Promise<{ ok: true; parsed: Parsed } | { ok: false; error: string }> {
   const habitList = habits.length ? habits.map((h) => `- id ${h.id}: "${h.name}" (${h.kind})`).join("\n") : "(none)";
+  const prompt = `My habits:\n${habitList}\n\nMy note:\n${text}`;
+  if (aiProvider() === "gemini") {
+    const r = await geminiJson(AiResult, SYSTEM, [{ text: prompt }]);
+    if (r.ok) return { ok: true, parsed: toParsed(r.data, habits) };
+    return { ok: false, error: r.reason === "busy" ? "The AI is busy. Try again in a minute." : "The AI couldn't read that. Your note was read by the app instead." };
+  }
   try {
     const res = await anthropic().beta.messages.parse({
       model: MODEL(),
@@ -58,24 +66,29 @@ export async function aiParse(text: string, habits: HabitRef[]): Promise<{ ok: t
       fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(AiResult) },
       system: SYSTEM,
-      messages: [{ role: "user", content: `My habits:\n${habitList}\n\nMy note:\n${text}` }],
+      messages: [{ role: "user", content: prompt }],
     });
     if (res.stop_reason === "refusal" || !res.parsed_output) return { ok: false, error: "The AI couldn't read that. Your note was read by the app instead." };
-    const ids = new Set(habits.map((h) => h.id));
-    const items: Parsed["items"] = [];
-    const unknown = [...res.parsed_output.unknown];
-    for (const a of res.parsed_output.items) {
-      const candidate = toItem(a, habits);
-      const ok = candidate && logItemSchema.safeParse(candidate).success && (candidate.kind !== "habit" || ids.has(candidate.habitId));
-      if (ok) items.push({ ...candidate, source: a.source });
-      else unknown.push(a.source);
-    }
-    return { ok: true, parsed: { items, unknown } };
+    return { ok: true, parsed: toParsed(res.parsed_output, habits) };
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "The AI is busy. Try again in a minute." };
     if (e instanceof Anthropic.APIError) return { ok: false, error: "Couldn't reach the AI. Your note was read by the app instead." };
     throw e;
   }
+}
+
+/** Keeps the items that pass the app's own checks; the rest go to "unknown". */
+function toParsed(out: z.infer<typeof AiResult>, habits: HabitRef[]): Parsed {
+  const ids = new Set(habits.map((h) => h.id));
+  const items: Parsed["items"] = [];
+  const unknown = [...out.unknown];
+  for (const a of out.items) {
+    const candidate = toItem(a, habits);
+    const ok = candidate && logItemSchema.safeParse(candidate).success && (candidate.kind !== "habit" || ids.has(candidate.habitId));
+    if (ok) items.push({ ...candidate, source: a.source });
+    else unknown.push(a.source);
+  }
+  return { items, unknown };
 }
 
 function toItem(a: z.infer<typeof AiItem>, habits: HabitRef[]): LogItem | null {
@@ -116,7 +129,14 @@ function toItem(a: z.infer<typeof AiItem>, habits: HabitRef[]): LogItem | null {
 }
 
 /** Writes a short, friendly weekly review from the week's numbers. */
+const REVIEW_SYSTEM =
+  "You write a weekly review for someone using a personal tracker app. Write about 120 words in plain, warm, direct English, addressed to them as 'you'. Three short paragraphs: what changed compared with last week, what went well, and one or two specific, doable things to adjust next week. Use only the facts given; don't invent numbers or give medical advice. No headings, no lists, no emoji.";
+
 export async function aiReview(facts: string): Promise<string | null> {
+  if (aiProvider() === "gemini") {
+    const r = await geminiText(REVIEW_SYSTEM, facts);
+    return r.ok ? r.data.slice(0, 4000) : null;
+  }
   try {
     const res = await anthropic().beta.messages.create({
       model: MODEL(),
@@ -124,8 +144,7 @@ export async function aiReview(facts: string): Promise<string | null> {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low" },
-      system:
-        "You write a weekly review for someone using a personal tracker app. Write about 120 words in plain, warm, direct English, addressed to them as 'you'. Three short paragraphs: what changed compared with last week, what went well, and one or two specific, doable things to adjust next week. Use only the facts given; don't invent numbers or give medical advice. No headings, no lists, no emoji.",
+      system: REVIEW_SYSTEM,
       messages: [{ role: "user", content: facts }],
     });
     if (res.stop_reason === "refusal") return null;

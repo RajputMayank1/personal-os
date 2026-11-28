@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SessionUser } from "@/lib/supabase/server";
 import type { ProPlan } from "@/lib/pro-plan";
+import { aiEnabled } from "@/lib/ai/provider";
 
 /**
  * Pro gating is off until PRO_GATING=on is set, so deploying this changes
@@ -52,5 +53,4 @@ export const getEntitlement = cache(async (supabase: SupabaseClient, user: Sessi
 export const isPro = async (supabase: SupabaseClient, user: SessionUser) => (await getEntitlement(supabase, user)).pro;
 
 /** AI features need both an API key on the server and Pro. */
-export const aiAllowed = async (supabase: SupabaseClient, user: SessionUser) =>
-  Boolean(process.env.ANTHROPIC_API_KEY) && (await isPro(supabase, user));
+export const aiAllowed = async (supabase: SupabaseClient, user: SessionUser) => aiEnabled() && (await isPro(supabase, user));

@@ -115,14 +115,25 @@ supabase/tests      RLS tests that run against plain Postgres
 
 ## Optional AI
 
-Quick log and the weekly review work without AI. To let people ask AI to read what the rules missed, and to write a short weekly summary, set these on the server (Vercel env vars):
+Everything works without AI. AI adds food photo estimates, reading what Quick log's rules missed, and a short written weekly review. Set **one** of these keys on the server (Vercel → Settings → Environment Variables, then redeploy):
 
-- `ANTHROPIC_API_KEY`: an API key from console.anthropic.com. This is a paid service, billed per use.
+**Free: Google Gemini**
+
+1. Go to https://aistudio.google.com/apikey and sign in with your Google account.
+2. Click **Create API key** and copy it.
+3. In Vercel add `GEMINI_API_KEY` with that key, then redeploy.
+
+The free tier needs no card and is plenty for one person. On the free tier Google may use what's sent (including food photos) to improve its products; turning on billing in AI Studio stops that. A Gemini app subscription (Google One / Gemini Pro) doesn't change the API key or its limits. `GEMINI_MODEL` (optional) defaults to `gemini-flash-latest`.
+
+**Paid: Claude**
+
+- `ANTHROPIC_API_KEY`: an API key from console.anthropic.com, billed per use.
 - `AI_MODEL` (optional): defaults to `claude-opus-5-5`, about $0.01 per AI read and $0.02 per weekly summary. `claude-haiku-5-5` is about 40x cheaper.
-
 - `FOOD_AI_MODEL` (optional): the model for food photo estimates. Defaults to `claude-haiku-5-5`, a fraction of a cent per photo.
 
-Each user can make at most 40 AI reads, 30 food estimates and 3 weekly summaries a day (`bump_ai_usage` in the database). AI is part of Pro when Pro gating is on.
+If both keys are set, Claude is used; set `AI_PROVIDER=gemini` to use Gemini instead.
+
+Each user can make at most 40 AI reads, 30 food estimates and 3 weekly summaries a day (`bump_ai_usage` in the database). AI is part of Pro when Pro gating is on (add your own email to `PRO_EMAILS` to always have it).
 
 ## Google sign-in
 
