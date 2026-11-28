@@ -3,13 +3,16 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { MealItem } from "@/lib/calc/nutrition";
+import { aiProvider } from "@/lib/ai/provider";
+import { geminiJson, type GeminiPart } from "@/lib/ai/gemini";
 
 /**
  * Optional AI estimate of a meal from a photo or a description. Only used when
- * ANTHROPIC_API_KEY is set. The photo is sent once for the estimate and never stored.
+ * ANTHROPIC_API_KEY or GEMINI_API_KEY is set. The photo is sent once for the estimate and never stored.
  *
- * Uses FOOD_AI_MODEL, defaulting to Claude Haiku 5.5: reading a plate is a
- * simple, high-volume job, and Haiku costs a small fraction of the larger models.
+ * With Claude, uses FOOD_AI_MODEL, defaulting to Claude Haiku 5.5: reading a
+ * plate is a simple, high-volume job, and Haiku costs a small fraction of the
+ * larger models. With only GEMINI_API_KEY set, Gemini does it instead.
  */
 const MODEL = () => process.env.FOOD_AI_MODEL || "claude-haiku-5-5";
 let client: Anthropic | null = null;
@@ -57,10 +60,28 @@ Give realistic round numbers (calories to the nearest 5, macros to the nearest g
 
 const clamp = (n: number, max: number) => Math.max(0, Math.min(max, Math.round(n)));
 
-export async function estimateMeal(input: { text?: string; image?: { data: string; mediaType: "image/jpeg" | "image/png" | "image/webp" } }): Promise<{ ok: true; estimate: MealEstimate } | { ok: false; error: string }> {
+type Input = { text?: string; image?: { data: string; mediaType: "image/jpeg" | "image/png" | "image/webp" } };
+type Out = { ok: true; estimate: MealEstimate } | { ok: false; error: string };
+const promptText = (input: Input) => (input.text ? `${input.image ? "What the user says about it" : "The meal"}: ${input.text}` : "Estimate this meal.");
+const COULDNT = "The AI couldn't estimate that. Enter the numbers yourself or pick common foods.";
+
+export async function estimateMeal(input: Input): Promise<Out> {
+  if (aiProvider() === "gemini") {
+    const parts: GeminiPart[] = [];
+    if (input.image) parts.push({ inline_data: { mime_type: input.image.mediaType, data: input.image.data } });
+    parts.push({ text: promptText(input) });
+    const r = await geminiJson(Estimate, SYSTEM, parts);
+    if (r.ok) return finish(r.data);
+    if (r.reason === "busy") return { ok: false, error: "The AI is busy. Try again in a minute." };
+    return { ok: false, error: r.reason === "blocked" ? COULDNT : "Couldn't reach the AI. Enter the numbers yourself." };
+  }
+  return estimateWithClaude(input);
+}
+
+async function estimateWithClaude(input: Input): Promise<Out> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   if (input.image) content.push({ type: "image", source: { type: "base64", media_type: input.image.mediaType, data: input.image.data } });
-  content.push({ type: "text", text: input.text ? `${input.image ? "What the user says about it" : "The meal"}: ${input.text}` : "Estimate this meal." });
+  content.push({ type: "text", text: promptText(input) });
   const model = MODEL();
   // Haiku has no server-side fallback model; the larger models do.
   const fallback = model.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
@@ -74,32 +95,8 @@ export async function estimateMeal(input: { text?: string; image?: { data: strin
       messages: [{ role: "user", content }],
     });
     const e = res.parsed_output;
-    if (res.stop_reason === "refusal" || !e) return { ok: false, error: "The AI couldn't estimate that. Enter the numbers yourself or pick common foods." };
-    if (!e.is_food || !e.items.length) return { ok: false, error: "That doesn't look like food. Try another photo." };
-    const items: MealItem[] = e.items.slice(0, 20).map((i) => ({
-      name: i.name.slice(0, 60),
-      portion: i.portion.slice(0, 60),
-      grams: clamp(i.grams, 5000),
-      calories: clamp(i.calories, 5000),
-      protein_g: clamp(i.protein_g, 500),
-      carbs_g: clamp(i.carbs_g, 500),
-      fat_g: clamp(i.fat_g, 500),
-      qty: 1,
-    }));
-    const sum = (k: "calories" | "protein_g" | "carbs_g" | "fat_g") => items.reduce((a, i) => a + i[k], 0);
-    return {
-      ok: true,
-      estimate: {
-        description: e.description.slice(0, 200),
-        items,
-        calories: Math.min(10000, sum("calories")),
-        protein_g: Math.min(1000, sum("protein_g")),
-        carbs_g: Math.min(1000, sum("carbs_g")),
-        fat_g: Math.min(1000, sum("fat_g")),
-        confidence: e.confidence,
-        note: e.note.slice(0, 200),
-      },
-    };
+    if (res.stop_reason === "refusal" || !e) return { ok: false, error: COULDNT };
+    return finish(e);
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return { ok: false, error: "The AI is busy. Try again in a minute." };
     if (err instanceof Anthropic.APIError) {
@@ -108,4 +105,33 @@ export async function estimateMeal(input: { text?: string; image?: { data: strin
     }
     throw err;
   }
+}
+
+/** Checks the answer, clamps the numbers and adds up the dishes. */
+function finish(e: z.infer<typeof Estimate>): Out {
+  if (!e.is_food || !e.items.length) return { ok: false, error: "That doesn't look like food. Try another photo." };
+  const items: MealItem[] = e.items.slice(0, 20).map((i) => ({
+    name: i.name.slice(0, 60),
+    portion: i.portion.slice(0, 60),
+    grams: clamp(i.grams, 5000),
+    calories: clamp(i.calories, 5000),
+    protein_g: clamp(i.protein_g, 500),
+    carbs_g: clamp(i.carbs_g, 500),
+    fat_g: clamp(i.fat_g, 500),
+    qty: 1,
+  }));
+  const sum = (k: "calories" | "protein_g" | "carbs_g" | "fat_g") => items.reduce((a, i) => a + i[k], 0);
+  return {
+    ok: true,
+    estimate: {
+      description: e.description.slice(0, 200),
+      items,
+      calories: Math.min(10000, sum("calories")),
+      protein_g: Math.min(1000, sum("protein_g")),
+      carbs_g: Math.min(1000, sum("carbs_g")),
+      fat_g: Math.min(1000, sum("fat_g")),
+      confidence: e.confidence,
+      note: e.note.slice(0, 200),
+    },
+  };
 }

@@ -5,6 +5,7 @@ import { addDays, dateRange, formatLongDate, isISODate, localHour, localToday } 
 import { caloriesByDay, dayTotals, mealForHour } from "@/lib/calc/nutrition";
 import { getFood, getFoodGoals, getKitchen } from "@/lib/food-data";
 import { aiAllowed } from "@/lib/pro";
+import { aiEnabled } from "@/lib/ai/provider";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { AddSection } from "@/features/life/add-section";
 import { MealForm, MealList } from "@/features/food/meal-form";
@@ -31,7 +32,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   const totals = dayTotals(meals, drinks, goals.caffeine_cutoff);
   const weekAlcohol = Math.round(food.drinks.reduce((s, d) => s + Number(d.alcohol_units ?? 0), 0) * 10) / 10;
   const ai = await aiAllowed(supabase, user);
-  const proHint = !ai && Boolean(process.env.ANTHROPIC_API_KEY);
+  const proHint = !ai && aiEnabled();
   const nav = (d: string) => (d === today ? "/food" : `/food?date=${d}`);
 
   return (
