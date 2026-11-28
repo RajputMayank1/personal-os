@@ -124,7 +124,7 @@ Everything works without AI. AI adds food photo estimates, reading what Quick lo
 2. Click **Create API key** and copy it.
 3. In Vercel add `GEMINI_API_KEY` with that key, then redeploy.
 
-The free tier needs no card and is plenty for one person. On the free tier Google may use what's sent (including food photos) to improve its products; turning on billing in AI Studio stops that. A Gemini app subscription (Google One / Gemini Pro) doesn't change the API key or its limits. `GEMINI_MODEL` (optional) defaults to `gemini-flash-latest`.
+The free tier needs no card and is plenty for one person. On the free tier Google may use what's sent (including food photos) to improve its products; turning on billing in AI Studio stops that. A Gemini app subscription (Google One / Gemini Pro) doesn't change the API key or its limits. The app tries Gemini 2.5 Flash first and moves to the other Flash models when one is out of free quota or overloaded; `GEMINI_MODEL` (optional) puts your choice first. If every model is out of quota, the app says so; the free limits reset daily.
 
 **Paid: Claude**
 

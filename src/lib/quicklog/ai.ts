@@ -6,7 +6,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/calc/finance";
 import { logItemSchema } from "./schema";
 import type { HabitRef, LogItem, Parsed } from "./parse";
 import { aiProvider } from "@/lib/ai/provider";
-import { geminiJson, geminiText } from "@/lib/ai/gemini";
+import { geminiJson, geminiMessage, geminiText } from "@/lib/ai/gemini";
 
 /**
  * Optional AI help, used only when ANTHROPIC_API_KEY or GEMINI_API_KEY is set on the server.
@@ -56,7 +56,7 @@ export async function aiParse(text: string, habits: HabitRef[]): Promise<{ ok: t
   if (aiProvider() === "gemini") {
     const r = await geminiJson(AiResult, SYSTEM, [{ text: prompt }]);
     if (r.ok) return { ok: true, parsed: toParsed(r.data, habits) };
-    return { ok: false, error: r.reason === "busy" ? "The AI is busy. Try again in a minute." : "The AI couldn't read that. Your note was read by the app instead." };
+    return { ok: false, error: geminiMessage(r.reason) || "The AI couldn't read that. Your note was read by the app instead." };
   }
   try {
     const res = await anthropic().beta.messages.parse({
