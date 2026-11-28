@@ -4,7 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { MealItem } from "@/lib/calc/nutrition";
 import { aiProvider } from "@/lib/ai/provider";
-import { geminiJson, type GeminiPart } from "@/lib/ai/gemini";
+import { geminiJson, geminiMessage, type GeminiPart } from "@/lib/ai/gemini";
 
 /**
  * Optional AI estimate of a meal from a photo or a description. Only used when
@@ -72,7 +72,8 @@ export async function estimateMeal(input: Input): Promise<Out> {
     parts.push({ text: promptText(input) });
     const r = await geminiJson(Estimate, SYSTEM, parts);
     if (r.ok) return finish(r.data);
-    if (r.reason === "busy") return { ok: false, error: "The AI is busy. Try again in a minute." };
+    const msg = geminiMessage(r.reason);
+    if (msg) return { ok: false, error: msg };
     return { ok: false, error: r.reason === "blocked" ? COULDNT : "Couldn't reach the AI. Enter the numbers yourself." };
   }
   return estimateWithClaude(input);
