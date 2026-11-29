@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
-import { localToday } from "@/lib/calc/dates";
+import { formatLongDate, isISODate, localToday } from "@/lib/calc/dates";
+import { DayPicker } from "@/components/day-picker";
 import { getTrackers } from "@/lib/trackers-data";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { TrackerDay } from "@/features/trackers/tracker-day";
@@ -10,14 +11,16 @@ import { RestoreTracker } from "@/features/trackers/manage";
 
 export const metadata = { title: "Trackers · Personal OS" };
 
-export default async function TrackersPage() {
+export default async function TrackersPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
-  const { trackers, entries } = await getTrackers(supabase, user.id, today);
+  const q = (await searchParams).date;
+  const date = q && isISODate(q) && q <= today ? q : today;
+  const { trackers, entries } = await getTrackers(supabase, user.id, date);
   const active = trackers.filter((t) => !t.archived);
   const archived = trackers.filter((t) => t.archived);
-  const todays = new Map(entries.filter((e) => e.entry_date === today).map((e) => [e.tracker_id, e.data]));
+  const todays = new Map(entries.filter((e) => e.entry_date === date).map((e) => [e.tracker_id, e.data]));
 
   return (
     <div className="space-y-5">
@@ -25,11 +28,12 @@ export default async function TrackersPage() {
 
       {active.length > 0 && (
         <Card>
-          <CardTitle action={<Link href="/insights" className="text-xs text-accent">Patterns</Link>}>Today</CardTitle>
+          <CardTitle action={<Link href="/insights" className="text-xs text-accent">Patterns</Link>}>{date === today ? "Today" : formatLongDate(date)}</CardTitle>
+          <DayPicker date={date} today={today} base="/trackers" className="mb-3" />
           <ul className="divide-y divide-border">
             {active.map((t) => (
               <li key={t.id} className="py-3 first:pt-0 last:pb-0">
-                <TrackerDay tracker={t} date={today} data={todays.get(t.id)} />
+                <TrackerDay key={`${t.id}-${date}`} tracker={t} date={date} data={todays.get(t.id)} />
               </li>
             ))}
           </ul>

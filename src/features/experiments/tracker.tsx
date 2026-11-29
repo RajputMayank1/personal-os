@@ -104,3 +104,27 @@ export function ExperimentTracker({ e, logs: serverLogs, today, compact = false 
     </div>
   );
 }
+
+/** Kept to it or not, for one past (or present) day of an experiment. */
+export function ExperimentDay({ e, logs: serverLogs, date }: { e: Experiment; logs: ExperimentLog[]; date: string }) {
+  const { run } = useMutation();
+  const [logs, apply] = useLogs(e, serverLogs);
+  const set = (d: string, kept: Kept) =>
+    run(
+      () => logExperiment(e.id, d, kept),
+      () => apply([d, kept]),
+    );
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between gap-2">
+        <Link href={`/experiments/${e.id}`} className="min-w-0 truncate font-medium hover:underline">
+          {e.title}
+        </Link>
+        <span className="shrink-0 text-xs text-muted">
+          Day {dayNumber(e, date)} of {e.days}
+        </span>
+      </div>
+      <DayAnswer e={e} date={date} value={logs.get(date)} set={set} label="Kept to it?" />
+    </div>
+  );
+}
