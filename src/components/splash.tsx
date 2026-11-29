@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Logo } from "./logo";
+import { cn } from "./ui";
+import { progress, whenIdle } from "./data-sync";
 
 const STEPS = [
   "Waking things up",
@@ -102,7 +104,7 @@ function boot(root: HTMLElement | null, steps: string[], tips: string[]) {
  * The bar is pure CSS, so it moves from the very first frame. It slows as it
  * nears the end, and the real page replaces it the moment it's ready.
  */
-export function Splash() {
+export function Splash({ bar, className }: { bar?: Ref<HTMLDivElement>; className?: string } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => boot(ref.current, STEPS, TIPS), []);
   const script = `(${boot.toString()})(document.currentScript.parentElement,${JSON.stringify(STEPS)},${JSON.stringify(TIPS)})`;
@@ -112,7 +114,10 @@ export function Splash() {
       ref={ref}
       role="status"
       aria-label="Loading your day"
-      className="fixed inset-0 z-[60] flex animate-[splash-in_300ms_ease-out_100ms_both] flex-col items-center justify-center bg-bg px-6 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
+      className={cn(
+        "fixed inset-0 z-[60] flex flex-col items-center justify-center bg-bg px-6 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]",
+        className ?? "animate-[splash-in_300ms_ease-out_100ms_both]",
+      )}
     >
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-2/3 bg-[radial-gradient(60%_50%_at_50%_30%,var(--accent-soft),transparent)]" />
 
@@ -123,17 +128,24 @@ export function Splash() {
         </span>
       </button>
 
-      <h1 data-s="hello" className="relative mt-6 h-7 text-xl font-semibold tracking-tight">
+      <h1 suppressHydrationWarning data-s="hello" className="relative mt-6 h-7 text-xl font-semibold tracking-tight">
         Personal OS
       </h1>
       <p aria-live="polite" className="relative mt-1 h-5 text-sm text-muted">
-        <span data-s="step" className="inline-block">
+        <span suppressHydrationWarning data-s="step" className="inline-block">
           {STEPS[0]}…
         </span>
       </p>
 
       <div className="relative mt-6 h-1.5 w-56 overflow-hidden rounded-full bg-surface-2 ring-1 ring-border">
-        <div className="relative h-full animate-[splash-progress_9s_cubic-bezier(0.1,0.7,0.3,1)_forwards] overflow-hidden rounded-full bg-accent">
+        <div
+          ref={bar}
+          style={bar ? { width: "30%" } : undefined}
+          className={cn(
+            "relative h-full overflow-hidden rounded-full bg-accent",
+            bar ? "transition-[width] duration-300 ease-out" : "animate-[splash-progress_9s_cubic-bezier(0.1,0.7,0.3,1)_forwards]",
+          )}
+        >
           <div className="absolute inset-y-0 w-10 animate-[shimmer_1.2s_linear_infinite] bg-gradient-to-r from-transparent via-white/50 to-transparent" />
         </div>
       </div>
@@ -143,7 +155,7 @@ export function Splash() {
         className="relative mt-12 w-full max-w-sm glass rounded-2xl border p-4 text-left active:scale-[0.98]"
       >
         <span className="text-[11px] font-semibold uppercase tracking-wider text-accent">Did you know?</span>
-        <span data-s="tip" className="mt-1 block min-h-10 text-sm leading-snug">
+        <span suppressHydrationWarning data-s="tip" className="mt-1 block min-h-10 text-sm leading-snug">
           {TIPS[0]}
         </span>
         <span className="mt-2 block text-xs text-muted">Tap for another tip</span>
@@ -151,5 +163,73 @@ export function Splash() {
 
       <script dangerouslySetInnerHTML={{ __html: script }} />
     </div>
+  );
+}
+
+/** Shown once per app open; later visits to the layout (after a study session) skip it. */
+let bootShown = false;
+
+/** At least this long from opening the app, so it never flashes past. */
+const MIN_MS = 2000;
+/** And at most this long, unless the first screen itself was slow to arrive. */
+const MAX_MS = 3000;
+
+/**
+ * The opening screen, held for 2 to 3 seconds while every screen's data is
+ * fetched behind it (see data-sync.tsx). Once it lifts, moving around the app
+ * is served from what's already loaded.
+ *
+ * It's in the server HTML, so the first frame is the splash and the page never
+ * flashes underneath. The bar shows real progress: screens loaded out of those
+ * asked for.
+ */
+export function BootSplash() {
+  const [phase, setPhase] = useState<"on" | "out" | "off">(() => (bootShown ? "off" : "on"));
+  const bar = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (phase !== "on") return;
+    bootShown = true;
+    const opened = performance.now();
+    const minAt = MIN_MS;
+    const capAt = Math.max(MAX_MS, opened + 1000);
+    const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
+    let raf = 0;
+    const paint = () => {
+      const t = Math.min(1, performance.now() / minAt);
+      const loaded = progress.started ? progress.finished / progress.started : t;
+      const p = 0.3 + 0.65 * Math.min(t, loaded);
+      if (bar.current) bar.current.style.width = `${(p * 100).toFixed(1)}%`;
+      raf = requestAnimationFrame(paint);
+    };
+    raf = requestAnimationFrame(paint);
+    let gone = false;
+    let outTimer: ReturnType<typeof setTimeout> | undefined;
+    Promise.all([sleep(minAt - performance.now()), whenIdle(capAt - performance.now())]).then(() => {
+      if (gone) return;
+      cancelAnimationFrame(raf);
+      if (bar.current) bar.current.style.width = "100%";
+      setPhase("out");
+      outTimer = setTimeout(() => setPhase("off"), 320);
+    });
+    return () => {
+      gone = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(outTimer);
+    };
+    // Runs once, when the app opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (phase === "off") return null;
+  return (
+    <Splash
+      bar={bar}
+      className={
+        phase === "out"
+          ? "pointer-events-none opacity-0 transition-opacity duration-300 ease-out"
+          : "animate-[boot-fallback_300ms_ease-in_8s_forwards]"
+      }
+    />
   );
 }

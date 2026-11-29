@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { firstError, healthGoalsSchema, vitalsSchema } from "@/lib/validation";
 import { isISODate } from "@/lib/calc/dates";
@@ -12,7 +11,6 @@ export async function addWater(date: string, ml: number): Promise<ActionResult> 
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("add_water", { p_date: date, p_ml: ml });
   if (error) return { ok: false, error: "Couldn't save water. Please try again." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -30,7 +28,6 @@ export async function saveVitals(_prev: ActionResult | null, formData: FormData)
     .from("daily_entries")
     .upsert({ user_id: user.id, entry_date, ...fields }, { onConflict: "user_id,entry_date" });
   if (error) return { ok: false, error: "Couldn't save. Please try again." };
-  revalidatePath("/", "layout");
   return { ok: true, message: "Saved" };
 }
 
@@ -44,6 +41,5 @@ export async function saveHealthGoals(_prev: ActionResult | null, formData: Form
     .update({ ...rest, sleep_goal_min: Math.round(sleep_goal_hours * 60) })
     .eq("user_id", user.id);
   if (error) return { ok: false, error: "Couldn't save your goals." };
-  revalidatePath("/", "layout");
   return { ok: true, message: "Goals saved" };
 }

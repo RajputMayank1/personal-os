@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/lib/types";
+import { syncNow } from "./data-sync";
 
 type ServerAction = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
 
@@ -34,6 +35,9 @@ export function useFormAction(
       if (r.ok) {
         if (opts.resetOnSuccess) payload.form.reset();
         opts.onSuccess?.();
+        // Saves answer before the screen re-renders; an optimistic change
+        // stays up until the fresh data replaces it, so it never flickers back.
+        if (opts.optimistic) await syncNow();
         if (payload.instant) return { ok: true } as ActionResult;
       }
       return r;

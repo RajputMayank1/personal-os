@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
@@ -10,6 +9,7 @@ import { METRICS } from "@/lib/calc/patterns";
 import { isPro } from "@/lib/pro";
 import { PRO_PITCH } from "@/lib/pro-plan";
 import type { ActionResult } from "@/lib/types";
+import { doneFresh } from "@/lib/action-helpers";
 
 const metricIds = METRICS.map((m) => m.id) as [string, ...string[]];
 
@@ -22,7 +22,6 @@ const experimentSchema = z.object({
 });
 
 const done = (message?: string, id?: string): ActionResult & { id?: string } => {
-  revalidatePath("/", "layout");
   return { ok: true, message, id };
 };
 
@@ -95,5 +94,5 @@ export async function deleteExperiment(id: string): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("experiments").delete().eq("id", id).eq("user_id", user.id);
   if (error) return { ok: false, error: "Couldn't delete. Please try again." };
-  return done("Experiment deleted");
+  return doneFresh("Experiment deleted");
 }

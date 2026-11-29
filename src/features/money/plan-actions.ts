@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { budgetSchema, firstError, recurringSchema, savingsTargetSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -21,7 +20,6 @@ export async function saveBudget(_prev: ActionResult | null, formData: FormData)
     : await supabase.from("budgets").insert({ user_id: user.id, category, monthly_limit });
   if (error) return { ok: false, error: "Couldn't save the budget." };
 
-  revalidatePath("/", "layout");
   return { ok: true, message: "Budget saved" };
 }
 
@@ -29,7 +27,6 @@ export async function deleteBudget(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("budgets").delete().eq("id", id);
   if (error) return { ok: false, error: "Couldn't remove the budget." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -39,7 +36,6 @@ export async function saveSavingsTarget(_prev: ActionResult | null, formData: Fo
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("profiles").update(parsed.data).eq("user_id", user.id);
   if (error) return { ok: false, error: "Couldn't save the target." };
-  revalidatePath("/", "layout");
   return { ok: true, message: "Target saved" };
 }
 
@@ -69,7 +65,6 @@ export async function addRecurring(_prev: ActionResult | null, formData: FormDat
   });
   if (error) return { ok: false, error: "Couldn't save. Check the accounts and try again." };
 
-  revalidatePath("/", "layout");
   return { ok: true, message: `${v.name} saved` };
 }
 
@@ -77,7 +72,6 @@ export async function setRecurringPaused(id: string, paused: boolean): Promise<A
   const { supabase } = await requireUser();
   const { error } = await supabase.from("recurring_rules").update({ paused }).eq("id", id);
   if (error) return { ok: false, error: "Couldn't update." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -86,7 +80,6 @@ export async function deleteRecurring(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("recurring_rules").delete().eq("id", id);
   if (error) return { ok: false, error: "Couldn't delete." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -95,7 +88,6 @@ export async function confirmRecurring(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("confirm_recurring", { p_rule: id });
   if (error) return { ok: false, error: "Couldn't record the payment." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -103,6 +95,5 @@ export async function skipRecurring(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   const { error } = await supabase.rpc("skip_recurring", { p_rule: id });
   if (error) return { ok: false, error: "Couldn't skip." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }

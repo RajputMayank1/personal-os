@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { firstError, taskSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -24,7 +23,6 @@ export async function addFocusTask(_prev: ActionResult | null, formData: FormDat
 
   const { error } = await supabase.from("tasks").insert({ ...parsed.data, user_id: user.id });
   if (error) return { ok: false, error: "Couldn't add the task. Please try again." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -39,7 +37,6 @@ export async function setTaskDone(id: string, done: boolean): Promise<ActionResu
     )
     .eq("id", id);
   if (error) return { ok: false, error: "Couldn't update the task." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -48,7 +45,6 @@ export async function deleteTask(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("tasks").update({ deleted_at: new Date().toISOString() }).eq("id", id);
   if (error) return { ok: false, error: "Couldn't delete the task." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -64,6 +60,5 @@ export async function moveTaskToDate(id: string, date: string): Promise<ActionRe
   if ((count ?? 0) >= MAX_TOP) return { ok: false, error: "That day already has 3 top tasks." };
   const { error } = await supabase.from("tasks").update({ focus_date: date }).eq("id", id);
   if (error) return { ok: false, error: "Couldn't move the task." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
