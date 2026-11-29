@@ -347,3 +347,44 @@ export function trackerFactors(trackers: Tracker[], entries: TrackerEntry[]): Fa
   }
   return out;
 }
+
+/**
+ * Bigger-spending days as a factor: days in your top quarter of spending
+ * (counting only days money was being logged). Lets Patterns say things like
+ * "You sleep 40 min less on nights after you spend ₹1,200+".
+ */
+export function spendFactor(rows: Rows, dates: string[], today: string, money: (n: number) => string): Factor | null {
+  const tracked = dates.filter((d) => d <= today).map((d) => rows.get(d)?.spend ?? null).filter((v): v is number => v !== null);
+  const spent = tracked.filter((v) => v > 0).sort((a, b) => a - b);
+  if (spent.length < 5) return null;
+  const cut = spent[Math.floor(spent.length * 0.75)] || spent[spent.length - 1];
+  if (!(cut > 0)) return null;
+  const shown = `${money(cut)}+`;
+  return {
+    id: "big-spend",
+    day: `on days you spend ${shown}`,
+    night: `on nights after you spend ${shown}`,
+    excludes: ["spend"],
+    on: (d) => {
+      if (d > today) return null;
+      const s = rows.get(d)?.spend;
+      return s == null ? null : s >= cut;
+    },
+    test: { title: `Keep spending under ${money(cut)} a day`, change: `No single day over ${money(cut)}` },
+  };
+}
+
+/** Stressful days (4 or 5 out of 5) as a factor, for what follows: that night's sleep, spending, steps. */
+export function stressFactor(rows: Rows, today: string): Factor {
+  return {
+    id: "stressful",
+    day: "on stressful days (4+ out of 5)",
+    night: "on nights after a stressful day",
+    excludes: ["stress", "mood", "energy"],
+    on: (d) => {
+      if (d > today) return null;
+      const s = rows.get(d)?.stress;
+      return s == null ? null : s >= 4;
+    },
+  };
+}

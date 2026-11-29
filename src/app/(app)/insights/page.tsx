@@ -85,6 +85,12 @@ export default async function InsightsPage({
         action={
           <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
             <Link
+              href="/coach"
+              className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
+            >
+              Coach
+            </Link>
+            <Link
               href="/experiments"
               className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2"
             >
