@@ -87,7 +87,7 @@ jobs:
             printf '%s' "$KS" | base64 -d > upload-key.jks
           else
             keytool -genkeypair -keystore upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 1 \
-              -dname "CN=Test build, not for upload" -storepass:env KS_PASS -keypass:env KS_PASS
+              -dname "CN=Test build not for upload" -storepass:env KS_PASS -keypass:env KS_PASS
           fi
           keytool -list -keystore upload-key.jks -alias upload -storepass:env KS_PASS > /dev/null \
             || { echo "::error::The key or its password is wrong: ANDROID_KEYSTORE_PASSWORD must be the password used when the key was made, and the key must have the alias 'upload'."; exit 1; }
