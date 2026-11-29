@@ -41,11 +41,11 @@ begin
   end;
   insert into public.habit_logs (habit_id, log_date, status, reason) values (h, current_date + 5, 'pause', 'travel');
 
-  -- two freezes a month
-  insert into public.habit_logs (habit_id, log_date, status) values (h, m - 10, 'freeze'), (h, m - 11, 'freeze');
+  -- five freezes a month at most (the app allows 2, or 5 with Pro)
+  insert into public.habit_logs (habit_id, log_date, status) values (h, m - 10, 'freeze'), (h, m - 11, 'freeze'), (h, m - 12, 'freeze'), (h, m - 13, 'freeze'), (h, m - 14, 'freeze');
   begin
-    insert into public.habit_logs (habit_id, log_date, status) values (h, m - 12, 'freeze');
-    assert false, 'third freeze accepted';
+    insert into public.habit_logs (habit_id, log_date, status) values (h, m - 15, 'freeze');
+    assert false, 'sixth freeze accepted';
   exception when raise_exception then null;
   end;
 

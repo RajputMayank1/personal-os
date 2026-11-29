@@ -23,6 +23,14 @@ export async function createClient() {
 export interface SessionUser {
   id: string;
   email: string | null;
+  /** When this session signed in (seconds since 1970), from the token's amr claim. */
+  signedInAt?: number | null;
+}
+
+function signedInAt(amr: unknown): number | null {
+  if (!Array.isArray(amr)) return null;
+  const times = amr.map((a) => Number((a as { timestamp?: unknown } | null)?.timestamp)).filter(Number.isFinite);
+  return times.length ? Math.max(...times) : null;
 }
 
 /**
@@ -37,6 +45,6 @@ export const requireUser = cache(async () => {
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub) redirect("/login");
-  const user: SessionUser = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null };
+  const user: SessionUser = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null, signedInAt: signedInAt((claims as { amr?: unknown }).amr) };
   return { supabase, user };
 });

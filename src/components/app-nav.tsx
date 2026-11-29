@@ -33,6 +33,7 @@ export function AppNav({
   currency,
   habits,
   ai,
+  pro = false,
 }: {
   name: string;
   accounts: Account[];
@@ -40,6 +41,7 @@ export function AppNav({
   currency: string;
   habits: HabitRef[];
   ai: boolean;
+  pro?: boolean;
 }) {
   const actualPath = usePathname();
   // The tab you tapped lights up immediately, before the next page arrives.
@@ -69,7 +71,7 @@ export function AppNav({
           </span>
         </Link>
         <div className="space-y-2 px-1 pb-4">
-          <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} variant="sidebar" />
+          <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} pro={pro} variant="sidebar" />
           <CommandPalette variant="sidebar" />
         </div>
         <nav className="-mx-1 space-y-0.5 overflow-y-auto px-1">
@@ -135,7 +137,7 @@ export function AppNav({
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
         <div className="flex items-center justify-center">
-          <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} variant="fab" />
+          <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} pro={pro} variant="fab" />
         </div>
         {[NAV[2], NAV[3]].map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />

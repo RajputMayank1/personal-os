@@ -15,6 +15,7 @@ export type Habit = {
 };
 export type HabitLog = { habit_id: string; log_date: ISODate; status: HabitStatus; reason: SkipReason | null };
 
+/** Freezes per habit per month on the free plan (Pro has more, see pro-plan.ts). */
 export const FREEZES_PER_MONTH = 2;
 export const EVERY_DAY = 127;
 export const WEEKDAYS = 62; // Mon-Fri
@@ -60,7 +61,7 @@ export type HabitStats = {
 };
 
 /** Streaks and the rest, for one habit. Logs can include other habits' logs. */
-export function habitStats(h: Habit, logs: HabitLog[], today: ISODate): HabitStats {
+export function habitStats(h: Habit, logs: HabitLog[], today: ISODate, freezesPerMonth: number = FREEZES_PER_MONTH): HabitStats {
   const by = new Map(logs.filter((l) => l.habit_id === h.id).map((l) => [l.log_date, l]));
   const status = (d: ISODate) => by.get(d)?.status ?? null;
 
@@ -110,7 +111,7 @@ export function habitStats(h: Habit, logs: HabitLog[], today: ISODate): HabitSta
     const s = status(d);
     if (s === null) {
       const used = [...by.values()].filter((l) => l.status === "freeze" && l.log_date.slice(0, 7) === d.slice(0, 7)).length;
-      if (used < FREEZES_PER_MONTH) freezable = d;
+      if (used < freezesPerMonth) freezable = d;
     }
     break; // only the most recent due day can save a streak
   }
@@ -134,7 +135,7 @@ export function habitStats(h: Habit, logs: HabitLog[], today: ISODate): HabitSta
     today: status(today),
     paused: status(today) === "pause",
     pausedUntil,
-    freezesLeft: Math.max(0, FREEZES_PER_MONTH - usedThisMonth),
+    freezesLeft: Math.max(0, freezesPerMonth - usedThisMonth),
     freezable,
   };
 }

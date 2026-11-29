@@ -47,6 +47,7 @@ export function QuickAdd({
   currency,
   habits,
   ai,
+  pro = false,
   variant,
 }: {
   accounts: Account[];
@@ -54,6 +55,7 @@ export function QuickAdd({
   currency: string;
   habits: HabitRef[];
   ai: boolean;
+  pro?: boolean;
   variant: "sidebar" | "fab";
 }) {
   const path = usePathname();
@@ -132,7 +134,7 @@ export function QuickAdd({
           {open && kind === "food" && (
             <div className="space-y-4">
               <DrinkButtons date={today} />
-              <MealForm date={today} ai={ai} defaultMeal={mealForHour(new Date().getHours())} compact />
+              <MealForm date={today} ai={ai} barcode={pro ? true : undefined} defaultMeal={mealForHour(new Date().getHours())} compact />
             </div>
           )}
         </div>

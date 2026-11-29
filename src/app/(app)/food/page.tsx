@@ -3,7 +3,7 @@ import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, formatLongDate, isISODate, localHour, localToday } from "@/lib/calc/dates";
 import { caloriesByDay, dayTotals, mealForHour } from "@/lib/calc/nutrition";
 import { getFood, getFoodGoals, getKitchen } from "@/lib/food-data";
-import { aiAllowed } from "@/lib/pro";
+import { aiAllowed, isPro } from "@/lib/pro";
 import { aiEnabled } from "@/lib/ai/provider";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { DayPicker } from "@/components/day-picker";
@@ -33,6 +33,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   const weekAlcohol = Math.round(food.drinks.reduce((s, d) => s + Number(d.alcohol_units ?? 0), 0) * 10) / 10;
   const ai = await aiAllowed(supabase, user);
   const proHint = !ai && aiEnabled();
+  const pro = await isPro(supabase, user);
 
   return (
     <div className="space-y-5">
@@ -50,9 +51,9 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardTitle>Meals</CardTitle>
-          {meals.length ? <MealList meals={meals} ai={ai} /> : <p className="text-sm text-muted">Nothing logged {date === today ? "yet today" : "on this day"}.</p>}
+          {meals.length ? <MealList meals={meals} ai={ai} barcode={pro} /> : <p className="text-sm text-muted">Nothing logged {date === today ? "yet today" : "on this day"}.</p>}
           <AddSection label="Log a meal" startOpen={meals.length === 0}>
-            <MealForm date={date} ai={ai} proHint={proHint} defaultMeal={date === today ? mealForHour(localHour(profile.timezone)) : "lunch"} />
+            <MealForm date={date} ai={ai} proHint={proHint} barcode={pro} defaultMeal={date === today ? mealForHour(localHour(profile.timezone)) : "lunch"} />
           </AddSection>
         </Card>
 

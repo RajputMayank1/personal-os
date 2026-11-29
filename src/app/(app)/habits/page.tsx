@@ -8,6 +8,8 @@ import { Heatmap } from "@/components/heatmap";
 import { HabitCard } from "@/features/habits/habit-card";
 import { HabitForm } from "@/features/habits/habit-form";
 import { ArchivedHabits } from "@/features/habits/archived";
+import { getStreakPlan, protectStreaks } from "@/lib/streaks-data";
+import { StreakSaved } from "@/features/streaks/streak-bits";
 
 export const metadata = { title: "Habits · Personal OS" };
 
@@ -16,7 +18,10 @@ export default async function HabitsPage() {
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const since = addDays(today, -365);
-  const { habits, logs } = await getHabits(supabase, user.id, since);
+  const [{ habits, logs: cached }, plan] = await Promise.all([getHabits(supabase, user.id, since), getStreakPlan(supabase, user)]);
+  // A copy, since streak protection may add freezes to it.
+  const logs = [...cached];
+  const saved = await protectStreaks(supabase, user.id, plan, today, { habits, logs });
   const active = habits.filter((h) => !h.archived);
   const archived = habits.filter((h) => h.archived);
   const year = dateRange(since, today);
@@ -26,6 +31,7 @@ export default async function HabitsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Habits" sub="Small things, done most days. Missed one? Use a freeze. Sick or away? Pause." />
+      <StreakSaved saved={saved} />
 
       <Card>
         <CardTitle>{active.length ? "Add a habit" : "Add your first habit"}</CardTitle>
@@ -54,7 +60,7 @@ export default async function HabitsPage() {
 
           <ul className="grid gap-4 lg:grid-cols-2">
             {active.map((h) => (
-              <HabitCard key={h.id} habit={h} logs={logs.filter((l) => l.habit_id === h.id)} today={today} />
+              <HabitCard key={h.id} habit={h} logs={logs.filter((l) => l.habit_id === h.id)} today={today} freezes={plan.habitFreezes} />
             ))}
           </ul>
         </>

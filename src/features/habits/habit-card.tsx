@@ -20,12 +20,12 @@ const PAUSE_LENGTHS = [
 type Panel = null | "skip" | "pause" | "more" | "edit";
 
 /** One habit: today's status, streaks, a 16-week heatmap, and pause, freeze and skip. */
-export function HabitCard({ habit: h, logs: serverLogs, today }: { habit: Habit; logs: HabitLog[]; today: string }) {
+export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habit: Habit; logs: HabitLog[]; today: string; /** Freezes a month on your plan. */ freezes?: number }) {
   const { run } = useMutation();
   const [logs, apply] = useHabitLogs(serverLogs);
   const [panel, setPanel] = useState<Panel>(null);
   const [pauseFor, setPauseFor] = useState<number>(3);
-  const s = habitStats(h, logs, today);
+  const s = habitStats(h, logs, today, freezes);
   const set = (date: string, status: "done" | "skip" | "freeze" | null, reason?: SkipReason, success?: string) => {
     setPanel(null);
     run(() => logHabit(h.id, date, status, reason ?? null), () => apply([{ habit_id: h.id, log_date: date, status, reason }]), { success });

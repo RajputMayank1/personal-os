@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
+import { PIN_HINT_COOKIE, UNLOCK_COOKIE, checkUnlockToken, pinSecret } from "@/lib/pin-token";
 
 // /api/cron and the Razorpay webhook check their own secrets instead of a signed-in user.
 const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/delete-account", "/.well-known", "/api/cron/", "/api/razorpay/webhook"];
@@ -29,6 +30,22 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/login";
     url.search = "";
     return NextResponse.redirect(url);
+  }
+
+  // Privacy PIN: while this device is locked, every screen goes to the lock
+  // screen first, so none of your data is rendered. The PIN screen's own
+  // check (server actions) and API routes (which check for themselves) pass.
+  const path = request.nextUrl.pathname;
+  const key = pinSecret();
+  if (user && key && !isPublic && request.cookies.get(PIN_HINT_COOKIE) && !path.startsWith("/unlock") && !path.startsWith("/api/") && !request.headers.has("next-action")) {
+    if (!(await checkUnlockToken(key, user, request.cookies.get(UNLOCK_COOKIE)?.value))) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/unlock";
+      url.search = path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
+      const redirect = NextResponse.redirect(url);
+      response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+      return redirect;
+    }
   }
   return response;
 }

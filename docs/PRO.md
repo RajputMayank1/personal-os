@@ -10,7 +10,7 @@ Set in `src/lib/pro-plan.ts` (prices, trial length, free tracker limit, feature 
 
 | Free | Pro |
 | --- | --- |
-| Check-in, money (budgets, recurring, savings, net worth), health, habits, food, focus, goals, learn, life, travel, watchlist, things, journal, history, export | All AI (quick log, food photo estimates, AI weekly review), Patterns, Experiments, Monthly report, up to 20 custom trackers (free: 2), starting a Family household (joining is free) |
+| Check-in, money (budgets, recurring, savings, net worth), health, habits, food, focus, goals, learn, life, travel, watchlist, things, journal, history, export, backup and restore, streak freezes (2 a month per habit, 1 for the check-in streak) | All AI (quick log, food photo estimates with no practical daily limit, AI weekly review), barcode scanner, streak protection (5 freezes a month per habit, 3 for the check-in, missed days frozen automatically), privacy PIN lock, Patterns, Experiments, Monthly report, up to 20 custom trackers (free: 2), starting a Family household (joining is free) |
 
 Prices: ₹99/month or ₹799/year, with a one-time 7-day free trial.
 
@@ -62,6 +62,15 @@ Then redeploy. On the Vercel free plan, a deploy only runs for commits by your o
 ## Step 5: Apply the database migration
 
 Supabase dashboard → **SQL Editor** → paste and run `supabase/migrations/20261212000000_pro.sql` (or `supabase db push` if you use the CLI). It adds the `subscriptions` table and the free-trial function.
+
+Also run `supabase/migrations/20261222000000_streaks_barcode_pin.sql` (barcode meals, check-in streak freezes, streak protection and the privacy PIN). The PIN lock signs its unlock cookies with `SUPABASE_SERVICE_ROLE_KEY`, or with `PIN_LOCK_SECRET` (any long random string) if you'd rather keep them separate.
+
+## Pro extras: how they work
+
+- **Barcode scanner** (Food → Log a meal → Scan barcode): reads EAN/UPC codes with the phone camera where the browser can (Chrome on Android, so the Play app), or you type the number. Products come from [Open Food Facts](https://world.openfoodfacts.org), which is free and needs no key. Unknown products ask you to type the numbers from the packet.
+- **Streak protection**: Pro gets 5 freezes a month per habit and 3 for the daily check-in (free: 2 and 1). With protection on (Settings → Streaks, on by default), opening the app uses a freeze for a missed day by itself, only when that saves a streak and never for a day marked as skipped.
+- **Privacy lock** (Settings → Privacy lock): a 4 to 8 digit PIN, checked in the database (5 wrong tries in a row means a 5 minute wait, growing to an hour). Until it's entered, every screen redirects to `/unlock` and nothing from the account is rendered, and export is refused. It locks again after the app has been away for the chosen time. Forgot the PIN? Sign out, sign in again, and tap "Turn off PIN" within 10 minutes. A PIN keeps working if Pro lapses; only turning it on needs Pro.
+- **Backup and restore** (free, Settings → Your data): "Everything (JSON)" is the backup. Restoring it adds back whatever is missing and never overwrites. Profile, settings and family households aren't restored.
 
 ## Step 6: Test, then go live
 

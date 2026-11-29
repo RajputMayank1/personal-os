@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getPinStatus, isUnlocked } from "@/lib/pin-lock";
+import { BACKUP_VERSION } from "@/lib/backup";
 
-const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habits", "habit_logs", "weekly_reviews", "experiments", "experiment_logs", "trackers", "tracker_entries", "life_items", "people", "meals", "drinks", "fasts", "grocery_items", "pantry_items", "time_entries", "goals", "key_results", "savings_goals", "debts", "assets", "net_worth_snapshots", "books", "reading_logs", "courses", "skills", "skill_practice", "media_items", "trips", "packing_items", "places", "possessions", "interactions", "favors", "households", "household_members", "household_items", "notes", "projects", "time_goals", "exams", "exam_subjects", "exam_chapters", "study_sessions"] as const;
+const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habits", "habit_logs", "weekly_reviews", "experiments", "experiment_logs", "trackers", "tracker_entries", "life_items", "people", "meals", "drinks", "fasts", "grocery_items", "pantry_items", "time_entries", "goals", "key_results", "savings_goals", "debts", "assets", "net_worth_snapshots", "books", "reading_logs", "courses", "skills", "skill_practice", "media_items", "trips", "packing_items", "places", "possessions", "interactions", "favors", "households", "household_members", "household_items", "notes", "projects", "time_goals", "exams", "exam_subjects", "exam_chapters", "study_sessions", "checkin_freezes"] as const;
 type Table = (typeof TABLES)[number];
 
 function toCsv(rows: Record<string, unknown>[]): string {
@@ -23,6 +25,7 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await isUnlocked({ id: user.id, email: user.email ?? null }, await getPinStatus(supabase)))) return NextResponse.json({ error: "Unlock the app with your PIN first" }, { status: 403 });
 
   const format = request.nextUrl.searchParams.get("format") ?? "json";
   const stamp = new Date().toISOString().slice(0, 10);
@@ -40,7 +43,8 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  const out: Record<string, unknown> = { exported_at: new Date().toISOString(), email: user.email };
+  // This file is also the backup: Settings → Restore reads it back.
+  const out: Record<string, unknown> = { app: "personal-os", backup_version: BACKUP_VERSION, exported_at: new Date().toISOString(), email: user.email };
   for (const t of TABLES) {
     const { data, error } = await supabase.from(t).select("*");
     if (error) return NextResponse.json({ error: "Export failed" }, { status: 500 });

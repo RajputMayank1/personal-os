@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { addDays, formatLongDate, localHour, localToday, monthStart } from "@/lib/calc/dates";
 import { cashFlow, formatMoney } from "@/lib/calc/finance";
-import { dailySeries, hasCheckin, loggingStreak, sustainedLowMood } from "@/lib/calc/insights";
+import { dailySeries, hasCheckin, sustainedLowMood } from "@/lib/calc/insights";
 import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
 import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { PastDayButton } from "@/components/day-picker";
@@ -40,6 +40,9 @@ import { tripPhase, type Trip } from "@/lib/calc/travel";
 import { myDueTodos, type HouseItem } from "@/lib/calc/family";
 import { FamilyDue } from "@/features/family/family-client";
 import { aiAllowed } from "@/lib/pro";
+import { getCheckinFreezes, getStreakPlan, protectStreaks } from "@/lib/streaks-data";
+import { checkinStreak } from "@/lib/calc/streaks";
+import { CheckinFreeze, StreakSaved } from "@/features/streaks/streak-bits";
 import { SupportNote } from "@/components/support-note";
 import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
@@ -67,7 +70,7 @@ export default async function TodayPage() {
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
-  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }, { data: familyTodos }, weightGoal] = await Promise.all([
+  const [{ data: entries }, { data: tasks }, { data: txs }, { data: rules }, budgets, habitData, { data: accounts }, exp, life, trackerData, food, foodGoals, time, deepGoal, goalData, { data: readingBooks }, { data: readingLogs }, { data: soonTrips }, { data: tripPacking }, { data: familyTodos }, weightGoal, plan, frozen] = await Promise.all([
     supabase.from("daily_entries").select("*").gte("entry_date", since).order("entry_date"),
     supabase.from("tasks").select("*").eq("focus_date", today).is("deleted_at", null).order("created_at"),
     supabase
@@ -94,6 +97,8 @@ export default async function TodayPage() {
     supabase.from("packing_items").select("trip_id,packed").eq("user_id", user.id),
     supabase.from("household_items").select("id,kind,title,quantity,due_on,assigned_to,done_at,done_by,created_by,created_at").eq("kind", "todo").is("done_at", null).lte("due_on", today),
     getWeightGoalView(supabase, user.id, today),
+    getStreakPlan(supabase, user),
+    getCheckinFreezes(supabase, user.id, since),
   ]);
   const familyDue = myDueTodos((familyTodos ?? []) as HouseItem[], user.id, today);
   const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
@@ -124,7 +129,12 @@ export default async function TodayPage() {
   const monthTx = (txs ?? []) as Transaction[];
   const todayFlow = cashFlow(monthTx.filter((t) => t.occurred_on === today));
   const monthFlow = cashFlow(monthTx);
-  const streak = loggingStreak(new Set(allEntries.filter(hasCheckin).map((e) => e.entry_date)), today, addDays);
+  const checkins = new Set(allEntries.filter(hasCheckin).map((e) => e.entry_date));
+  // A copy of the habit logs, since streak protection may add freezes to them.
+  const habitLogs = [...habitData.logs];
+  const saved = await protectStreaks(supabase, user.id, plan, today, { habits: habitData.habits, logs: habitLogs, checkins, frozen });
+  const checkinState = checkinStreak(checkins, frozen, today, plan.checkinFreezes);
+  const streak = checkinState.streak;
   const last14 = dailySeries(allEntries, Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)));
   const hour = localHour(profile.timezone);
   const name = profile.display_name?.split(" ")[0];
@@ -172,6 +182,8 @@ export default async function TodayPage() {
         </Link>
       )}
 
+      <StreakSaved saved={saved} />
+      <CheckinFreeze s={checkinState} pro={plan.pro} />
       {sustainedLowMood(last14) && <SupportNote />}
       <AutoAddedNotice added={added} currency={profile.currency} />
 
@@ -212,7 +224,7 @@ export default async function TodayPage() {
 
         <Card className="lg:row-span-2">
           <CardTitle action={<Link href="/habits" className="text-xs text-accent">All habits</Link>}>Habits</CardTitle>
-          <TodayHabits habits={habitData.habits.filter((h) => !h.archived)} logs={habitData.logs} today={today} />
+          <TodayHabits habits={habitData.habits.filter((h) => !h.archived)} logs={habitLogs} today={today} freezes={plan.habitFreezes} />
         </Card>
 
         {trackers.length > 0 && (

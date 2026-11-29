@@ -334,3 +334,10 @@ details[open] > summary:not(.list-none)::before {
 @media (prefers-reduced-motion: reduce) {
   .chart-in, .chart-bars { animation: none; }
 }
+
+/* A wrong PIN shakes the dots. */
+@keyframes pin-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}

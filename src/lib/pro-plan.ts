@@ -8,9 +8,15 @@ export type ProPlan = keyof typeof PRO_PRICES;
 export const TRIAL_DAYS = 7;
 /** Custom trackers on the free plan. Pro allows up to 20. */
 export const FREE_TRACKERS = 2;
+/** Streak freezes a month: per habit, and for the daily check-in streak. */
+export const HABIT_FREEZES = { free: 2, pro: 5 } as const;
+export const CHECKIN_FREEZES = { free: 1, pro: 3 } as const;
 
 export const PRO_FEATURES = [
-  { title: "AI help everywhere", body: "Quick log reads anything you type, food photo estimates, and a written weekly review" },
+  { title: "AI help everywhere", body: "Quick log reads anything you type, unlimited food photo estimates, and a written weekly review" },
+  { title: "Barcode scanner", body: "Scan a packet and its calories and macros fill in, from Open Food Facts" },
+  { title: "Streak protection", body: `${HABIT_FREEZES.pro} freezes a month per habit (free has ${HABIT_FREEZES.free}), check-in streak freezes, and a missed day saved for you automatically` },
+  { title: "Privacy lock", body: "A PIN to open the app, so nobody browses your journal or money on your phone" },
   { title: "Patterns", body: "What really moves your mood, sleep and spending, found in your own data" },
   { title: "Experiments", body: "Test a change for 7 to 30 days and see whether it worked" },
   { title: "Monthly report", body: "Your month across every area, compared with the last, printable as a PDF" },
@@ -18,7 +24,7 @@ export const PRO_FEATURES = [
   { title: "Family", body: "Start a household with a shared grocery list and to-dos. People you invite join free" },
 ] as const;
 
-export type ProFeature = "ai" | "patterns" | "experiments" | "report" | "trackers" | "family";
+export type ProFeature = "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "barcode" | "streaks" | "pin";
 
 export const PRO_PITCH: Record<ProFeature, string> = {
   ai: "AI help is part of Pro.",
@@ -27,4 +33,7 @@ export const PRO_PITCH: Record<ProFeature, string> = {
   report: "The monthly report is part of Pro.",
   trackers: `The free plan includes ${FREE_TRACKERS} custom trackers. Pro gives you up to 20.`,
   family: "Starting a household is part of Pro. Joining one with an invite code is free.",
+  barcode: "The barcode scanner is part of Pro.",
+  streaks: "Streak protection is part of Pro.",
+  pin: "The privacy lock is part of Pro.",
 };
