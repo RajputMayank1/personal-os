@@ -54,7 +54,7 @@ You can add just one pair: each app works on its own. Then redeploy (on the Verc
 
 ## 4. Apply the database migration
 
-Supabase dashboard → **SQL Editor** → paste and run `supabase/migrations/20261222000000_app_connections.sql` (or `supabase db push`). It adds the `app_connections` and `synced_workouts` tables. The access keys are stored where only the server can read them.
+Supabase dashboard → **SQL Editor** → paste and run `supabase/migrations/20261226000000_app_connections.sql` (or `supabase db push`). It adds the `app_connections` and `synced_workouts` tables. The access keys are stored where only the server can read them.
 
 ## 5. Automatic syncing
 
