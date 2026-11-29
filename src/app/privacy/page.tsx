@@ -65,6 +65,10 @@ export default function PrivacyPage() {
         <li>When you tap &quot;Estimate from photo&quot; or &quot;Estimate from text&quot; on a meal, that photo (shrunk on your phone first) or the meal description. The photo is used once for the estimate and is never stored.</li>
       </ul>
       <p>Nothing is sent unless you tap one of those buttons. The weekly summary it writes is saved with your account.</p>
+      <p>
+        Once a week the app may also ask the AI to write a set of general motivational notifications that everyone receives. Nothing about you or your data is part of that request. The morning
+        message that reacts to what you logged yesterday is worked out by the app itself and never sent to AI.
+      </p>
 
       <h2>Cookies</h2>
       <p>The app uses a sign-in cookie to keep you logged in. There are no advertising or tracking cookies and no third-party analytics.</p>

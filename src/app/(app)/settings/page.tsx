@@ -47,7 +47,11 @@ export default async function SettingsPage() {
 
       <Card>
         <CardTitle>Reminders</CardTitle>
-        <NotificationsCard vapidKey={vapidPublicKey()} checkin={s?.checkin_reminder_time ?? null} habits={s?.habit_reminder_time ?? null} life={s ? (s.life_reminder_time ?? null) : "09:00"} devices={devices ?? 0} />
+        <NotificationsCard vapidKey={vapidPublicKey()} checkin={s?.checkin_reminder_time ?? null} habits={s?.habit_reminder_time ?? null} life={s ? (s.life_reminder_time ?? null) : "09:00"}
+          motivation={s ? (s.motivation_time ?? null) : "08:00"}
+          motivation2={s?.motivation2_time ?? null}
+          smart={s?.smart_notifications ?? true}
+          devices={devices ?? 0} />
       </Card>
 
       <Card>

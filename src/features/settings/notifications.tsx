@@ -28,7 +28,25 @@ async function registration() {
 }
 
 /** Turn reminders on or off for this device, test them, and pick the times. */
-export function NotificationsCard({ vapidKey, checkin, habits, life, devices }: { vapidKey: string | null; checkin: string | null; habits: string | null; life: string | null; devices: number }) {
+export function NotificationsCard({
+  vapidKey,
+  checkin,
+  habits,
+  life,
+  motivation,
+  motivation2,
+  smart,
+  devices,
+}: {
+  vapidKey: string | null;
+  checkin: string | null;
+  habits: string | null;
+  life: string | null;
+  motivation: string | null;
+  motivation2: string | null;
+  smart: boolean;
+  devices: number;
+}) {
   const [status, setStatus] = useState<Status>("loading");
   const [msg, setMsg] = useState<ActionResult | null>(null);
   const [pending, start] = useTransition();
@@ -117,8 +135,25 @@ export function NotificationsCard({ vapidKey, checkin, habits, life, devices }: 
       <FormMessage state={msg} />
 
       <form onSubmit={times.onSubmit} className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Morning motivation" hint="A short boost to start the day. Leave empty for none.">
+            <input type="time" name="motivation" defaultValue={motivation?.slice(0, 5) ?? ""} className={inputClass} />
+          </Field>
+          <Field label="Second motivation" hint="Optional, for example after lunch. Leave empty for none.">
+            <input type="time" name="motivation2" defaultValue={motivation2?.slice(0, 5) ?? ""} className={inputClass} />
+          </Field>
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="smart" defaultChecked={smart} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
+          <span>
+            Make the morning message about yesterday
+            <span className="block text-xs text-muted">
+              A well done after a workout, a goal or every habit kept, and a gentle nudge after a slow day. Worked out on our server from your logs; nothing is sent to AI.
+            </span>
+          </span>
+        </label>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Check-in reminder" hint="Skipped on days you've already checked in. Leave empty for none.">
+          <Field label="End-of-day reminder" hint="To log your day. Skipped once you've checked in. Leave empty for none.">
             <input type="time" name="checkin" defaultValue={checkin?.slice(0, 5) ?? ""} className={inputClass} />
           </Field>
           <Field label="Habits reminder" hint="Lists the habits still left that day. Leave empty for none.">

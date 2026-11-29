@@ -5,6 +5,7 @@ import { isDue, type Habit } from "@/lib/calc/habits";
 import { hasCheckin } from "@/lib/calc/insights";
 import { dailyReminders, inWindow, listNames, localClock, type Reminder } from "@/lib/calc/reminders";
 import { lifeMilestones, type LifeItem, type Person } from "@/lib/calc/life";
+import { motivationReminders, weekStart, type Motivation, type Yesterday } from "@/lib/calc/motivation";
 import type { PushTarget } from "@/lib/push";
 
 type Target = PushTarget & { id: string };
@@ -28,23 +29,31 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
   const utc = now.toISOString().slice(0, 10);
   const from = addDays(utc, -1);
   const to = addDays(utc, 1);
+  // Yesterday, for the smart morning message, can be two days before UTC's today.
+  const yFrom = addDays(utc, -2);
+  const since = new Date(now.getTime() - 3 * 864e5).toISOString();
 
-  const [profiles, settings, entries, habits, habitLogs, sends, lifeItems, people] = await Promise.all([
+  const [profiles, settings, entries, habits, habitLogs, sends, lifeItems, people, workouts, goalsDone, deepWork, weekSends] = await Promise.all([
     inChunks(admin, ids, (p) => admin.from("profiles").select("user_id,timezone").in("user_id", p)),
-    inChunks(admin, ids, (p) => admin.from("user_settings").select("user_id,checkin_reminder_time,habit_reminder_time,life_reminder_time").in("user_id", p)),
+    inChunks(admin, ids, (p) => admin.from("user_settings").select("user_id,checkin_reminder_time,habit_reminder_time,life_reminder_time,motivation_time,motivation2_time,smart_notifications,steps_goal,deep_work_goal_min").in("user_id", p)),
     inChunks(admin, ids, (p) =>
       admin
         .from("daily_entries")
-        .select("user_id,entry_date,mood,energy,stress,sleep_quality,bedtime,wake_time,top_focus,went_well,could_improve,grateful_for,note")
+        .select("user_id,entry_date,mood,energy,stress,sleep_quality,bedtime,wake_time,top_focus,went_well,could_improve,grateful_for,note,steps")
         .in("user_id", p)
-        .gte("entry_date", from)
+        .gte("entry_date", yFrom)
         .lte("entry_date", to),
     ),
     inChunks(admin, ids, (p) => admin.from("habits").select("id,user_id,name,kind,days,start_date,archived").in("user_id", p).eq("archived", false)),
-    inChunks(admin, ids, (p) => admin.from("habit_logs").select("user_id,habit_id,log_date").in("user_id", p).gte("log_date", from).lte("log_date", to)),
+    inChunks(admin, ids, (p) => admin.from("habit_logs").select("user_id,habit_id,log_date,status").in("user_id", p).gte("log_date", yFrom).lte("log_date", to)),
     inChunks(admin, ids, (p) => admin.from("reminder_sends").select("user_id,kind,ref,day").in("user_id", p).gte("day", from).lte("day", to)),
     inChunks(admin, ids, (p) => admin.from("life_items").select("*").in("user_id", p).eq("archived", false)),
     inChunks(admin, ids, (p) => admin.from("people").select("*").in("user_id", p).eq("archived", false)),
+    inChunks(admin, ids, (p) => admin.from("workout_logs").select("user_id,done_on").in("user_id", p).gte("done_on", yFrom).lte("done_on", to)),
+    inChunks(admin, ids, (p) => admin.from("goals").select("user_id,title,done_at").in("user_id", p).eq("status", "done").gte("done_at", since)),
+    inChunks(admin, ids, (p) => admin.from("time_entries").select("user_id,started_at,ended_at").in("user_id", p).eq("deep", true).gte("started_at", since).not("ended_at", "is", null)),
+    // Batch messages already sent this week, so each one goes out once.
+    inChunks(admin, ids, (p) => admin.from("reminder_sends").select("user_id,day").in("user_id", p).eq("kind", "motivation").gte("day", addDays(utc, -8))),
   ]);
 
   const by = (rows: Row[]) => {
@@ -62,13 +71,58 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
     sends: by(sends),
     lifeItems: by(lifeItems),
     people: by(people),
+    workouts: by(workouts),
+    goalsDone: by(goalsDone),
+    deepWork: by(deepWork),
+    weekSends: by(weekSends),
   };
 }
 
 export type ReminderData = Awaited<ReturnType<typeof loadReminderData>>;
 
+/** The Monday that starts each person's current week, so the right batches can be loaded. */
+export function weeksNeeded(d: ReminderData, now: Date): string[] {
+  const weeks = new Set<string>();
+  for (const userId of d.subs.keys()) {
+    try {
+      weeks.add(weekStart(localClock(now, d.timezone.get(userId) ?? "Asia/Kolkata").date));
+    } catch {
+      weeks.add(weekStart(localClock(now, "UTC").date));
+    }
+  }
+  return [...weeks];
+}
+
+/** What one person logged on a day, for the smart morning message. */
+function summarise(userId: string, d: ReminderData, date: string, tz: string): Yesterday {
+  const s = d.settings.get(userId);
+  const entry = (d.entries.get(userId) ?? []).find((e) => e.entry_date === date);
+  const logs = (d.habitLogs.get(userId) ?? []).filter((l) => l.log_date === date);
+  const status = new Map(logs.map((l) => [l.habit_id as string, l.status as string]));
+  // Frozen or paused days don't count as due.
+  const due = ((d.habits.get(userId) ?? []) as unknown as Habit[]).filter((h) => isDue(h, date) && !["freeze", "pause"].includes(status.get(h.id) ?? ""));
+  const localDate = (iso: unknown) => localClock(new Date(iso as string), tz).date;
+  const deepMin = (d.deepWork.get(userId) ?? [])
+    .filter((t) => localDate(t.started_at) === date)
+    .reduce((sum, t) => sum + (new Date(t.ended_at as string).getTime() - new Date(t.started_at as string).getTime()) / 60000, 0);
+  return {
+    date,
+    checkedIn: hasCheckin(entry),
+    mood: (entry?.mood as number | null) ?? null,
+    stress: (entry?.stress as number | null) ?? null,
+    steps: (entry?.steps as number | null) ?? null,
+    stepsGoal: (s?.steps_goal as number | undefined) ?? 8000,
+    workouts: (d.workouts.get(userId) ?? []).filter((w) => w.done_on === date).length,
+    habitsDue: due.length,
+    habitsDone: due.filter((h) => status.get(h.id) === "done").length,
+    deepMin,
+    deepGoalMin: (s?.deep_work_goal_min as number | undefined) ?? 0,
+    goalsDone: (d.goalsDone.get(userId) ?? []).filter((g) => g.done_at && localDate(g.done_at) === date).map((g) => g.title as string),
+  };
+}
+
 /** The reminders due for one person now, each with the local day it counts for. */
-export function collectReminders(userId: string, d: ReminderData, now: Date): (Reminder & { day: string })[] {
+export function collectReminders(userId: string, d: ReminderData, now: Date, batches: Map<string, Motivation[]> = new Map()): (Reminder & { day: string })[] {
   let tz = d.timezone.get(userId) ?? "Asia/Kolkata";
   try {
     localClock(now, tz);
@@ -101,5 +155,23 @@ export function collectReminders(userId: string, d: ReminderData, now: Date): (R
       });
     }
   }
+
+  // Motivation: from the week's batch, or about yesterday when something stands out.
+  const week = weekStart(date);
+  const morning = s ? ((s.motivation_time as string | null | undefined) ?? null) : "08:00";
+  reminders.push(
+    ...motivationReminders({
+      minutes,
+      date,
+      userSeed: userId,
+      morningTime: morning,
+      afternoonTime: (s?.motivation2_time as string | null | undefined) ?? null,
+      smart: (s?.smart_notifications as boolean | undefined) ?? true,
+      yesterday: inWindow(morning, minutes) ? summarise(userId, d, addDays(date, -1), tz) : null,
+      batch: batches.get(week) ?? [],
+      used: (d.weekSends.get(userId) ?? []).filter((x) => (x.day as string) >= week && (x.day as string) <= date).length,
+      sent,
+    }),
+  );
   return reminders.map((r) => ({ ...r, day: date }));
 }
