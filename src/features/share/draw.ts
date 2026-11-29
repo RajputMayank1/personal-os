@@ -41,9 +41,9 @@ export type CardData = {
   days: ShareDay[] | null;
 };
 
-const FONT = (weight: number, size: number, family: string) => `${weight} ${size}px ${family}`;
+export const FONT = (weight: number, size: number, family: string) => `${weight} ${size}px ${family}`;
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
@@ -55,7 +55,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Text shrunk until it fits `max` pixels wide. Returns the size used. */
-function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, max: number, family: string) {
+export function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, max: number, family: string) {
   let s = size;
   ctx.font = FONT(weight, s, family);
   while (s > 12 && ctx.measureText(text).width > max) {
@@ -65,7 +65,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, si
   return s;
 }
 
-function glass(ctx: CanvasRenderingContext2D, t: Theme, x: number, y: number, w: number, h: number, r: number) {
+export function glass(ctx: CanvasRenderingContext2D, t: Theme, x: number, y: number, w: number, h: number, r: number) {
   roundRect(ctx, x, y, w, h, r);
   ctx.fillStyle = t.dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.62)";
   ctx.fill();
@@ -82,23 +82,13 @@ function glass(ctx: CanvasRenderingContext2D, t: Theme, x: number, y: number, w:
   }
 }
 
-function hexA(hex: string, a: number) {
+export function hexA(hex: string, a: number) {
   const v = parseInt(hex.slice(1), 16);
   return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
 }
 
-export function drawCard(canvas: HTMLCanvasElement, format: CardFormat, t: Theme, d: CardData, family: string) {
-  const { w: W, h: H } = FORMATS[format];
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const text = t.dark ? "#ffffff" : "#16163a";
-  const muted = t.dark ? "rgba(255,255,255,0.68)" : "rgba(22,22,58,0.62)";
-  const P = format === "square" ? 72 : 84;
-  const story = format === "story";
-
-  // Background and glows.
+/** The gradient background with its three soft glows. */
+export function paintBackground(ctx: CanvasRenderingContext2D, t: Theme, W: number, H: number) {
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, t.bg[0]);
   bg.addColorStop(0.55, t.bg[1]);
@@ -116,6 +106,40 @@ export function drawCard(canvas: HTMLCanvasElement, format: CardFormat, t: Theme
   glow(W * 0.05, H * 0.08, W * 0.85, t.glows[0], ga);
   glow(W * 1.0, H * 0.42, W * 0.8, t.glows[1], ga * 0.85);
   glow(W * 0.2, H * 1.0, W * 0.9, t.glows[2], ga * 0.7);
+
+}
+
+/** "Made with Personal OS" with the gradient dot, centred on `footY`. */
+export function drawBrand(ctx: CanvasRenderingContext2D, t: Theme, W: number, footY: number, family: string) {
+  ctx.font = FONT(600, 28, family);
+  ctx.textAlign = "left";
+  const brand = "Made with Personal OS";
+  const lw = ctx.measureText(brand).width;
+  const dot = 16;
+  const bx = (W - lw - dot - 14) / 2;
+  const lg = ctx.createLinearGradient(bx, 0, bx + dot, 0);
+  lg.addColorStop(0, t.ink[0]);
+  lg.addColorStop(1, t.ink[1]);
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.arc(bx + dot / 2, footY - 9, dot / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = t.dark ? "rgba(255,255,255,0.68)" : "rgba(22,22,58,0.62)";
+  ctx.fillText(brand, bx + dot + 14, footY);
+}
+
+export function drawCard(canvas: HTMLCanvasElement, format: CardFormat, t: Theme, d: CardData, family: string) {
+  const { w: W, h: H } = FORMATS[format];
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const text = t.dark ? "#ffffff" : "#16163a";
+  const muted = t.dark ? "rgba(255,255,255,0.68)" : "rgba(22,22,58,0.62)";
+  const P = format === "square" ? 72 : 84;
+  const story = format === "story";
+
+  paintBackground(ctx, t, W, H);
 
   // Header.
   let y = story ? 150 : P + 8;
@@ -143,21 +167,7 @@ export function drawCard(canvas: HTMLCanvasElement, format: CardFormat, t: Theme
   // Footer, drawn now so the middle knows where to stop.
   const footH = 70;
   const footY = H - (story ? 120 : P);
-  ctx.font = FONT(600, 28, family);
-  ctx.fillStyle = muted;
-  const brand = "Made with Personal OS";
-  const lw = ctx.measureText(brand).width;
-  const dot = 16;
-  const bx = (W - lw - dot - 14) / 2;
-  const lg = ctx.createLinearGradient(bx, 0, bx + dot, 0);
-  lg.addColorStop(0, t.ink[0]);
-  lg.addColorStop(1, t.ink[1]);
-  ctx.fillStyle = lg;
-  ctx.beginPath();
-  ctx.arc(bx + dot / 2, footY - 9, dot / 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = muted;
-  ctx.fillText(brand, bx + dot + 14, footY);
+  drawBrand(ctx, t, W, footY, family);
 
   // Day-by-day strip.
   const days = d.days;

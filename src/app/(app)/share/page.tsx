@@ -56,6 +56,9 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
         sub={`${r.bounds.label}${partial ? " so far" : ""}. Pick what to show, then post it anywhere.`}
         action={
           <div className="flex gap-2 text-sm">
+            <Link className={nav} href="/wrapped">
+              Year Wrapped
+            </Link>
             <Link className={nav} href={`/share?m=${shiftYm(ym, -1)}`} aria-label="Previous month">
               ←
             </Link>
