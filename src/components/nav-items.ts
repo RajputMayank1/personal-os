@@ -1,4 +1,4 @@
-import { BookOpen, BrainCircuit, FolderKanban, Hourglass, StickyNote, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { Gift, BookOpen, BrainCircuit, FolderKanban, Hourglass, StickyNote, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
@@ -10,6 +10,7 @@ export const NAV: NavItem[] = [
   { href: "/insights", label: "Insights", icon: LineChart, blurb: "Trends and patterns" },
   { href: "/report", label: "Monthly report", icon: FileText, blurb: "Your month across every area" },
   { href: "/share", label: "Share progress", icon: Share2, blurb: "A card of your month for social media" },
+  { href: "/wrapped", label: "Year Wrapped", icon: Gift, blurb: "Your year as a story of shareable cards" },
   { href: "/habits", label: "Habits", icon: Repeat, blurb: "Build or quit habits" },
   { href: "/food", label: "Food", icon: UtensilsCrossed, blurb: "Meals, caffeine, alcohol, fasting, groceries" },
   { href: "/study", label: "Study", icon: BrainCircuit, blurb: "Exam syllabus progress and extreme study sessions" },

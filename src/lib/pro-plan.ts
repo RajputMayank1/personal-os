@@ -21,10 +21,11 @@ export const PRO_FEATURES = [
   { title: "Experiments", body: "Test a change for 7 to 30 days and see whether it worked" },
   { title: "Monthly report", body: "Your month across every area, compared with the last, printable as a PDF" },
   { title: "Unlimited trackers", body: `Up to 20 custom trackers (free has ${FREE_TRACKERS})` },
+  { title: "Year Wrapped", body: "Your whole year as a story of beautiful cards: top habits, workouts, deep work, reading, mood and more, ready to share" },
   { title: "Family", body: "Start a household with a shared grocery list and to-dos. People you invite join free" },
 ] as const;
 
-export type ProFeature = "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "barcode" | "streaks" | "pin";
+export type ProFeature = "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "wrapped" | "barcode" | "streaks" | "pin";
 
 export const PRO_PITCH: Record<ProFeature, string> = {
   ai: "AI help is part of Pro.",
@@ -32,6 +33,7 @@ export const PRO_PITCH: Record<ProFeature, string> = {
   experiments: "Experiments are part of Pro.",
   report: "The monthly report is part of Pro.",
   trackers: `The free plan includes ${FREE_TRACKERS} custom trackers. Pro gives you up to 20.`,
+  wrapped: "Year Wrapped is part of Pro.",
   family: "Starting a household is part of Pro. Joining one with an invite code is free.",
   barcode: "The barcode scanner is part of Pro.",
   streaks: "Streak protection is part of Pro.",
