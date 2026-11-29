@@ -18,9 +18,10 @@ export const PRO_FEATURES = [
   { title: "Unlimited trackers", body: `Up to 20 custom trackers (free has ${FREE_TRACKERS})` },
   { title: "Year Wrapped", body: "Your whole year as a story of beautiful cards: top habits, workouts, deep work, reading, mood and more, ready to share" },
   { title: "Family", body: "Start a household with a shared grocery list and to-dos. People you invite join free" },
+  { title: "Connected apps", body: "Strava and Fitbit workouts, steps, sleep and weight, synced automatically" },
 ] as const;
 
-export type ProFeature = "coach" | "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "wrapped";
+export type ProFeature = "coach" | "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "wrapped" | "connections";
 
 export const PRO_PITCH: Record<ProFeature, string> = {
   coach: "The coach and life score are part of Pro.",
@@ -31,4 +32,5 @@ export const PRO_PITCH: Record<ProFeature, string> = {
   trackers: `The free plan includes ${FREE_TRACKERS} custom trackers. Pro gives you up to 20.`,
   wrapped: "Year Wrapped is part of Pro.",
   family: "Starting a household is part of Pro. Joining one with an invite code is free.",
+  connections: "Connecting Strava and Fitbit is part of Pro.",
 };

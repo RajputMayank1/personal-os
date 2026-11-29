@@ -50,6 +50,14 @@ export default function PrivacyPage() {
         device also turns them off there.
       </p>
 
+      <h2>Connected apps (Strava, Fitbit)</h2>
+      <p>
+        If you connect Strava or Fitbit, we store the access keys they give us (readable only by our server, never by the
+        app in your browser) and read only your workouts, daily steps, sleep times and weigh-ins. We never post or change
+        anything in those apps. Disconnecting in Connected apps removes the keys and tells the app to revoke them; you can
+        also remove access from Strava or your Google account settings at any time.
+      </p>
+
       <h2>AI features</h2>
       <p>
         Quick log and the weekly review work fully without AI, using rules built into the app. If AI is switched on for

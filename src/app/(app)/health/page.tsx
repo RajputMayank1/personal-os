@@ -13,6 +13,11 @@ import { getFitness } from "@/lib/fitness/data";
 import { getWeightGoalView } from "@/lib/weight-goal-data";
 import { WeightGoalPrompt, WeightGoalSummary } from "@/features/weight/weight-goal";
 import { BarsChart, TrendChart } from "@/features/insights/charts";
+import { after } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isPro } from "@/lib/pro";
+import { syncDue } from "@/lib/connect/sync";
+import { SYNCED_WORKOUT_COLS, SyncedWorkoutList, type SyncedWorkoutRow } from "@/features/connections/synced-workouts";
 import type { DailyEntry } from "@/lib/types";
 
 export const metadata = { title: "Health · Personal OS" };
@@ -23,7 +28,16 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
   const { days: d } = await searchParams;
   const days = RANGES.find((n) => String(n) === d) ?? 7;
   const { supabase, user } = await requireUser();
-  const [profile, goals, fitness] = await Promise.all([getProfile(supabase, user.id), getHealthGoals(supabase, user.id), getFitness(supabase, user.id)]);
+  const [profile, goals, fitness, pro, { data: conns }] = await Promise.all([
+    getProfile(supabase, user.id),
+    getHealthGoals(supabase, user.id),
+    getFitness(supabase, user.id),
+    isPro(supabase, user),
+    supabase.from("app_connections").select("provider"),
+  ]);
+  const connected = pro && (conns?.length ?? 0) > 0;
+  // Catch up connected apps in the background once the page is on its way.
+  if (connected) after(() => syncDue(createAdminClient(), { userId: user.id, olderThanMin: 30, budgetMs: 25_000 }));
   const today = localToday(profile.timezone);
   const weightGoal = await getWeightGoalView(supabase, user.id, today);
   // Load at least 90 days so streaks and the last weigh-in are right whatever range you view.
@@ -35,6 +49,9 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
     .lte("entry_date", today)
     .order("entry_date");
 
+  const { data: synced } = connected
+    ? await supabase.from("synced_workouts").select(SYNCED_WORKOUT_COLS).gte("done_on", addDays(today, -13)).order("done_on", { ascending: false }).limit(5)
+    : { data: null };
   const entries = (data ?? []) as DailyEntry[];
   const all = healthSeries(entries, dateRange(since, today));
   const range = all.slice(-days);
@@ -85,6 +102,21 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
       </Card>
 
       <FitnessSection fitness={fitness} today={today} />
+
+      {connected ? (
+        <Card>
+          <CardTitle action={<Link href="/connections" className="text-xs text-accent">Connected apps</Link>}>Synced workouts</CardTitle>
+          {synced?.length ? (
+            <SyncedWorkoutList rows={synced as SyncedWorkoutRow[]} />
+          ) : (
+            <p className="text-sm text-muted">No workouts from your apps in the last 2 weeks.</p>
+          )}
+        </Card>
+      ) : (
+        <Link href="/connections" className="block rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted hover:bg-surface-2">
+          ⌚ Use Strava or a Fitbit? <span className="font-medium text-accent">Connect it</span> and your workouts, steps, sleep and weight fill in by themselves.
+        </Link>
+      )}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Average sleep" value={formatDuration(summary.avgSleepMin)} sub={summary.logged.sleep ? `goal met ${summary.sleepDays} of ${summary.logged.sleep} ${summary.logged.sleep === 1 ? "night" : "nights"}` : "not logged"} />
