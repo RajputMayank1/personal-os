@@ -1,8 +1,15 @@
 # Reminder notifications
 
-People can turn on reminders in **Settings › Reminders** on each device: an evening check-in reminder (skipped on days they've already checked in), a habits reminder (lists the habits still left that day), and a morning Life reminder (renewals, birthdays and people to get in touch with; sent only on days something crosses a milestone, such as a week before, the day before and the day). They're sent as web push notifications, which work in Chrome, Edge and Firefox on Android and desktop, in the Play Store app, and in Safari on iPhone once the app is added to the Home Screen.
+People can turn on reminders in **Settings › Reminders** on each device: a morning motivation message (and an optional second one later in the day), an end-of-day "log your day" reminder (skipped on days they've already checked in), a habits reminder (lists the habits still left that day), and a morning Life reminder (renewals, birthdays and people to get in touch with; sent only on days something crosses a milestone, such as a week before, the day before and the day). They're sent as web push notifications, which work in Chrome, Edge and Firefox on Android and desktop, in the Play Store app, and in Safari on iPhone once the app is added to the Home Screen.
 
 It takes three things: keys, a secret, and something that calls the app every few minutes.
+
+## Motivation messages
+
+- **Weekly batch.** The first reminder run of each week (weeks start on Monday) writes 9 short motivational messages and saves them in `motivation_batches`. They're handed out one by one: one each morning, plus one at the second time for people who set it. When someone has used all 9, built-in messages fill in for the rest of the week. Nobody gets the same message twice in a week.
+- **Written by AI, or built in.** With `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) set, the AI writes the batch. It's one request a week for everyone, and nothing about any user is sent. Without a key, or if the AI is busy, 9 are picked from about 40 messages built into the app, a different set each week.
+- **Smart morning message.** When "Make the morning message about yesterday" is on (the default), the morning message looks at the day before: a finished goal, a workout, every habit kept, the step goal or the deep-work goal gets a well done and an invitation to do it again. If nothing went well, it's a gentle nudge instead (a slow habits day, a stressful or low day, or no check-in, with a link to fill yesterday in). Never a telling-off. If nothing stands out, the batch message goes out as usual. This is worked out on the server with simple rules; nothing is sent to AI.
+- **Defaults.** Morning motivation at 08:00, no second message, smart messages on, end-of-day reminder at 21:30. Each can be changed or cleared in Settings.
 
 ## 1. Keys and secret (Vercel)
 

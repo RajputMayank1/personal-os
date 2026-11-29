@@ -14,6 +14,9 @@ export interface UserSettings {
   checkin_reminder_time: string | null;
   habit_reminder_time?: string | null;
   life_reminder_time?: string | null;
+  motivation_time?: string | null;
+  motivation2_time?: string | null;
+  smart_notifications?: boolean;
   water_goal_ml?: number;
   steps_goal?: number;
   sleep_goal_min?: number;

@@ -50,7 +50,7 @@ export function dailyReminders(i: {
 }): Reminder[] {
   const out: Reminder[] = [];
   if (!i.checkedIn && !i.sent.has("checkin:") && inWindow(i.checkinTime, i.minutes)) {
-    out.push({ kind: "checkin", ref: "", title: "Time for your check-in", body: "A minute to note how today went: mood, sleep, money and a win.", url: "/#checkin" });
+    out.push({ kind: "checkin", ref: "", title: "Time to log your day", body: "A minute to note how today went: mood, sleep, money and a win.", url: "/#checkin" });
   }
   if (i.habitsLeft.length && !i.sent.has("habits:") && inWindow(i.habitTime, i.minutes)) {
     const n = i.habitsLeft.length;

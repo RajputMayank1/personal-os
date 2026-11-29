@@ -56,12 +56,26 @@ export async function sendTestPush(): Promise<ActionResult> {
 const time = z.union([z.literal(""), z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/)]);
 
 export async function saveReminderTimes(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
-  const parsed = z.object({ checkin: time, habits: time, life: time }).safeParse({ checkin: fd.get("checkin") ?? "", habits: fd.get("habits") ?? "", life: fd.get("life") ?? "" });
+  const parsed = z
+    .object({ checkin: time, habits: time, life: time, motivation: time, motivation2: time })
+    .safeParse({
+      checkin: fd.get("checkin") ?? "",
+      habits: fd.get("habits") ?? "",
+      life: fd.get("life") ?? "",
+      motivation: fd.get("motivation") ?? "",
+      motivation2: fd.get("motivation2") ?? "",
+    });
   if (!parsed.success) return { ok: false, error: "Use a time like 21:00" };
   const { supabase, user } = await requireUser();
-  const { error } = await supabase
-    .from("user_settings")
-    .upsert({ user_id: user.id, checkin_reminder_time: parsed.data.checkin || null, habit_reminder_time: parsed.data.habits || null, life_reminder_time: parsed.data.life || null });
+  const { error } = await supabase.from("user_settings").upsert({
+    user_id: user.id,
+    checkin_reminder_time: parsed.data.checkin || null,
+    habit_reminder_time: parsed.data.habits || null,
+    life_reminder_time: parsed.data.life || null,
+    motivation_time: parsed.data.motivation || null,
+    motivation2_time: parsed.data.motivation2 || null,
+    smart_notifications: fd.get("smart") === "on",
+  });
   if (error) return { ok: false, error: "Couldn't save. Please try again." };
   revalidatePath("/settings");
   return { ok: true, message: "Saved" };

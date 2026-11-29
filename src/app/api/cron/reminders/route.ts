@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPush, vapidPublicKey } from "@/lib/push";
-import { collectReminders, loadReminderData } from "@/lib/reminders-data";
+import { collectReminders, loadReminderData, weeksNeeded } from "@/lib/reminders-data";
+import { weekBatch } from "@/lib/motivation-batch";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,12 +29,15 @@ async function run(req: NextRequest) {
   const admin = createAdminClient();
   const now = new Date();
   const data = await loadReminderData(admin, now);
+  // This week's motivation messages: written once a week, then handed out one a day.
+  const weeks = weeksNeeded(data, now);
+  const batches = new Map(await Promise.all(weeks.map(async (w) => [w, await weekBatch(admin, w)] as const)));
   let sent = 0;
   let removed = 0;
 
   for (const [userId, all] of data.subs) {
     let targets = all;
-    const due = collectReminders(userId, data, now);
+    const due = collectReminders(userId, data, now, batches);
     for (const r of due) {
       // Claim it first, so two overlapping runs never send the same reminder twice.
       const { data: claimed } = await admin
