@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BrainCircuit, Check, Coffee, Lock, Maximize, Minimize, Volume2, Zap } from "lucide-react";
+import { BrainCircuit, Check, Coffee, Headphones, Lock, Maximize, Minimize, Music, Zap } from "lucide-react";
 import { useMutation, withToast } from "@/components/use-mutation";
 import { cn } from "@/components/ui";
 import { clockText } from "@/lib/calc/productivity";
 import { phaseAt, STAGES, type StudySession } from "@/lib/calc/study";
 import { finishStudy, markDistracted, recordAway } from "./actions";
-import { chime, NOISES, playNoise, setVolume, stopNoise, type Noise } from "./sound";
+import { BEATS, chime, playBeats, playMusic, setVolume, stopSound, TRACKS, type Beat, type Track } from "./sound";
 
 const LINES = [
   "One chapter at a time. Just this one.",
@@ -92,7 +92,7 @@ export interface LockInfo {
 /**
  * Extreme study mode: the whole app is replaced by this screen until the
  * session ends. Counts the times you leave the app, keeps the screen on,
- * plays ambient noise, guides breathing on breaks, and makes giving up a
+ * plays calm music or binaural beats, guides breathing on breaks, and makes giving up a
  * deliberate 3-second hold.
  */
 export function StudyLock({ session, info }: { session: StudySession; info: LockInfo }) {
@@ -103,7 +103,8 @@ export function StudyLock({ session, info }: { session: StudySession; info: Lock
   const [parked, setParked] = useState<string[]>(session.parked ? session.parked.split("\n") : []);
   const [thought, setThought] = useState("");
   const [awayMsg, setAwayMsg] = useState<string | null>(null);
-  const [noise, setNoise] = useState<Noise>("off");
+  const [track, setTrack] = useState<Track>("off");
+  const [beat, setBeat] = useState<Beat>("off");
   const [vol, setVol] = useState(0.5);
   const [full, setFull] = useState(false);
   const [hold, setHold] = useState(0);
@@ -136,7 +137,7 @@ export function StudyLock({ session, info }: { session: StudySession; info: Lock
       chime();
       buzz([200, 100, 200, 100, 400]);
       notify("Study session done", "Well done. Open the app to wrap up.");
-      stopNoise();
+      stopSound();
     }
   }, [phase.kind]);
 
@@ -193,7 +194,7 @@ export function StudyLock({ session, info }: { session: StudySession; info: Lock
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("fullscreenchange", onFs);
       lock?.release().catch(() => {});
-      stopNoise();
+      stopSound();
     };
   }, []);
 
@@ -222,10 +223,15 @@ export function StudyLock({ session, info }: { session: StudySession; info: Lock
     setHold(0);
   }, []);
 
-  const pickNoise = (n: Noise) => {
-    setNoise(n);
-    playNoise(n, vol);
+  const pickTrack = (t: Track) => {
+    setTrack(t);
+    playMusic(t, vol);
   };
+  const pickBeat = (b: Beat) => {
+    setBeat(b);
+    playBeats(b, vol);
+  };
+  const chip = (on: boolean) => cn("rounded-full px-3 py-1.5 text-xs", on ? "bg-white text-black" : "bg-white/10 text-white/80 hover:bg-white/20");
 
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -371,16 +377,33 @@ export function StudyLock({ session, info }: { session: StudySession; info: Lock
 
             <div className="mt-5">
               <div className="mb-2 flex items-center gap-2 text-xs text-white/60">
-                <Volume2 className="size-3.5" /> Background sound
+                <Music className="size-3.5" /> Calm music
               </div>
-              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Background sound">
-                {NOISES.map((n) => (
-                  <button key={n.id} type="button" role="radio" aria-checked={noise === n.id} onClick={() => pickNoise(n.id)} className={cn("rounded-full px-3 py-1.5 text-xs", noise === n.id ? "bg-white text-black" : "bg-white/10 text-white/80 hover:bg-white/20")}>
-                    {n.label}
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Calm music">
+                {TRACKS.map((t) => (
+                  <button key={t.id} type="button" role="radio" aria-checked={track === t.id} onClick={() => pickTrack(t.id)} className={chip(track === t.id)}>
+                    {t.label}
                   </button>
                 ))}
               </div>
-              {noise !== "off" && (
+
+              <div className="mb-2 mt-4 flex items-center gap-2 text-xs text-white/60">
+                <Headphones className="size-3.5" /> Binaural beats
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Binaural beats">
+                {BEATS.map((b) => (
+                  <button key={b.id} type="button" role="radio" aria-checked={beat === b.id} onClick={() => pickBeat(b.id)} className={chip(beat === b.id)}>
+                    {b.label}
+                  </button>
+                ))}
+              </div>
+              {beat !== "off" && (
+                <p className="mt-1.5 text-xs text-white/50">
+                  {BEATS.find((b) => b.id === beat)?.hint}. Use headphones: each ear hears a slightly different tone.
+                </p>
+              )}
+
+              {(track !== "off" || beat !== "off") && (
                 <input
                   type="range"
                   min={0}
@@ -392,7 +415,7 @@ export function StudyLock({ session, info }: { session: StudySession; info: Lock
                     setVolume(+e.target.value);
                   }}
                   aria-label="Volume"
-                  className="mt-2 w-full accent-violet-400"
+                  className="mt-3 w-full accent-violet-400"
                 />
               )}
             </div>
