@@ -63,7 +63,7 @@ Then redeploy. On the Vercel free plan, a deploy only runs for commits by your o
 
 Supabase dashboard → **SQL Editor** → paste and run `supabase/migrations/20261212000000_pro.sql` (or `supabase db push` if you use the CLI). It adds the `subscriptions` table and the free-trial function.
 
-Also run `supabase/migrations/20261222000000_streaks_barcode_pin.sql` (barcode meals, check-in streak freezes, streak protection and the privacy PIN). The PIN lock signs its unlock cookies with `SUPABASE_SERVICE_ROLE_KEY`, or with `PIN_LOCK_SECRET` (any long random string) if you'd rather keep them separate.
+Also run `supabase/migrations/20261224000000_streaks_barcode_pin.sql` (barcode meals, check-in streak freezes, streak protection and the privacy PIN). The PIN lock signs its unlock cookies with `SUPABASE_SERVICE_ROLE_KEY`, or with `PIN_LOCK_SECRET` (any long random string) if you'd rather keep them separate.
 
 ## Pro extras: how they work
 
