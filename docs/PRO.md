@@ -10,7 +10,7 @@ Set in `src/lib/pro-plan.ts` (prices, trial length, free tracker limit, feature 
 
 | Free | Pro |
 | --- | --- |
-| Check-in, money (budgets, recurring, savings, net worth), health, habits, food, focus, goals, learn, life, travel, watchlist, things, journal, history, export | All AI (quick log, food photo estimates, AI weekly review), Patterns, Experiments, Monthly report, up to 20 custom trackers (free: 2), starting a Family household (joining is free) |
+| Check-in, money (budgets, recurring, savings, net worth), health, habits, food, focus, goals, learn, life, travel, watchlist, things, journal, history, export | All AI (quick log, food photo estimates, AI weekly review), Patterns, Experiments, Monthly report, Year Wrapped, up to 20 custom trackers (free: 2), starting a Family household (joining is free) |
 
 Prices: ₹99/month or ₹799/year, with a one-time 7-day free trial.
 
