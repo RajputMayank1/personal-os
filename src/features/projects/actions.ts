@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
-import { deleteFailed, done, fail, optDate, optText, saveFailed } from "@/lib/action-helpers";
+import { deleteFailed, done, doneFresh, fail, optDate, optText, saveFailed } from "@/lib/action-helpers";
 import { PROJECT_COLORS, PROJECT_STATUSES, PROJECT_TEMPLATES, projectAndDescendants, type TemplateTask } from "@/lib/calc/projects";
 import type { ActionResult } from "@/lib/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -66,7 +66,7 @@ export async function setProjectStatus(id: string, status: string): Promise<Acti
 export async function deleteProject(id: string): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("projects").delete().eq("id", id).eq("user_id", user.id);
-  return error ? deleteFailed : done("Project deleted");
+  return error ? deleteFailed : doneFresh("Project deleted");
 }
 
 const addTaskSchema = z.object({

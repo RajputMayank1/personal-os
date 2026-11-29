@@ -2,8 +2,20 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/types";
 
-/** Shared bits for server actions: refresh every screen, and turn form errors into one message. */
-export const done = (message?: string): ActionResult => {
+/**
+ * Shared bits for server actions.
+ *
+ * `done` answers straight away, without re-rendering the screen: the app then
+ * refreshes the screen you're on and warms the others in the background (see
+ * components/data-sync.tsx), so a save never waits for a whole page to render.
+ */
+export const done = (message?: string): ActionResult => ({ ok: true, message });
+/**
+ * Like `done`, but sends the refreshed screen back with the answer. Only for
+ * the few saves that change what the whole app shows (starting or ending an
+ * extreme study session) or that move you to another screen right after.
+ */
+export const doneFresh = (message?: string): ActionResult => {
   revalidatePath("/", "layout");
   return { ok: true, message };
 };

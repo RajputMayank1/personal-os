@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
-import { deleteFailed, done, fail, optDate, saveFailed } from "@/lib/action-helpers";
+import { deleteFailed, done, doneFresh, fail, optDate, saveFailed } from "@/lib/action-helpers";
 import { chapterLines, focusMinutes, parseSyllabus } from "@/lib/calc/study";
 import { templateByKey } from "@/lib/study/templates";
 import { stopTimer } from "@/features/focus/actions";
@@ -43,7 +43,8 @@ export async function startStudy(input: z.input<typeof startSchema>): Promise<Ac
   if (open) await stopTimer(open.id);
   const { error } = await supabase.from("study_sessions").insert({ ...p, exam_id, subject_id, user_id: user.id, started_at: new Date().toISOString() });
   if (error) return error.code === "23505" ? { ok: false, error: "A study session is already running" } : saveFailed;
-  return done();
+  // The whole app turns into the lock screen, so send it back with the answer.
+  return doneFresh();
 }
 
 async function running(id: string) {
@@ -104,7 +105,7 @@ export async function finishStudy(input: z.input<typeof finishSchema>): Promise<
     .eq("user_id", user.id)
     .is("ended_at", null)
     .maybeSingle();
-  if (!data) return done();
+  if (!data) return doneFresh();
   const start = new Date(data.started_at).getTime();
   const plannedEnd = start + data.planned_min * 60_000;
   const timeUp = Date.now() >= plannedEnd - 5_000;
@@ -146,7 +147,7 @@ export async function finishStudy(input: z.input<typeof finishSchema>): Promise<
       note: "Extreme study session (breaks left out)",
     });
   }
-  return done(early ? `Ended early: ${focus} min of focus` : `Session done: ${focus} min of focus`);
+  return doneFresh(early ? `Ended early: ${focus} min of focus` : `Session done: ${focus} min of focus`);
 }
 
 // ------------------------------------------------------------ exams
@@ -162,7 +163,6 @@ async function createExam(name: string, template: string | null, date: string | 
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc("create_exam", { p_name: name, p_template: template, p_date: date, p_subjects: subjects });
   if (error || !data) return saveFailed;
-  done();
   return { ok: true, message: `Added ${name}`, id: data as string };
 }
 
@@ -193,7 +193,7 @@ export async function saveExam(_prev: ActionResult | null, fd: FormData): Promis
 export async function deleteExam(id: string): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("exams").delete().eq("id", id).eq("user_id", user.id);
-  return error ? deleteFailed : done("Deleted");
+  return error ? deleteFailed : doneFresh("Deleted");
 }
 
 // ------------------------------------------------------------ subjects and chapters

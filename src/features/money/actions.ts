@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { accountSchema, firstError, transactionSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -25,7 +24,6 @@ export async function addTransaction(_prev: ActionResult | null, formData: FormD
   });
   if (error) return { ok: false, error: "Couldn't save. Check the accounts and try again." };
 
-  revalidatePath("/", "layout");
   const label = v.type === "expense" ? "Expense" : v.type === "income" ? "Income" : "Transfer";
   return { ok: true, message: `${label} saved` };
 }
@@ -34,7 +32,6 @@ export async function deleteTransaction(id: string): Promise<ActionResult> {
   const { supabase } = await requireUser();
   const { error } = await supabase.from("transactions").update({ deleted_at: new Date().toISOString() }).eq("id", id);
   if (error) return { ok: false, error: "Couldn't delete." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -49,7 +46,6 @@ export async function addAccount(_prev: ActionResult | null, formData: FormData)
       error: error.code === "23505" ? "You already have an account with that name." : "Couldn't add the account.",
     };
   }
-  revalidatePath("/", "layout");
   return { ok: true, message: "Account added" };
 }
 
@@ -63,7 +59,6 @@ export async function addStarterAccounts(currency: string): Promise<ActionResult
     { user_id: user.id, name: "Bank", type: "bank", currency },
   ]);
   if (error) return { ok: false, error: "Couldn't create the accounts." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -71,6 +66,5 @@ export async function setAccountArchived(id: string, archived: boolean): Promise
   const { supabase } = await requireUser();
   const { error } = await supabase.from("accounts").update({ archived }).eq("id", id);
   if (error) return { ok: false, error: "Couldn't update the account." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }

@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { firstError, habitSchema } from "@/lib/validation";
 import { addDays, isISODate } from "@/lib/calc/dates";
@@ -8,7 +7,6 @@ import { REASONS, type HabitStatus, type SkipReason } from "@/lib/calc/habits";
 import type { ActionResult } from "@/lib/types";
 
 const done = (message?: string): ActionResult => {
-  revalidatePath("/", "layout");
   return { ok: true, message };
 };
 const isReason = (r: unknown): r is SkipReason => REASONS.some((x) => x.id === r);

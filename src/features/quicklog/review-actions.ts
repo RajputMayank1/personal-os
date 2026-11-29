@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { isISODate } from "@/lib/calc/dates";
 import { aiEnabled, aiReview } from "@/lib/quicklog/ai";
@@ -24,6 +23,5 @@ export async function writeAiReview(end: string): Promise<ActionResult> {
   if (!body) return { ok: false, error: "The AI couldn't write it right now. Please try again later." };
   const { error: saveError } = await supabase.from("weekly_reviews").upsert({ user_id: user.id, week_end: end, body }, { onConflict: "user_id,week_end" });
   if (saveError) return { ok: false, error: "Couldn't save the review." };
-  revalidatePath("/review");
   return { ok: true, message: "Written" };
 }

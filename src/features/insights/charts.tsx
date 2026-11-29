@@ -123,19 +123,14 @@ export function smoothPath(pts: Pt[]): string {
 const areaPath = (pts: Pt[], base: number) =>
   pts.length < 2 ? "" : `${smoothPath(pts)}L${pts[pts.length - 1][0].toFixed(1)},${base}L${pts[0][0].toFixed(1)},${base}Z`;
 
-/** Splits a series into runs of logged days, so gaps stay gaps. */
-function runs<T>(data: T[], value: (p: T) => number | null, x: (i: number) => number, y: (v: number) => number): Pt[][] {
-  const out: Pt[][] = [];
-  let cur: Pt[] = [];
+/** Every logged day in one line, so days without a check-in are bridged and the dots join up. */
+function joined<T>(data: T[], value: (p: T) => number | null, x: (i: number) => number, y: (v: number) => number): Pt[][] {
+  const pts: Pt[] = [];
   data.forEach((p, i) => {
     const v = value(p);
-    if (v === null) {
-      if (cur.length) out.push(cur);
-      cur = [];
-    } else cur.push([x(i), y(v)]);
+    if (v !== null) pts.push([x(i), y(v)]);
   });
-  if (cur.length) out.push(cur);
-  return out;
+  return pts.length ? [pts] : [];
 }
 
 /** Bar with rounded top corners only, sitting on the baseline. */
@@ -164,7 +159,7 @@ type MoodPoint = { date: string; mood: number | null; energy: number | null; str
 const SERIES = [
   { key: "mood", name: "Mood", color: "var(--accent)", to: "var(--accent-2)", width: 2.5, dash: undefined, area: true },
   { key: "energy", name: "Energy", color: "var(--good)", to: "var(--good-2)", width: 2, dash: undefined, area: false },
-  { key: "stress", name: "Stress", color: "var(--warn)", to: "var(--warn)", width: 1.75, dash: "5 4", area: false },
+  { key: "stress", name: "Stress", color: "var(--warn)", to: "var(--warn)", width: 2, dash: undefined, area: false },
 ] as const;
 
 export function MoodChart({ data }: { data: MoodPoint[] }) {
@@ -201,7 +196,7 @@ export function MoodChart({ data }: { data: MoodPoint[] }) {
             <g transform={`translate(0 ${height - 6})`}>{xLabels(data.map((p) => p.date), x, plotW)}</g>
             {index !== null && <line x1={x(index)} x2={x(index)} y1={PAD.top} y2={base} stroke="var(--muted)" strokeOpacity={0.35} strokeDasharray="3 3" />}
             {SERIES.map((s) => {
-              const segs = runs(data, (p) => p[s.key], x, y);
+              const segs = joined(data, (p) => p[s.key], x, y);
               return (
                 <g key={s.key}>
                   {s.area && segs.map((pts, i) => <path key={`a${i}`} d={areaPath(pts, base)} fill={`url(#${id}-area)`} />)}
@@ -213,7 +208,7 @@ export function MoodChart({ data }: { data: MoodPoint[] }) {
                   {data.map((p, i) => {
                     const v = p[s.key];
                     if (v === null) return null;
-                    const lone = (i === 0 || data[i - 1][s.key] === null) && (i === data.length - 1 || data[i + 1][s.key] === null);
+                    const lone = segs[0]?.length === 1;
                     if (!dots && !lone && index !== i) return null;
                     return <circle key={i} cx={x(i)} cy={y(v)} r={index === i ? 4.5 : 3} fill={s.color} stroke="var(--surface)" strokeWidth={index === i ? 2 : 1.5} />;
                   })}

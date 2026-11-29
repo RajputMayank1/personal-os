@@ -172,6 +172,10 @@ select {
   50% { width: 74%; }
   100% { width: 94%; }
 }
+/* If the app's script never starts, the opening screen gets out of the way on its own. */
+@keyframes boot-fallback {
+  to { opacity: 0; visibility: hidden; }
+}
 /* Study breaks: 4s in, 4s hold, 6s out. */
 @keyframes breathe {
   0% { transform: scale(0.55); }

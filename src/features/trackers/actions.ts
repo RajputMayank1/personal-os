@@ -1,15 +1,14 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { isISODate } from "@/lib/calc/dates";
 import { cleanEntry, trackerSchema, type TrackerField } from "@/lib/calc/trackers";
 import type { ActionResult } from "@/lib/types";
+import { doneFresh } from "@/lib/action-helpers";
 import { isPro } from "@/lib/pro";
 import { FREE_TRACKERS, PRO_PITCH } from "@/lib/pro-plan";
 
 const done = (message?: string): ActionResult => {
-  revalidatePath("/", "layout");
   return { ok: true, message };
 };
 
@@ -69,5 +68,5 @@ export async function deleteTracker(id: string): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
   const { error } = await supabase.from("trackers").delete().eq("id", id).eq("user_id", user.id);
   if (error) return { ok: false, error: "Couldn't delete. Please try again." };
-  return done("Tracker deleted");
+  return doneFresh("Tracker deleted");
 }

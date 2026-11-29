@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
@@ -9,7 +8,6 @@ import { nextDue, type LifeItem } from "@/lib/calc/life";
 import type { ActionResult } from "@/lib/types";
 
 const done = (message?: string): ActionResult => {
-  revalidatePath("/", "layout");
   return { ok: true, message };
 };
 const fail = (e: z.ZodError): ActionResult => ({ ok: false, error: e.issues[0]?.message ?? "Check the form" });

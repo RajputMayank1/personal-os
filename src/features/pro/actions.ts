@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntitlement } from "@/lib/pro";
@@ -16,7 +15,6 @@ import {
 import type { ActionResult } from "@/lib/types";
 
 const done = (message?: string): ActionResult => {
-  revalidatePath("/", "layout");
   return { ok: true, message };
 };
 

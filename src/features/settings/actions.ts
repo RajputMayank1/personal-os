@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -14,7 +13,6 @@ export async function saveProfile(_prev: ActionResult | null, formData: FormData
   const profile = parsed.data;
   const { error } = await supabase.from("profiles").upsert({ user_id: user.id, ...profile, display_name: profile.display_name || null });
   if (error) return { ok: false, error: "Couldn't save settings." };
-  revalidatePath("/", "layout");
   return { ok: true, message: "Settings saved" };
 }
 
@@ -23,7 +21,6 @@ export async function restoreItem(table: "tasks" | "transactions", id: string): 
   const { supabase } = await requireUser();
   const { error } = await supabase.from(table).update({ deleted_at: null }).eq("id", id);
   if (error) return { ok: false, error: "Couldn't restore." };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 

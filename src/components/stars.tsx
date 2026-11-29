@@ -3,6 +3,7 @@
 import { Star } from "lucide-react";
 import { useOptimistic, useTransition } from "react";
 import { cn } from "./ui";
+import { syncNow } from "./data-sync";
 
 /** 1 to 5 stars. Tap the current rating again to clear it. */
 export function Stars({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: string }) {
@@ -22,6 +23,7 @@ export function Stars({ value, onChange, label }: { value: number | null; onChan
               const v = shown === n ? null : n;
               setShown(v);
               await onChange(v);
+              await syncNow();
             })
           }
           className="p-0.5"

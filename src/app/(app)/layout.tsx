@@ -1,6 +1,8 @@
 import { AppNav } from "@/components/app-nav";
 import { Toaster } from "@/components/toast";
 import { NavProgress } from "@/components/nav-progress";
+import { DataSync } from "@/components/data-sync";
+import { BootSplash } from "@/components/splash";
 import { InstallHint } from "@/components/install-hint";
 import { OfflineBanner } from "@/components/offline";
 import { requireUser } from "@/lib/supabase/server";
@@ -55,6 +57,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         habits={(habits ?? []) as HabitRef[]}
         ai={await aiAllowed(supabase, user)}
       />
+      {/* DataSync first: its effect starts fetching every screen before the splash starts waiting on them. */}
+      <DataSync />
+      <BootSplash />
       <PlayAppFlag />
       <OfflineBanner />
       <NavProgress />

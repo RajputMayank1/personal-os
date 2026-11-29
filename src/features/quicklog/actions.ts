@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
@@ -153,7 +152,6 @@ export async function saveQuickLog(input: unknown): Promise<ActionResult> {
     if (tasks.length > fit.length) failed.push(`${tasks.length - fit.length} task${tasks.length - fit.length === 1 ? "" : "s"} (today already has 3)`);
   }
 
-  revalidatePath("/", "layout");
   if (!saved.length) return { ok: false, error: `Couldn't save ${failed.join(", ") || "that"}. Please try again.` };
   const n = saved.length;
   const msg = `Saved ${n} ${n === 1 ? "thing" : "things"}`;

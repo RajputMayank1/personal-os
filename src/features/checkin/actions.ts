@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/supabase/server";
 import { checkinSchema, firstError } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
@@ -19,6 +18,5 @@ export async function saveCheckin(_prev: ActionResult | null, formData: FormData
     .upsert({ ...parsed.data, user_id: user.id }, { onConflict: "user_id,entry_date" });
   if (error) return { ok: false, error: "Couldn't save your check-in. Please try again." };
 
-  revalidatePath("/", "layout");
   return { ok: true, message: "Check-in saved" };
 }
