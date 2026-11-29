@@ -9,11 +9,15 @@ import { aiEnabled } from "@/lib/quicklog/ai";
 import { isPro } from "@/lib/pro";
 import { PRO_PITCH } from "@/lib/pro-plan";
 import { estimateMeal, type MealEstimate } from "@/lib/food-ai";
+import { barcodeCandidates, parseOffProduct, type BarcodeProduct } from "@/lib/calc/barcode";
 import { deleteFailed, done, fail, optDate, optInt, optNum, optText, saveFailed } from "@/lib/action-helpers";
 import type { ActionResult } from "@/lib/types";
 
-/** AI meal estimates a person can make in a day. */
-const FOOD_AI_PER_DAY = 30;
+/**
+ * AI meal estimates a Pro member can make in a day. High enough that nobody
+ * logging real meals meets it; it only stops a runaway script.
+ */
+const FOOD_AI_PER_DAY = 100;
 
 function localTime(timeZone: string, now = new Date()) {
   return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(now).replace(/^24/, "00");
@@ -38,7 +42,7 @@ const mealSchema = z.object({
   protein_g: optNum(0, 1000),
   carbs_g: optNum(0, 1000),
   fat_g: optNum(0, 1000),
-  source: z.enum(["manual", "ai_photo", "ai_text"]).catch("manual"),
+  source: z.enum(["manual", "ai_photo", "ai_text", "barcode"]).catch("manual"),
   items: z
     .string()
     .optional()
@@ -88,8 +92,32 @@ export async function estimateMealAction(fd: FormData): Promise<{ ok: true; esti
   if (!image && !text) return { ok: false, error: "Add a photo or describe the meal first." };
   const { data: allowed, error } = await supabase.rpc("bump_ai_usage", { p_kind: "food", p_limit: FOOD_AI_PER_DAY });
   if (error) return { ok: false, error: "Couldn't reach the AI. Please try again." };
-  if (!allowed) return { ok: false, error: `That's today's ${FOOD_AI_PER_DAY} AI estimates. Pick common foods or type the numbers.` };
+  if (!allowed) return { ok: false, error: "That's a lot of estimates for one day. Pick common foods or type the numbers." };
   return estimateMeal({ text: text || undefined, image });
+}
+
+/** Looks a packet's barcode up on Open Food Facts (free and open, no key). Nothing is saved here. */
+export async function lookupBarcode(raw: string, format?: string): Promise<{ ok: true; product: BarcodeProduct } | { ok: false; error: string }> {
+  const { supabase, user } = await requireUser();
+  if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.barcode };
+  const codes = barcodeCandidates(String(raw ?? "").slice(0, 20), typeof format === "string" ? format : undefined);
+  if (!codes.length) return { ok: false, error: "That doesn't look like a barcode. Check the numbers under it." };
+  try {
+    for (const code of codes) {
+      const res = await fetch(`${process.env.OPEN_FOOD_FACTS_URL ?? "https://world.openfoodfacts.org"}/api/v2/product/${code}.json?fields=product_name,product_name_en,generic_name,brands,quantity,serving_size,serving_quantity,nutriments,nutrition_data_per`, {
+        headers: { "User-Agent": "PersonalOS/1.0 (personal tracker)" },
+        signal: AbortSignal.timeout(8000),
+        next: { revalidate: 86400 },
+      });
+      if (res.status === 404) continue;
+      if (!res.ok) return { ok: false, error: "Couldn't reach the food database. Please try again." };
+      const product = parseOffProduct(code, await res.json());
+      if (product) return { ok: true, product };
+    }
+  } catch {
+    return { ok: false, error: "Couldn't reach the food database. Please try again." };
+  }
+  return { ok: false, error: "That product isn't in Open Food Facts yet, or it has no calories listed. Type the numbers from the packet instead." };
 }
 
 const drinkSchema = z.object({

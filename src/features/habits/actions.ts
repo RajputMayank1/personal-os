@@ -5,10 +5,12 @@ import { firstError, habitSchema } from "@/lib/validation";
 import { addDays, isISODate } from "@/lib/calc/dates";
 import { REASONS, type HabitStatus, type SkipReason } from "@/lib/calc/habits";
 import type { ActionResult } from "@/lib/types";
+import { getStreakPlan } from "@/lib/streaks-data";
 
 const done = (message?: string): ActionResult => {
   return { ok: true, message };
 };
+const nextMonth = (date: string) => new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 1)).toISOString().slice(0, 10);
 const isReason = (r: unknown): r is SkipReason => REASONS.some((x) => x.id === r);
 
 /** The days field: one checkbox per weekday, each worth its bit. */
@@ -55,6 +57,14 @@ export async function logHabit(habitId: string, date: string, status: Exclude<Ha
   if (!isISODate(date)) return { ok: false, error: "Invalid date" };
   if (reason != null && (status !== "skip" || !isReason(reason))) return { ok: false, error: "Invalid reason" };
   const { supabase, user } = await requireUser();
+  if (status === "freeze") {
+    // The database allows Pro's number; the free plan's is checked here.
+    const [plan, { count }] = await Promise.all([
+      getStreakPlan(supabase, user),
+      supabase.from("habit_logs").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("habit_id", habitId).eq("status", "freeze").neq("log_date", date).gte("log_date", `${date.slice(0, 7)}-01`).lt("log_date", nextMonth(date)),
+    ]);
+    if ((count ?? 0) >= plan.habitFreezes) return { ok: false, error: plan.pro ? "No streak freezes left this month" : `No streak freezes left this month. Pro gives you more.` };
+  }
   const { error } =
     status === null
       ? await supabase.from("habit_logs").delete().eq("habit_id", habitId).eq("log_date", date).eq("user_id", user.id)

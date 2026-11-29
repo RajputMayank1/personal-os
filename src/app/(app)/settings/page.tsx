@@ -7,18 +7,25 @@ import { NotificationsCard } from "@/features/settings/notifications";
 import { PasswordForm } from "@/features/settings/password";
 import { vapidPublicKey } from "@/lib/push";
 import type { Task, Transaction, UserSettings } from "@/lib/types";
+import { getPinStatus, pinLockAvailable } from "@/lib/pin-lock";
+import { getStreakPlan } from "@/lib/streaks-data";
+import { PinSettings } from "@/features/pin/pin-settings";
+import { AutoFreezeToggle } from "@/features/streaks/streak-bits";
+import { RestoreBackup } from "@/features/backup/restore";
 
 export const metadata = { title: "Settings · Personal OS" };
 
 export default async function SettingsPage() {
   const { supabase, user } = await requireUser();
   const cutoff = new Date(Date.now() - 30 * 864e5).toISOString();
-  const [profile, { data: settings }, { data: tasks }, { data: txs }, { count: devices }] = await Promise.all([
+  const [profile, { data: settings }, { data: tasks }, { data: txs }, { count: devices }, pin, plan] = await Promise.all([
     getProfile(supabase, user.id),
     supabase.from("user_settings").select("*").maybeSingle(),
     supabase.from("tasks").select("id,title,deleted_at").not("deleted_at", "is", null).gte("deleted_at", cutoff),
     supabase.from("transactions").select("id,amount,type,category,description,deleted_at").not("deleted_at", "is", null).gte("deleted_at", cutoff),
     supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+    getPinStatus(supabase),
+    getStreakPlan(supabase, user),
   ]);
   const s = settings as UserSettings | null;
   const deleted = [
@@ -54,7 +61,17 @@ export default async function SettingsPage() {
           devices={devices ?? 0} />
       </Card>
 
-      <Card>
+      <Card id="privacy-lock" className="scroll-mt-20">
+        <CardTitle>Privacy lock</CardTitle>
+        <PinSettings enabled={pin.enabled} lockMinutes={pin.enabled ? pin.lockMinutes : 1} pro={plan.pro} available={pinLockAvailable()} />
+      </Card>
+
+      <Card id="streaks" className="scroll-mt-20">
+        <CardTitle>Streaks</CardTitle>
+        <AutoFreezeToggle on={plan.autoFreeze} pro={plan.pro} habitFreezes={plan.habitFreezes} checkinFreezes={plan.checkinFreezes} />
+      </Card>
+
+      <Card id="data" className="scroll-mt-20">
         <CardTitle>Your data</CardTitle>
         <p className="mb-3 text-sm text-muted">Download everything you&apos;ve recorded. Your data is yours. Check-ins (CSV) includes your journal.</p>
         <div className="flex flex-wrap gap-2 text-sm">
@@ -68,6 +85,11 @@ export default async function SettingsPage() {
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=meals">Meals (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=drinks">Caffeine and alcohol (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=time_entries">Time tracked (CSV)</a>
+        </div>
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2 text-sm font-medium">Backup and restore</p>
+          <p className="mb-3 text-sm text-muted">The “Everything (JSON)” file is a full backup. Keep a copy somewhere safe; restoring it adds back anything missing from your account, without changing what&apos;s already here.</p>
+          <RestoreBackup />
         </div>
       </Card>
 

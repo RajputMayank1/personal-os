@@ -1,11 +1,14 @@
 /* Personal OS service worker: opens the app with no signal and keeps it fast. */
-const VERSION = "v10";
+const VERSION = "v11";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const WARM = ["/", "/health", "/money", "/history", "/insights", "/habits", "/trackers", "/life", "/food", "/study", "/focus", "/goals", "/learn", "/media", "/travel", "/stuff", "/report", "/more", "/journal", "/family", "/money/budgets", "/money/recurring", "/money/savings", "/money/net-worth"];
 const WARM_EVERY_MS = 30 * 60 * 1000;
 let lastWarm = 0;
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icon.svg", "/manifest.webmanifest"];
+// With a privacy PIN on, no copies of your screens are kept (they'd open without the PIN).
+const PRIVATE_FLAG = "/__private";
+const isPrivate = () => caches.open(STATIC).then((c) => c.match(PRIVATE_FLAG)).then((hit) => !!hit);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -53,15 +56,19 @@ self.addEventListener("fetch", (event) => {
         .then((res) => {
           if (res.ok && !res.redirected && res.headers.get("content-type")?.includes("text/html")) {
             const copy = res.clone();
-            caches.open(PAGES).then((c) => c.put(url.pathname + url.search, copy));
+            isPrivate().then((p) => p || caches.open(PAGES).then((c) => c.put(url.pathname + url.search, copy)));
           }
           return res;
         })
         .catch(() =>
-          caches
-            .match(url.pathname + url.search)
-            .then((hit) => hit || caches.match(url.pathname))
-            .then((hit) => hit || caches.match("/offline.html")),
+          isPrivate().then((p) =>
+            p
+              ? caches.match("/offline.html")
+              : caches
+                  .match(url.pathname + url.search)
+                  .then((hit) => hit || caches.match(url.pathname))
+                  .then((hit) => hit || caches.match("/offline.html")),
+          ),
         ),
     );
   }
@@ -70,10 +77,19 @@ self.addEventListener("fetch", (event) => {
 // Once the app has opened with a connection, quietly save the main screens so
 // they also open with no signal. At most every 30 minutes.
 self.addEventListener("message", (event) => {
+  // The privacy PIN was turned on (or is on): drop saved screens and keep none.
+  if (event.data === "private") {
+    event.waitUntil(Promise.all([caches.delete(PAGES), caches.open(STATIC).then((c) => c.put(PRIVATE_FLAG, new Response("1")))]));
+    return;
+  }
+  if (event.data === "public") {
+    event.waitUntil(caches.open(STATIC).then((c) => c.delete(PRIVATE_FLAG)));
+    return;
+  }
   if (event.data !== "warm" || Date.now() - lastWarm < WARM_EVERY_MS) return;
   lastWarm = Date.now();
   event.waitUntil(
-    caches.open(PAGES).then((cache) =>
+    isPrivate().then((p) => p || caches.open(PAGES).then((cache) =>
       Promise.all(
         WARM.map((path) =>
           fetch(path, { credentials: "same-origin" })
@@ -81,7 +97,7 @@ self.addEventListener("message", (event) => {
             .catch(() => undefined),
         ),
       ),
-    ),
+    )),
   );
 });
 

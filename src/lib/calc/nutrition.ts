@@ -26,8 +26,8 @@ export interface Meal {
   protein_g: string | number | null;
   carbs_g: string | number | null;
   fat_g: string | number | null;
-  source: "manual" | "ai_photo" | "ai_text";
-  /** What the AI saw, one food per entry. Null for meals typed in by hand. */
+  source: "manual" | "ai_photo" | "ai_text" | "barcode";
+  /** What the AI saw (or a scanned packet), one food per entry. Null for meals typed in by hand. */
   items?: MealItem[] | null;
 }
 

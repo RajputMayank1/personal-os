@@ -54,12 +54,16 @@ export function dailySeries(entries: EntryLike[], dates: string[]): DayPoint[] {
   });
 }
 
-/** Consecutive logged days ending today (or yesterday, if today isn't logged yet). */
-export function loggingStreak(loggedDates: Set<string>, today: string, addDays: (d: string, n: number) => string): number {
+/**
+ * Consecutive logged days ending today (or yesterday, if today isn't logged
+ * yet). Frozen days keep the streak going without adding to it.
+ */
+export function loggingStreak(loggedDates: Set<string>, today: string, addDays: (d: string, n: number) => string, frozen: Set<string> = new Set()): number {
   let d = loggedDates.has(today) ? today : addDays(today, -1);
   let n = 0;
-  while (loggedDates.has(d)) {
-    n++;
+  for (let i = 0; i < 5000; i++) {
+    if (loggedDates.has(d)) n++;
+    else if (!frozen.has(d)) break;
     d = addDays(d, -1);
   }
   return n;

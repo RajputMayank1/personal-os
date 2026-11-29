@@ -10,7 +10,9 @@ import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
 import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
-import { aiAllowed } from "@/lib/pro";
+import { aiAllowed, isPro } from "@/lib/pro";
+import { getPinStatus, isUnlocked, unlockSeconds } from "@/lib/pin-lock";
+import { AutoLock, PinLockScreen } from "@/features/pin/pin-lock";
 import { PlayAppFlag } from "@/features/pro/play-app";
 import { getRunningStudy } from "@/lib/study-data";
 import { daysUntil } from "@/lib/calc/study";
@@ -18,12 +20,27 @@ import { StudyLock, type LockInfo } from "@/features/study/lock-screen";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
-  const [profile, study, { data: accounts }, { data: habits }] = await Promise.all([
+
+  // Privacy lock: until the PIN is entered on this device, the app is only the lock screen.
+  // Fetched alongside everything else; nothing below reaches the phone while it's locked.
+  const pinP = getPinStatus(supabase);
+  const dataP = Promise.all([
     getProfile(supabase, user.id),
     getRunningStudy(supabase, user.id),
     supabase.from("accounts").select("*").order("created_at"),
     supabase.from("habits").select("id,name,kind").eq("archived", false).order("sort_order"),
   ]);
+  const pin = await pinP;
+  if (!(await isUnlocked(user, pin))) {
+    return (
+      <div className="min-h-dvh">
+        <PinLockScreen length={pin.length} email={user.email ?? ""} justSignedIn={!!user.signedInAt && user.signedInAt > Date.now() / 1000 - 600} />
+        <Toaster />
+      </div>
+    );
+  }
+
+  const [profile, study, { data: accounts }, { data: habits }] = await dataP;
   const today = localToday(profile.timezone);
 
   // Extreme study mode: while a session runs, the whole app is this one screen.
@@ -56,7 +73,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         currency={profile.currency}
         habits={(habits ?? []) as HabitRef[]}
         ai={await aiAllowed(supabase, user)}
+        pro={await isPro(supabase, user)}
       />
+      {pin.enabled && <AutoLock lockMinutes={pin.lockMinutes} renewMs={Math.min(30_000, (unlockSeconds(pin.lockMinutes) - 25) * 1000)} />}
       {/* DataSync first: its effect starts fetching every screen before the splash starts waiting on them. */}
       <DataSync />
       <BootSplash />

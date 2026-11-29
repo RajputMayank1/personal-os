@@ -9,6 +9,7 @@ import { DeleteButton, FormMessage, SubmitButton } from "@/components/form-bits"
 import { Button, Field, cn, inputClass } from "@/components/ui";
 import { COMMON_FOODS, ITEM_QTYS, MEAL_TYPES, itemTotals, type Meal, type MealItem, type MealType } from "@/lib/calc/nutrition";
 import { deleteMeal, estimateMealAction, saveMeal } from "./actions";
+import { BarcodeButton } from "./barcode";
 
 /** Shrinks a photo in the browser (max 1024 px, JPEG) so it uploads fast and fits the limit. */
 async function shrink(file: File): Promise<Blob> {
@@ -25,7 +26,7 @@ type Nums = { description: string; calories: string; protein_g: string; carbs_g:
 const empty: Nums = { description: "", calories: "", protein_g: "", carbs_g: "", fat_g: "" };
 const str = (v: unknown) => (v == null ? "" : String(Number(v)));
 
-export function MealForm({ date, ai, meal, defaultMeal, onDone, compact, proHint }: { date: string; ai: boolean; meal?: Meal; defaultMeal?: MealType; onDone?: () => void; compact?: boolean; /** AI is set up but you're on the free plan. */ proHint?: boolean }) {
+export function MealForm({ date, ai, meal, defaultMeal, onDone, compact, proHint, barcode }: { date: string; ai: boolean; meal?: Meal; defaultMeal?: MealType; onDone?: () => void; compact?: boolean; /** AI is set up but you're on the free plan. */ proHint?: boolean; /** Barcode scanning: true with Pro, false shows the Pro link, undefined hides it. */ barcode?: boolean }) {
   const [v, setV] = useState<Nums>(meal ? { description: meal.description, calories: str(meal.calories), protein_g: str(meal.protein_g), carbs_g: str(meal.carbs_g), fat_g: str(meal.fat_g) } : empty);
   const [source, setSource] = useState<Meal["source"]>(meal?.source ?? "manual");
   const [type, setType] = useState<MealType>(meal?.meal ?? defaultMeal ?? "snack");
@@ -66,6 +67,21 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact, proHint
       carbs_g: add(x.carbs_g, f.carbs),
       fat_g: add(x.fat_g, f.fat),
     }));
+  };
+
+  /** A scanned packet: one more food in the meal. */
+  const addItem = (item: MealItem) => {
+    const name = item.name;
+    if (items) updateItems([...items, item].slice(0, 20));
+    else {
+      const blank = !v.calories && !v.protein_g && !v.carbs_g && !v.fat_g;
+      const add = (a: string, b: number) => String(Math.round(((Number(a) || 0) + b) * 10) / 10);
+      setV((x) => ({ ...x, calories: add(x.calories, item.calories), protein_g: add(x.protein_g, item.protein_g), carbs_g: add(x.carbs_g, item.carbs_g), fat_g: add(x.fat_g, item.fat_g) }));
+      // Typed numbers have no foods list to add to, so only start one when the meal is empty.
+      if (blank) setItems([item]);
+    }
+    setV((x) => ({ ...x, description: (x.description ? `${x.description}, ${name}` : name).slice(0, 200) }));
+    if (source === "manual") setSource("barcode");
   };
 
   const estimate = async (file?: File) => {
@@ -126,6 +142,7 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact, proHint
         <Button type="button" variant="secondary" onClick={() => setShowFoods((s) => !s)} aria-expanded={showFoods}>
           Common foods
         </Button>
+        {barcode !== undefined && <BarcodeButton pro={barcode} onAdd={addItem} />}
         {!ai && proHint && (
           <Link href="/pro" className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-dashed border-accent/40 px-3 text-sm text-accent sm:h-9">
             <Camera className="size-4" /> Photo estimates with Pro
@@ -216,14 +233,14 @@ export function MealForm({ date, ai, meal, defaultMeal, onDone, compact, proHint
   );
 }
 
-function MealRow({ meal, ai }: { meal: Meal; ai: boolean }) {
+function MealRow({ meal, ai, barcode }: { meal: Meal; ai: boolean; barcode?: boolean }) {
   const [editing, setEditing] = useState(false);
   const { run, pending } = useMutation();
   const info = MEAL_TYPES.find((m) => m.id === meal.meal)!;
   if (editing)
     return (
       <li className="py-3">
-        <MealForm date={meal.eaten_on} ai={ai} meal={meal} onDone={() => setEditing(false)} />
+        <MealForm date={meal.eaten_on} ai={ai} meal={meal} onDone={() => setEditing(false)} barcode={barcode} />
       </li>
     );
   const macros = [meal.protein_g != null && `${Number(meal.protein_g)}g protein`, meal.carbs_g != null && `${Number(meal.carbs_g)}g carbs`, meal.fat_g != null && `${Number(meal.fat_g)}g fat`].filter(Boolean).join(" · ");
@@ -238,7 +255,7 @@ function MealRow({ meal, ai }: { meal: Meal; ai: boolean }) {
           {info.label}
           {meal.calories != null && ` · ${meal.calories} kcal`}
           {macros && ` · ${macros}`}
-          {meal.source !== "manual" && " · AI estimate"}
+          {meal.source === "barcode" ? " · Scanned" : meal.source !== "manual" && " · AI estimate"}
         </p>
       </div>
       <button type="button" onClick={() => setEditing(true)} aria-label={`Edit ${meal.description}`} className="rounded p-1 text-muted hover:bg-surface-2">
@@ -249,19 +266,19 @@ function MealRow({ meal, ai }: { meal: Meal; ai: boolean }) {
   );
 }
 
-export function MealList({ meals, ai }: { meals: Meal[]; ai: boolean }) {
+export function MealList({ meals, ai, barcode }: { meals: Meal[]; ai: boolean; barcode?: boolean }) {
   const order = MEAL_TYPES.map((m) => m.id);
   const sorted = [...meals].sort((a, b) => order.indexOf(a.meal) - order.indexOf(b.meal));
   return (
     <ul className="divide-y divide-border">
       {sorted.map((m) => (
-        <MealRow key={m.id} meal={m} ai={ai} />
+        <MealRow key={m.id} meal={m} ai={ai} barcode={barcode} />
       ))}
     </ul>
   );
 }
 
-/** What the AI saw, one food per row, with a portion picker for each. */
+/** What the AI saw (or what was scanned), one food per row, with a portion picker for each. */
 function ItemList({ items, onChange }: { items: MealItem[]; onChange: (items: MealItem[]) => void }) {
   return (
     <ul className="min-w-0 flex-1 divide-y divide-border rounded-lg border border-border text-sm" aria-label="Foods in this meal">

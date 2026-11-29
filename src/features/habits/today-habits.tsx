@@ -9,7 +9,7 @@ import { logHabit } from "./actions";
 import { useHabitLogs } from "./use-habit-logs";
 
 /** The habits due on a day (today unless you pass a past date); one tap to tick each off. */
-export function TodayHabits({ habits, logs: serverLogs, today, past = false }: { habits: Habit[]; logs: HabitLog[]; today: string; /** `today` is a day you missed: word it that way. */ past?: boolean }) {
+export function TodayHabits({ habits, logs: serverLogs, today, past = false, freezes }: { habits: Habit[]; logs: HabitLog[]; today: string; /** `today` is a day you missed: word it that way. */ past?: boolean; /** Freezes a month on your plan. */ freezes?: number }) {
   const { run } = useMutation();
   const [logs, apply] = useHabitLogs(serverLogs);
   if (habits.length === 0) {
@@ -20,7 +20,7 @@ export function TodayHabits({ habits, logs: serverLogs, today, past = false }: {
       </Link>
     );
   }
-  const rows = habits.map((h) => ({ h, s: habitStats(h, logs, today) })).filter(({ s }) => s.todayDue && !s.paused);
+  const rows = habits.map((h) => ({ h, s: habitStats(h, logs, today, freezes) })).filter(({ s }) => s.todayDue && !s.paused);
   if (rows.length === 0) return <p className="text-sm text-muted">{past ? "Nothing was due on this day." : "Nothing due today. Enjoy the rest day."}</p>;
   const doneCount = rows.filter(({ s }) => s.today === "done").length;
 
