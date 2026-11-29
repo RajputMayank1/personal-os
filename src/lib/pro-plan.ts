@@ -16,9 +16,10 @@ export const PRO_FEATURES = [
   { title: "Monthly report", body: "Your month across every area, compared with the last, printable as a PDF" },
   { title: "Unlimited trackers", body: `Up to 20 custom trackers (free has ${FREE_TRACKERS})` },
   { title: "Family", body: "Start a household with a shared grocery list and to-dos. People you invite join free" },
+  { title: "Connected apps", body: "Strava and Fitbit workouts, steps, sleep and weight, synced automatically" },
 ] as const;
 
-export type ProFeature = "ai" | "patterns" | "experiments" | "report" | "trackers" | "family";
+export type ProFeature = "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "connections";
 
 export const PRO_PITCH: Record<ProFeature, string> = {
   ai: "AI help is part of Pro.",
@@ -27,4 +28,5 @@ export const PRO_PITCH: Record<ProFeature, string> = {
   report: "The monthly report is part of Pro.",
   trackers: `The free plan includes ${FREE_TRACKERS} custom trackers. Pro gives you up to 20.`,
   family: "Starting a household is part of Pro. Joining one with an invite code is free.",
+  connections: "Connecting Strava and Fitbit is part of Pro.",
 };
