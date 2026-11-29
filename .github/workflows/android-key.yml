@@ -1,0 +1,72 @@
+# Makes the upload key that signs the Play app. Run it ONCE.
+#
+# Before running: add a repository secret ANDROID_KEYSTORE_PASSWORD
+# (Settings → Secrets and variables → Actions → New repository secret).
+# Then Actions → "Android upload key" → Run workflow. The key is attached to the
+# run under "Artifacts" for 1 day. See docs/PLAY_STORE.md, step 2.
+name: Android upload key
+
+on:
+  workflow_dispatch:
+    inputs:
+      your_name:
+        description: "Your name or business name (stored inside the key; not shown on the store)"
+        required: true
+        default: "Personal OS"
+
+permissions:
+  contents: read
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is already set, so you already have an upload key. Making a new one would stop your builds matching what Play expects. If you really lost the old key, delete that secret first and ask Google for an upload key reset (Play Console → App integrity)."
+            exit 1
+          fi
+          if [ "${#KS_PASS}" -lt 12 ]; then
+            echo "::error::Add a repository secret ANDROID_KEYSTORE_PASSWORD of at least 12 characters first (docs/PLAY_STORE.md, step 2)."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Make the key
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          OWNER: ${{ inputs.your_name }}
+        run: |
+          mkdir out
+          cn=$(printf '%s' "$OWNER" | tr -d ',=+<>#;"\\' | cut -c1-60)
+          keytool -genkeypair -keystore out/upload-key.jks -storetype PKCS12 -alias upload \
+            -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=${cn:-Personal OS}" \
+            -storepass:env KS_PASS -keypass:env KS_PASS
+          base64 -w0 out/upload-key.jks > out/upload-key-base64.txt
+          fp=$(keytool -list -v -keystore out/upload-key.jks -alias upload -storepass:env KS_PASS | sed -n 's/.*SHA256: *//p')
+          printf 'Upload key SHA-256 fingerprint:\n%s\n\nKeep upload-key.jks and its password somewhere safe (a password manager and a second copy).\nPaste the whole of upload-key-base64.txt into a repository secret named ANDROID_KEYSTORE_BASE64.\nThen delete this download.\n' "$fp" > out/README.txt
+          {
+            echo "## Upload key made"
+            echo
+            echo "1. Download **android-upload-key** from Artifacts below and unzip it."
+            echo "2. Open \`upload-key-base64.txt\`, copy everything, and save it as the repository secret \`ANDROID_KEYSTORE_BASE64\`."
+            echo "3. Save \`upload-key.jks\` and your password somewhere safe."
+            echo "4. Delete the artifact (bin icon next to it). It is removed automatically after 1 day anyway."
+            echo
+            echo "Upload key SHA-256: \`$fp\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-upload-key
+          path: out/
+          retention-days: 1

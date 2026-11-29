@@ -1,0 +1,128 @@
+# Builds the Google Play app (.aab) in the cloud, so no Android Studio is needed.
+#
+# Run it from GitHub: Actions → "Android app" → Run workflow.
+# Needs (Settings → Secrets and variables → Actions):
+#   variable APP_HOST                  your site's domain, e.g. personal-os.vercel.app
+#   secret   ANDROID_KEYSTORE_BASE64   made by the "Android upload key" workflow
+#   secret   ANDROID_KEYSTORE_PASSWORD the password you chose for that key
+# The signed .aab is attached to the run under "Artifacts". See docs/PLAY_STORE.md.
+#
+# On pull requests that touch the Android files it does a test build signed with a
+# throwaway key, to check the build still works. That build is not for uploading.
+name: Android app
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version shown on the store page (e.g. 1.0.0, then 1.0.1 for the next upload)"
+        required: true
+        default: "1.0.0"
+  pull_request:
+    paths:
+      - "android/**"
+      - "public/icons/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check settings
+        if: env.RELEASE == 'true'
+        env:
+          APP_HOST: ${{ vars.APP_HOST }}
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=0
+          [ -n "$APP_HOST" ] || { echo "::error::Add a repository variable named APP_HOST (your site's domain, e.g. personal-os.vercel.app)."; missing=1; }
+          [ -n "$KS" ] || { echo "::error::Secret ANDROID_KEYSTORE_BASE64 is missing. Run the 'Android upload key' workflow first (docs/PLAY_STORE.md, step 2)."; missing=1; }
+          [ -n "$KS_PASS" ] || { echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing (docs/PLAY_STORE.md, step 2)."; missing=1; }
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: android/package-lock.json
+
+      - name: Install the Android project generator
+        working-directory: android
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate the Android project (icon, splash, colours from the app)
+        working-directory: android
+        env:
+          APP_HOST: ${{ env.RELEASE == 'true' && vars.APP_HOST || 'example.com' }}
+          ICONS_BASE: http://127.0.0.1:8765
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+        run: |
+          # Icons come from this commit's public/ folder, not the live site.
+          python3 -m http.server 8765 --bind 127.0.0.1 -d ../public > /dev/null 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/icons/icon-512.png -o /dev/null && break; sleep 0.5; done
+          node generate.mjs
+
+      - name: Put the signing key in place
+        working-directory: android/project
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ env.RELEASE == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || 'throwaway-test-key' }}
+        run: |
+          if [ "$RELEASE" = "true" ]; then
+            printf '%s' "$KS" | base64 -d > upload-key.jks
+          else
+            keytool -genkeypair -keystore upload-key.jks -alias upload -keyalg RSA -keysize 2048 -validity 1 \
+              -dname "CN=Test build not for upload" -storepass:env KS_PASS -keypass:env KS_PASS
+          fi
+          keytool -list -keystore upload-key.jks -alias upload -storepass:env KS_PASS > /dev/null \
+            || { echo "::error::The key or its password is wrong: ANDROID_KEYSTORE_PASSWORD must be the password used when the key was made, and the key must have the alias 'upload'."; exit 1; }
+
+      - name: Build
+        working-directory: android/project
+        run: ./gradlew --no-daemon bundleRelease
+
+      - name: Sign
+        working-directory: android/project
+        env:
+          KS_PASS: ${{ env.RELEASE == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || 'throwaway-test-key' }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
+        run: |
+          mkdir -p ../out
+          out="../out/personal-os-${VERSION_NAME}-code${GITHUB_RUN_NUMBER}.aab"
+          [ "$RELEASE" = "true" ] || out="../out/TEST-ONLY-personal-os-code${GITHUB_RUN_NUMBER}.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$out"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload-key.jks \
+            -storepass:env KS_PASS -keypass:env KS_PASS "$out" upload > /dev/null
+          jarsigner -verify "$out" | grep -q "jar verified" || { echo "::error::Signing failed"; exit 1; }
+          fp=$(keytool -list -v -keystore upload-key.jks -alias upload -storepass:env KS_PASS | sed -n 's/.*SHA256: *//p')
+          rm -f upload-key.jks
+          {
+            echo "## Android app built"
+            echo
+            echo "- File: \`$(basename "$out")\` (download it from **Artifacts** below)"
+            echo "- Version: ${VERSION_NAME} (version code ${GITHUB_RUN_NUMBER})"
+            echo "- Upload key SHA-256: \`$fp\`"
+            [ "$RELEASE" = "true" ] || echo "- This is a test build signed with a throwaway key. Don't upload it to Play."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RELEASE == 'true' && 'play-store-aab' || 'test-build' }}
+          path: android/out/*.aab
+          retention-days: ${{ env.RELEASE == 'true' && 30 || 3 }}
+          if-no-files-found: error
