@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPush, vapidPublicKey } from "@/lib/push";
 import { collectReminders, loadReminderData, weeksNeeded } from "@/lib/reminders-data";
 import { weekBatch } from "@/lib/motivation-batch";
+import { syncDue } from "@/lib/connect/sync";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -24,6 +25,8 @@ function authorised(req: NextRequest): boolean {
  */
 async function run(req: NextRequest) {
   if (!authorised(req)) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+  // Connected apps (Strava, Fitbit) ride along on this schedule: each syncs about once an hour.
+  after(() => syncDue(createAdminClient()).catch((e) => console.error("app sync failed", e)));
   if (!vapidPublicKey()) return NextResponse.json({ error: "VAPID keys are not set" }, { status: 503 });
 
   const admin = createAdminClient();
