@@ -163,6 +163,15 @@ export default async function TodayPage() {
         </Link>
       )}
 
+      {["12", "01"].includes(today.slice(5, 7)) && (
+        <Link href="/wrapped" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+          <span>
+            <b>Your {today.slice(5, 7) === "12" ? Number(today.slice(0, 4)) : Number(today.slice(0, 4)) - 1} Wrapped is here.</b> Your year as a story of cards to share.
+          </span>
+          <span className="ml-3 shrink-0 font-medium text-accent">Open</span>
+        </Link>
+      )}
+
       {[0, 1].includes(new Date(`${today}T00:00:00Z`).getUTCDay()) && (
         <Link href="/review" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>
