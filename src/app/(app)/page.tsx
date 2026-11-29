@@ -6,6 +6,7 @@ import { cashFlow, formatMoney } from "@/lib/calc/finance";
 import { dailySeries, hasCheckin, loggingStreak, sustainedLowMood } from "@/lib/calc/insights";
 import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
 import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
+import { PastDayButton } from "@/components/day-picker";
 import { CheckinForm } from "@/features/checkin/checkin-form";
 import { TopTasks } from "@/features/tasks/top-tasks";
 import { HealthCard } from "@/features/health/health-card";
@@ -140,6 +141,7 @@ export default async function TodayPage() {
             {streak > 0 && <> · {streak}-day check-in streak</>}
           </>
         }
+        action={<PastDayButton today={today} />}
       />
 
       <Card>

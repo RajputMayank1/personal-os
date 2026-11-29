@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, formatLongDate, isISODate, localHour, localToday } from "@/lib/calc/dates";
@@ -7,6 +6,7 @@ import { getFood, getFoodGoals, getKitchen } from "@/lib/food-data";
 import { aiAllowed } from "@/lib/pro";
 import { aiEnabled } from "@/lib/ai/provider";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
+import { DayPicker } from "@/components/day-picker";
 import { AddSection } from "@/features/life/add-section";
 import { MealForm, MealList } from "@/features/food/meal-form";
 import { DrinkButtons, DrinkForm, DrinkList } from "@/features/food/drinks";
@@ -33,24 +33,14 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   const weekAlcohol = Math.round(food.drinks.reduce((s, d) => s + Number(d.alcohol_units ?? 0), 0) * 10) / 10;
   const ai = await aiAllowed(supabase, user);
   const proHint = !ai && aiEnabled();
-  const nav = (d: string) => (d === today ? "/food" : `/food?date=${d}`);
 
   return (
     <div className="space-y-5">
       <PageHeader title="Food" sub="Meals, caffeine, alcohol, fasting and your kitchen" />
 
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <Link href={nav(addDays(date, -1))} className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2">
-          ← Earlier
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{date === today ? "Today" : formatLongDate(date)}</span>
-        {date < today ? (
-          <Link href={nav(addDays(date, 1))} className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2">
-            Later →
-          </Link>
-        ) : (
-          <span className="w-[74px]" />
-        )}
+        <DayPicker date={date} today={today} base="/food" />
       </div>
 
       <Card>

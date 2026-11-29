@@ -20,7 +20,7 @@ const METHODS = [
   ["other", "Other"],
 ] as const;
 
-export function TransactionForm({ accounts, today, onDone }: { accounts: Account[]; today: string; onDone?: () => void }) {
+export function TransactionForm({ accounts, today, date, onDone }: { accounts: Account[]; today: string; /** The day it starts on; today if left out. */ date?: string; onDone?: () => void }) {
   const [kind, setKind] = useState<Kind>("expense");
   const { state, onSubmit } = useFormAction(addTransaction, {
     clearOnSubmit: true,
@@ -59,7 +59,7 @@ export function TransactionForm({ accounts, today, onDone }: { accounts: Account
           <input name="amount" required inputMode="decimal" placeholder="0" autoComplete="off" className={inputClass} />
         </Field>
         <Field label="Date">
-          <input type="date" name="occurred_on" required defaultValue={today} max={today} className={inputClass} />
+          <input type="date" name="occurred_on" required defaultValue={date ?? today} max={today} className={inputClass} />
         </Field>
       </div>
 

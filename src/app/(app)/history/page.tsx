@@ -7,6 +7,7 @@ import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/date
 import { formatDuration, sleepMinutes } from "@/lib/calc/sleep";
 import { cashFlow, formatMoney } from "@/lib/calc/finance";
 import { Card, CardTitle, PageHeader, cn } from "@/components/ui";
+import { PastDayButton } from "@/components/day-picker";
 import { Heatmap } from "@/components/heatmap";
 import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
@@ -53,9 +54,12 @@ export default async function HistoryPage() {
         title="History"
         sub={`${logged} of the last ${DAYS} days logged`}
         action={
-          <Link href="/journal" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-surface-2">
-            Journal
-          </Link>
+          <div className="flex gap-2">
+            <PastDayButton today={today} label="Pick a day" />
+            <Link href="/journal" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm hover:bg-surface-2">
+              Journal
+            </Link>
+          </div>
         }
       />
       <Card className="mb-5">

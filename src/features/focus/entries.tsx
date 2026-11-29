@@ -32,7 +32,7 @@ export function EntryList({ entries, timeZone }: { entries: TimeEntry[]; timeZon
   );
 }
 
-export function ManualTimeForm({ labels, deep = true }: { labels?: string[]; deep?: boolean } = {}) {
+export function ManualTimeForm({ labels, deep = true, defaultStart }: { labels?: string[]; deep?: boolean; /** datetime-local value to start from, e.g. "2026-11-20T09:00" for a past day. */ defaultStart?: string } = {}) {
   const { state, onSubmit, pending } = useFormAction(addManualTime, { resetOnSuccess: true });
   return (
     <form
@@ -56,7 +56,7 @@ export function ManualTimeForm({ labels, deep = true }: { labels?: string[]; dee
           )}
         </Field>
         <Field label="Started">
-          <input name="start" type="datetime-local" required className={inputClass} />
+          <input name="start" type="datetime-local" required defaultValue={defaultStart} className={inputClass} />
         </Field>
         <Field label="Minutes">
           <input name="minutes" inputMode="numeric" required placeholder="45" className={inputClass} />

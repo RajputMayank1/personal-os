@@ -8,8 +8,8 @@ import { habitStats, type Habit, type HabitLog } from "@/lib/calc/habits";
 import { logHabit } from "./actions";
 import { useHabitLogs } from "./use-habit-logs";
 
-/** Today's due habits; one tap to tick each off. */
-export function TodayHabits({ habits, logs: serverLogs, today }: { habits: Habit[]; logs: HabitLog[]; today: string }) {
+/** The habits due on a day (today unless you pass a past date); one tap to tick each off. */
+export function TodayHabits({ habits, logs: serverLogs, today, past = false }: { habits: Habit[]; logs: HabitLog[]; today: string; /** `today` is a day you missed: word it that way. */ past?: boolean }) {
   const { run } = useMutation();
   const [logs, apply] = useHabitLogs(serverLogs);
   if (habits.length === 0) {
@@ -21,7 +21,7 @@ export function TodayHabits({ habits, logs: serverLogs, today }: { habits: Habit
     );
   }
   const rows = habits.map((h) => ({ h, s: habitStats(h, logs, today) })).filter(({ s }) => s.todayDue && !s.paused);
-  if (rows.length === 0) return <p className="text-sm text-muted">Nothing due today. Enjoy the rest day.</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted">{past ? "Nothing was due on this day." : "Nothing due today. Enjoy the rest day."}</p>;
   const doneCount = rows.filter(({ s }) => s.today === "done").length;
 
   return (
@@ -62,7 +62,7 @@ export function TodayHabits({ habits, logs: serverLogs, today }: { habits: Habit
         })}
       </ul>
       <p className="mt-2 text-xs text-muted">
-        {doneCount === rows.length ? "All done for today. 🎉" : `${doneCount} of ${rows.length} done`}
+        {doneCount === rows.length ? (past ? "All done that day. 🎉" : "All done for today. 🎉") : `${doneCount} of ${rows.length} done`}
         {rows.some(({ s }) => s.freezable) && (
           <>
             {" · "}
