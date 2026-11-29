@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, dateRange } from "@/lib/calc/dates";
 import { formatMoney } from "@/lib/calc/finance";
-import { buildFactors, buildRows, findPatterns, type PatternEntry, type PatternTx } from "@/lib/calc/patterns";
+import { buildFactors, buildRows, findPatterns, spendFactor, stressFactor, type PatternEntry, type PatternTx } from "@/lib/calc/patterns";
 import { hasCheckin } from "@/lib/calc/insights";
 import { getHabits } from "@/lib/habits-data";
 import { getHealthGoals } from "@/lib/health-goals";
@@ -33,6 +33,12 @@ export async function loadRows(supabase: SupabaseClient, from: string, to: strin
 
 /** Patterns across your trackers over the last 90 days. */
 export async function loadPatterns(supabase: SupabaseClient, userId: string, today: string, currency: string, timeZone = "Asia/Kolkata") {
+  const { findings, checkins, days } = await loadPatternContext(supabase, userId, today, currency, timeZone);
+  return { findings, checkins, days };
+}
+
+/** Patterns plus the 90 days of numbers they were found in, for the Coach to reuse. */
+export async function loadPatternContext(supabase: SupabaseClient, userId: string, today: string, currency: string, timeZone = "Asia/Kolkata") {
   const from = addDays(today, -(PATTERN_DAYS - 1));
   const dates = dateRange(from, today);
   const [goals, habitData, { data: workouts }, { rows, checkins }, trackerData, foodGoals, { data: drinks }, time, deepGoal, { data: reading }] = await Promise.all([
@@ -49,6 +55,8 @@ export async function loadPatterns(supabase: SupabaseClient, userId: string, tod
   ]);
   const read = readingFactor((reading ?? []) as ReadingLog[], today);
   const deep = deepWorkFactor(time.entries.filter((e) => e.ended_at), from, today, timeZone, deepGoal);
+  const money = (n: number) => formatMoney(Math.round(n), currency);
+  const bigSpend = spendFactor(rows, dates, today, money);
   const factors = buildFactors({
     dates,
     rows,
@@ -59,8 +67,14 @@ export async function loadPatterns(supabase: SupabaseClient, userId: string, tod
     goals,
     trackers: trackerData.trackers,
     trackerEntries: trackerData.entries,
-    extra: [...drinkFactors((drinks ?? []) as Drink[], today, foodGoals.caffeine_cutoff), ...(deep ? [deep] : []), ...(read ? [read] : [])],
+    extra: [
+      ...drinkFactors((drinks ?? []) as Drink[], today, foodGoals.caffeine_cutoff),
+      ...(deep ? [deep] : []),
+      ...(read ? [read] : []),
+      ...(bigSpend ? [bigSpend] : []),
+      stressFactor(rows, today),
+    ],
   });
-  const findings = findPatterns(dates, rows, factors, (n) => formatMoney(Math.round(n), currency));
-  return { findings, checkins, days: PATTERN_DAYS };
+  const findings = findPatterns(dates, rows, factors, money);
+  return { findings, checkins, days: PATTERN_DAYS, from, dates, rows, goals, habitData, workouts: (workouts ?? []).map((w) => w.done_on as string), time, deepGoal };
 }
