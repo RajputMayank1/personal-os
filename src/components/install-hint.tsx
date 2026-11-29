@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Logo } from "./logo";
+import { isPlayApp } from "@/features/pro/play-app";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -20,7 +21,9 @@ export function InstallHint() {
   useEffect(() => {
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      // Already inside the Google Play app.
+      isPlayApp();
     const phone = window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches;
     let hidden = false;
     try {

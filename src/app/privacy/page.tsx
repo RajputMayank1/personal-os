@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy policy · Personal OS" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="28 November 2026">
+    <LegalPage title="Privacy policy" updated="29 November 2026">
       <p>
         Personal OS is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
         This page explains what is stored, why, and the control you have over it.
@@ -76,6 +76,27 @@ export default function PrivacyPage() {
       <p>
         Once a week the app may also ask the AI to write a set of general motivational notifications that everyone receives. Nothing about you or your data is part of that request. The morning
         message that reacts to what you logged yesterday is worked out by the app itself and never sent to AI.
+      </p>
+
+      <h2>Camera and barcodes</h2>
+      <p>
+        The camera is only used while you scan a food barcode or take a meal photo, and only after you allow it. A scanned
+        barcode number is looked up on Open Food Facts, a free public food database, to find the product&apos;s calories;
+        nothing about you is sent with it. Nothing is recorded or kept from the camera itself.
+      </p>
+
+      <h2>Paying for Pro</h2>
+      <p>
+        Pro is bought on the website, not in the Android app. Payments are handled by Razorpay, which receives your card or
+        UPI details directly; we never see or store them. We keep only which plan you chose, whether it is active and until when, and
+        Razorpay&apos;s reference for it.
+      </p>
+
+      <h2>The Android app</h2>
+      <p>
+        The Google Play app opens this same website in Chrome, full screen, so everything on this page applies to it. It
+        asks for no extra permissions beyond notifications (only if you turn reminders on) and the camera (only when you
+        scan or take a photo). Uninstalling the app does not delete your account; use Settings or the deletion page below.
       </p>
 
       <h2>Cookies</h2>
