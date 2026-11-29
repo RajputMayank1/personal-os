@@ -1,0 +1,70 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import { aiProvider } from "@/lib/ai/provider";
+import { geminiJson, geminiMessage, type GeminiFailure } from "@/lib/ai/gemini";
+import { cleanPlan, MAX_INSIGHTS, MAX_STEPS, type CoachPlan } from "@/lib/calc/coach";
+
+const AiPlan = z.object({
+  summary: z.string().describe("Two or three sentences on how the week went overall, using the life score and areas"),
+  focus: z.string().describe("The one thing to focus on next week, one short sentence"),
+  insights: z
+    .array(z.object({ title: z.string().describe("3 to 6 words"), body: z.string().describe("One or two sentences tying two areas together, with the numbers") }))
+    .describe(`3 to ${MAX_INSIGHTS} insights`),
+  plan: z
+    .array(
+      z.object({
+        when: z.string().describe('Which days or time, e.g. "Every day", "Mon, Wed, Fri", "Sunday evening"'),
+        area: z.string().describe("One or two words: Sleep, Money, Habits, Focus, Body, Mind, Experiment…"),
+        action: z.string().describe("A small, specific thing to do, starting with a verb"),
+        why: z.string().describe("Why, from their own numbers"),
+      }),
+    )
+    .describe(`4 to ${MAX_STEPS} steps`),
+});
+
+const SYSTEM = `You are a warm, practical life coach inside a personal tracking app. You get one person's numbers: a weekly life score (0-100) built from six areas (mind, sleep, body, habits, focus, money), how this week compares with last, patterns and correlations found in their last 90 days, their habits, goals and budgets. Most users are in India.
+
+Write their plan for the coming week:
+- summary: how the week went, honestly and kindly.
+- insights: the most useful connections in their data, especially across areas (e.g. "You sleep 40 minutes less on nights after you spend ₹2,000+"). Quote the numbers given. Say "tends to" or "is linked with", never that one thing causes another.
+- plan: 4 to ${MAX_STEPS} small, concrete steps spread across the week, aimed at the weakest areas and at testing the strongest patterns. Each must be doable in under 30 minutes a day.
+- focus: the single most important step.
+
+Use only the facts given; never invent numbers. Plain, encouraging English addressed to "you". No medical, diagnostic or investment advice; if mood is very low for a long time, gently suggest talking to someone they trust or a professional. No emoji, no markdown.`;
+
+export type CoachAiResult = { ok: true; plan: CoachPlan } | { ok: false; error: string };
+
+/** Asks the AI to write the week's plan from the facts (numbers only, never journal text). */
+export async function aiCoachPlan(facts: string): Promise<CoachAiResult> {
+  const provider = aiProvider();
+  if (!provider) return { ok: false, error: "AI isn't set up" };
+  const fail = (reason?: GeminiFailure): CoachAiResult => ({
+    ok: false,
+    error: (reason && geminiMessage(reason)) || "The coach couldn't write a plan right now. Please try again later.",
+  });
+  if (provider === "gemini") {
+    const r = await geminiJson(AiPlan, SYSTEM, [{ text: facts }]);
+    if (!r.ok) return fail(r.reason);
+    const plan = cleanPlan(r.data);
+    return plan ? { ok: true, plan } : fail();
+  }
+  try {
+    const res = await new Anthropic({ timeout: 60_000, maxRetries: 1 }).beta.messages.parse({
+      model: process.env.AI_MODEL || "claude-opus-5-5",
+      max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "medium", format: betaZodOutputFormat(AiPlan) },
+      system: SYSTEM,
+      messages: [{ role: "user", content: facts }],
+    });
+    if (res.stop_reason === "refusal" || !res.parsed_output) return fail();
+    const plan = cleanPlan(res.parsed_output);
+    return plan ? { ok: true, plan } : fail();
+  } catch (e) {
+    console.error("Coach AI failed:", e instanceof Error ? e.message : e);
+    return fail();
+  }
+}
