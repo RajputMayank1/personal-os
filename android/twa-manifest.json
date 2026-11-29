@@ -20,7 +20,7 @@
   "splashScreenFadeOutDuration": 300,
   "appVersion": "1.0.0",
   "appVersionCode": 1,
-  "minSdkVersion": 21,
+  "minSdkVersion": 24,
   "fallbackType": "customtabs",
   "enableSiteSettingsShortcut": false,
   "generatorApp": "bubblewrap-cli",
