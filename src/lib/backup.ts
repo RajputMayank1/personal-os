@@ -28,6 +28,7 @@ export const RESTORE_TABLES = [
   "fitness_goals",
   "workout_logs",
   "weekly_reviews",
+  "coach_plans",
   "experiments",
   "experiment_logs",
   "trackers",
@@ -64,6 +65,7 @@ export type RestoreTable = (typeof RESTORE_TABLES)[number];
 /** Tables whose key isn't `id`: a row with the same key is already there. */
 export const CONFLICT_KEYS: Partial<Record<RestoreTable, string>> = {
   weekly_reviews: "user_id,week_end",
+  coach_plans: "user_id,week_start",
   experiment_logs: "experiment_id,log_date",
   tracker_entries: "tracker_id,entry_date",
   net_worth_snapshots: "user_id,month",

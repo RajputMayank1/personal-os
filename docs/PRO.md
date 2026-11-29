@@ -10,7 +10,7 @@ Set in `src/lib/pro-plan.ts` (prices, trial length, free tracker limit, feature 
 
 | Free | Pro |
 | --- | --- |
-| Check-in, money (budgets, recurring, savings, net worth), health, habits, food, focus, goals, learn, life, travel, watchlist, things, journal, history, export, backup and restore, streak freezes (2 a month per habit, 1 for the check-in streak) | All AI (quick log, food photo estimates with no practical daily limit, AI weekly review), barcode scanner, streak protection (5 freezes a month per habit, 3 for the check-in, missed days frozen automatically), privacy PIN lock, Patterns, Experiments, Monthly report, Year Wrapped, up to 20 custom trackers (free: 2), starting a Family household (joining is free) |
+| Check-in, money (budgets, recurring, savings, net worth), health, habits, food, focus, goals, learn, life, travel, watchlist, things, journal, history, export, backup and restore, streak freezes (2 a month per habit, 1 for the check-in streak) | Coach (life score, weekly plan, insights, correlations; AI-written plan when AI is set up), all AI (quick log, food photo estimates with no practical daily limit, AI weekly review), barcode scanner, streak protection (5 freezes a month per habit, 3 for the check-in, missed days frozen automatically), privacy PIN lock, Patterns, Experiments, Monthly report, Year Wrapped, up to 20 custom trackers (free: 2), starting a Family household (joining is free) |
 
 Prices: ₹99/month or ₹799/year, with a one-time 7-day free trial.
 
