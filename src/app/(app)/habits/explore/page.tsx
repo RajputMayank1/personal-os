@@ -74,6 +74,12 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           );
         })}
       </ul>
+      <Link href="/habits/import" className="flex items-center justify-between rounded-2xl border border-dashed border-border p-4 text-sm">
+        <span>
+          <b>Got a template from a friend?</b> <span className="text-muted">Paste their link or code to add their habits.</span>
+        </span>
+        <span className="ml-3 shrink-0 text-accent">Add it</span>
+      </Link>
     </div>
   );
 }

@@ -24,6 +24,7 @@ export const RESTORE_TABLES = [
   "notes",
   "time_entries",
   "habit_challenges",
+  "habit_properties",
   "habits",
   "habit_logs",
   "fitness_goals",

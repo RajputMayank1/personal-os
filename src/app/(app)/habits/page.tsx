@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import Link from "next/link";
-import { Compass, Trophy } from "lucide-react";
+import { Compass, Table2, Trophy } from "lucide-react";
 import { getChallenges, getHabits } from "@/lib/habits-data";
 import { challengeProgress } from "@/lib/calc/challenges";
 import { CATEGORIES, colorOf, findChallenge } from "@/lib/habits/templates";
@@ -42,7 +42,10 @@ export default async function HabitsPage() {
         title="Habits"
         sub="Small things, done most days. Missed one? Use a freeze. Sick or away? Pause."
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link href="/habits/sheet" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface/70 px-3 text-sm font-medium hover:bg-surface-2">
+              <Table2 className="size-4" /> Sheet
+            </Link>
             <Link href="/habits/explore" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface/70 px-3 text-sm font-medium hover:bg-surface-2">
               <Compass className="size-4" /> Ideas
             </Link>
