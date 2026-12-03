@@ -20,6 +20,8 @@ export type Habit = {
   /** Money saved (quit) or saved by doing it (build) each day it's done. */
   money_per_day?: number | null;
   challenge_id?: string | null;
+  /** Your own columns' values, keyed by column id (see lib/habits/properties.ts). */
+  props?: Record<string, unknown> | null;
 };
 export type HabitLog = { habit_id: string; log_date: ISODate; status: HabitStatus; reason: SkipReason | null };
 
