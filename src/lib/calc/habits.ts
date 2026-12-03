@@ -12,6 +12,14 @@ export type Habit = {
   start_date: ISODate;
   archived: boolean;
   sort_order: number;
+  /** One of HABIT_COLOR_IDS; null picks the default. */
+  color?: string | null;
+  time_of_day?: "any" | "morning" | "afternoon" | "evening";
+  goal_value?: number | null;
+  goal_unit?: string | null;
+  /** Money saved (quit) or saved by doing it (build) each day it's done. */
+  money_per_day?: number | null;
+  challenge_id?: string | null;
 };
 export type HabitLog = { habit_id: string; log_date: ISODate; status: HabitStatus; reason: SkipReason | null };
 
@@ -169,3 +177,48 @@ export function skipReasons(logs: HabitLog[]): { reason: SkipReason; count: numb
   for (const l of logs) if ((l.status === "skip" || l.status === "pause") && l.reason) counts.set(l.reason, (counts.get(l.reason) ?? 0) + 1);
   return [...counts].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
 }
+
+export type HabitMonthDay = { date: ISODate; status: HabitStatus | null; due: boolean; future: boolean; before: boolean };
+
+/** The days of a month (YYYY-MM) for one habit, with what happened on each. */
+export function habitMonth(h: Habit, logs: HabitLog[], month: string, today: ISODate): HabitMonthDay[] {
+  const by = new Map(logs.filter((l) => l.habit_id === h.id).map((l) => [l.log_date, l.status]));
+  const first = `${month}-01`;
+  const last = addDays(`${nextMonthOf(month)}-01`, -1);
+  return dateRange(first, last).map((d) => ({ date: d, status: by.get(d) ?? null, due: isDue(h, d), future: d > today, before: d < h.start_date }));
+}
+
+/** "2026-12" -> "2027-01". */
+export function nextMonthOf(month: string): string {
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+/** "2026-01" -> "2025-12". */
+export function prevMonthOf(month: string): string {
+  const y = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+
+/** Times done, and the share of due days done (paused days left out, today only once done), over some days. */
+export function habitTotals(h: Habit, logs: HabitLog[], from: ISODate, to: ISODate, today: ISODate): { done: number; due: number; rate: number | null } {
+  const by = new Map(logs.filter((l) => l.habit_id === h.id).map((l) => [l.log_date, l.status]));
+  let due = 0;
+  let done = 0;
+  const start = from < h.start_date ? h.start_date : from;
+  const end = to > today ? today : to;
+  if (start > end) return { done: 0, due: 0, rate: null };
+  for (const d of dateRange(start, end)) {
+    const s = by.get(d);
+    if (s === "done") done++;
+    if (!isDue(h, d) || s === "pause") continue;
+    if (d === today && s !== "done") continue;
+    due++;
+  }
+  return { done, due, rate: due ? Math.min(100, Math.round((done / due) * 100)) : null };
+}
+
+/** Streak lengths worth celebrating. */
+export const MILESTONES = [3, 7, 14, 21, 30, 50, 66, 100, 150, 200, 365] as const;
+export const milestoneFor = (streak: number) => (MILESTONES as readonly number[]).includes(streak) ? streak : null;

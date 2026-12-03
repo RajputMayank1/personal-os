@@ -1,7 +1,14 @@
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
-import { getHabits } from "@/lib/habits-data";
-import { addDays, dateRange, localToday } from "@/lib/calc/dates";
+import Link from "next/link";
+import { Compass, Trophy } from "lucide-react";
+import { getChallenges, getHabits } from "@/lib/habits-data";
+import { challengeProgress } from "@/lib/calc/challenges";
+import { CATEGORIES, colorOf, findChallenge } from "@/lib/habits/templates";
+import { ChallengeCard } from "@/features/habits/challenge-bits";
+import { HowHabitsWork } from "@/features/habits/how-it-works";
+import { cn } from "@/components/ui";
+import { addDays, dateRange, formatShortDate, localToday } from "@/lib/calc/dates";
 import { REASONS, habitDayScores, skipReasons } from "@/lib/calc/habits";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { Heatmap } from "@/components/heatmap";
@@ -18,7 +25,8 @@ export default async function HabitsPage() {
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const since = addDays(today, -365);
-  const [{ habits, logs: cached }, plan] = await Promise.all([getHabits(supabase, user.id, since), getStreakPlan(supabase, user)]);
+  const [{ habits, logs: cached }, plan, runs] = await Promise.all([getHabits(supabase, user.id, since), getStreakPlan(supabase, user), getChallenges(supabase, user.id)]);
+  const activeRuns = runs.filter((r) => r.status === "active");
   // A copy, since streak protection may add freezes to it.
   const logs = [...cached];
   const saved = await protectStreaks(supabase, user.id, plan, today, { habits, logs });
@@ -30,12 +38,59 @@ export default async function HabitsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Habits" sub="Small things, done most days. Missed one? Use a freeze. Sick or away? Pause." />
+      <PageHeader
+        title="Habits"
+        sub="Small things, done most days. Missed one? Use a freeze. Sick or away? Pause."
+        action={
+          <div className="flex gap-2">
+            <Link href="/habits/explore" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface/70 px-3 text-sm font-medium hover:bg-surface-2">
+              <Compass className="size-4" /> Ideas
+            </Link>
+            <Link href="/habits/challenges" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface/70 px-3 text-sm font-medium hover:bg-surface-2">
+              <Trophy className="size-4" /> Challenges
+            </Link>
+          </div>
+        }
+      />
       <StreakSaved saved={saved} />
+
+      {activeRuns.map((r) => {
+        const c = findChallenge(r.slug);
+        if (!c) return null;
+        return <ChallengeCard key={r.id} c={c} progress={challengeProgress(c, r.start_date, habits.filter((h) => h.challenge_id === r.id && !h.archived), logs, today)} />;
+      })}
+
+      {active.length === 0 && (
+        <>
+          <HowHabitsWork />
+          <Card>
+            <CardTitle action={<Link href="/habits/explore" className="text-xs text-accent">See all</Link>}>Start from an idea</CardTitle>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {CATEGORIES.slice(0, 6).map((c) => (
+                <li key={c.id}>
+                  <Link href={`/habits/explore?c=${c.id}`} className={cn("flex h-full flex-col gap-1 rounded-xl border p-3 text-sm", colorOf(c.color).soft, colorOf(c.color).border)}>
+                    <span className="text-2xl" aria-hidden>{c.emoji}</span>
+                    <span className="font-semibold">{c.title}</span>
+                    <span className="text-xs text-muted">{c.tagline}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          {activeRuns.length === 0 && (
+            <Link href="/habits/challenges" className="flex items-center justify-between rounded-2xl border border-dashed border-border p-4 text-sm">
+              <span>
+                <b>Or take a guided challenge.</b> <span className="text-muted">A sleep reset, a daily walk or better mornings, a few habits at a time.</span>
+              </span>
+              <span className="ml-3 shrink-0 text-accent">Browse</span>
+            </Link>
+          )}
+        </>
+      )}
 
       <Card>
         <CardTitle>{active.length ? "Add a habit" : "Add your first habit"}</CardTitle>
-        <HabitForm today={today} />
+        <HabitForm today={today} currency={profile.currency} />
       </Card>
 
       {active.length > 0 && (
@@ -59,10 +114,19 @@ export default async function HabitsPage() {
           </Card>
 
           <ul className="grid gap-4 lg:grid-cols-2">
-            {active.map((h) => (
-              <HabitCard key={h.id} habit={h} logs={logs.filter((l) => l.habit_id === h.id)} today={today} freezes={plan.habitFreezes} />
+            {active.filter((h) => h.start_date <= today).map((h) => (
+              <HabitCard key={h.id} habit={h} logs={logs.filter((l) => l.habit_id === h.id)} today={today} freezes={plan.habitFreezes} currency={profile.currency} />
             ))}
           </ul>
+          {active.some((h) => h.start_date > today) && (
+            <p className="text-sm text-muted">
+              Coming up from your challenge:{" "}
+              {active
+                .filter((h) => h.start_date > today)
+                .map((h) => `${h.emoji ?? ""} ${h.name} (from ${formatShortDate(h.start_date)})`)
+                .join(", ")}
+            </p>
+          )}
         </>
       )}
 

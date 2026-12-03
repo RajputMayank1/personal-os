@@ -5,6 +5,7 @@ import { useFormAction } from "@/components/use-form-action";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Button, cn, inputClass } from "@/components/ui";
 import { DAY_LETTERS, DAY_NAMES, EVERY_DAY, WEEKDAYS, type Habit } from "@/lib/calc/habits";
+import { HABIT_COLOR_IDS, HABIT_COLORS, TIMES, type TimeOfDay } from "@/lib/habits/templates";
 import { addHabit, updateHabit } from "./actions";
 
 const IDEAS: { name: string; emoji: string; kind: Habit["kind"]; days?: number }[] = [
@@ -24,11 +25,14 @@ const chip = (on: boolean) =>
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 /** Add a habit, or edit one when `habit` is given. */
-export function HabitForm({ today, habit, onDone }: { today: string; habit?: Habit; onDone?: () => void }) {
+export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: string; habit?: Habit; onDone?: () => void; currency?: string }) {
   const [name, setName] = useState(habit?.name ?? "");
   const [emoji, setEmoji] = useState(habit?.emoji ?? "");
   const [kind, setKind] = useState<Habit["kind"]>(habit?.kind ?? "build");
   const [days, setDays] = useState(habit?.days ?? EVERY_DAY);
+  const [color, setColor] = useState(habit?.color ?? "blue");
+  const [time, setTime] = useState<TimeOfDay>(habit?.time_of_day ?? "any");
+  const [more, setMore] = useState(!!habit);
   const { state, onSubmit, pending } = useFormAction(habit ? updateHabit : addHabit, {
     onSuccess: () => {
       if (!habit) {
@@ -36,6 +40,8 @@ export function HabitForm({ today, habit, onDone }: { today: string; habit?: Hab
         setEmoji("");
         setKind("build");
         setDays(EVERY_DAY);
+        setTime("any");
+        setMore(false);
       }
       onDone?.();
     },
@@ -109,6 +115,56 @@ export function HabitForm({ today, habit, onDone }: { today: string; habit?: Hab
           </button>
         </div>
       </fieldset>
+      <fieldset>
+        <legend className="mb-1.5 text-xs font-medium text-muted">Time of day</legend>
+        <div className="grid grid-cols-4 gap-1.5">
+          {TIMES.map((t) => (
+            <label key={t.id} className={cn(chip(time === t.id), "flex cursor-pointer flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-xs has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40")}>
+              <input type="radio" name="time_of_day" value={t.id} checked={time === t.id} onChange={() => setTime(t.id)} className="sr-only" />
+              <span aria-hidden className="text-base">{t.emoji}</span>
+              {t.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {!more ? (
+        <button type="button" className="text-xs font-medium text-accent" onClick={() => setMore(true)}>
+          + Colour, daily goal{kind === "quit" ? ", money saved" : ""}
+        </button>
+      ) : (
+        <>
+          <fieldset>
+            <legend className="mb-1.5 text-xs font-medium text-muted">Colour</legend>
+            <div className="flex flex-wrap gap-2">
+              {HABIT_COLOR_IDS.map((c) => (
+                <label key={c} title={c} className={cn("flex size-8 cursor-pointer items-center justify-center rounded-full ring-offset-2 ring-offset-surface has-[:focus-visible]:ring-2", HABIT_COLORS[c].dot, color === c && "ring-2 ring-text")}>
+                  <input type="radio" name="color" value={c} checked={color === c} onChange={() => setColor(c)} className="sr-only" aria-label={c} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-muted">Daily goal (optional)</span>
+              <input name="goal_value" type="number" inputMode="decimal" min={0} step="any" defaultValue={habit?.goal_value ?? ""} placeholder="30" className={inputClass} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-muted">Unit</span>
+              <input name="goal_unit" maxLength={16} defaultValue={habit?.goal_unit ?? ""} placeholder="min, pages, glasses" list="habit-units" className={inputClass} />
+              <datalist id="habit-units">
+                {["min", "pages", "glasses", "steps", "km", "reps", "rounds", "times"].map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-muted">{kind === "quit" ? `What it costs you a day (${currency})` : `Money it saves you a day (${currency}, optional)`}</span>
+            <input name="money_per_day" type="number" inputMode="decimal" min={0} step="any" defaultValue={habit?.money_per_day ?? ""} placeholder={kind === "quit" ? "e.g. 200 for a pack" : "e.g. 150 by cooking at home"} className={inputClass} />
+            <span className="block text-xs text-muted">Each day you keep it, that much counts as saved.</span>
+          </label>
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pending={pending} disabled={days === 0}>
           {habit ? "Save" : "Add habit"}
