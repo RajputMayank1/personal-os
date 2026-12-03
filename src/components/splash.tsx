@@ -92,9 +92,29 @@ function boot(root: HTMLElement | null, steps: string[], tips: string[]) {
   // the buttons themselves would never hear them.
   const onClick = (e: Event) => {
     if (!root.isConnected) return window.removeEventListener("click", onClick, true);
-    if (root.contains(e.target as Node) && (e.target as Element).closest?.("button")) next();
+    if (!root.contains(e.target as Node)) return;
+    const target = e.target as Element;
+    if (target.closest?.('[data-s="retry"]')) {
+      e.preventDefault();
+      e.stopPropagation();
+      location.reload();
+    } else if (target.closest?.("button")) next();
   };
   window.addEventListener("click", onClick, true);
+
+  // Safety net: if the app still hasn't opened after a while (a stalled
+  // connection, a server that didn't answer), say so and offer a way out
+  // instead of spinning forever. The page replaces this screen the moment
+  // it's ready, so on a normal open this never shows.
+  setTimeout(() => {
+    if (!root.isConnected) return;
+    const slow = $("slow");
+    if (!slow) return;
+    slow.hidden = false;
+    fadeIn(slow);
+    const s = $("step");
+    if (s) s.textContent = navigator.onLine ? "Still loading…" : "Waiting for a connection…";
+  }, 10000);
 }
 
 /**
@@ -160,6 +180,17 @@ export function Splash({ bar, className }: { bar?: Ref<HTMLDivElement>; classNam
         </span>
         <span className="mt-2 block text-xs text-muted">Tap for another tip</span>
       </button>
+
+      <div data-s="slow" hidden className="relative mt-4 w-full max-w-sm text-center">
+        <p className="text-sm text-muted">This is taking longer than usual. Your connection may be slow.</p>
+        <button
+          type="button"
+          data-s="retry"
+          className="mt-3 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white active:scale-95"
+        >
+          Try again
+        </button>
+      </div>
 
       <script dangerouslySetInnerHTML={{ __html: script }} />
     </div>

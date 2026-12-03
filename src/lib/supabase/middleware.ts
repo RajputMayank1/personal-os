@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
+import { MIDDLEWARE_FETCH_MS, timeoutFetch } from "./timeout-fetch";
 import { PIN_HINT_COOKIE, UNLOCK_COOKIE, checkUnlockToken, pinSecret } from "@/lib/pin-token";
 
 // /api/cron and the Razorpay webhook check their own secrets instead of a signed-in user.
@@ -10,6 +12,7 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(env.supabaseUrl(), env.supabaseAnonKey(), {
+    global: { fetch: timeoutFetch(MIDDLEWARE_FETCH_MS) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
@@ -21,8 +24,12 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Refreshes the session cookie when needed and verifies the token locally.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
   const user = data?.claims?.sub ?? null;
+
+  // The sign-in server couldn't be reached in time. That isn't being signed
+  // out: let the page through, and it shows "Try again" if it can't load.
+  if (!user && error && isAuthRetryableFetchError(error)) return response;
 
   const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
   if (!user && !isPublic) {
