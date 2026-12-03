@@ -5,7 +5,9 @@ import { Check, Flame } from "lucide-react";
 import { useMutation } from "@/components/use-mutation";
 import { cn } from "@/components/ui";
 import { habitStats, type Habit, type HabitLog } from "@/lib/calc/habits";
+import { colorOf, TIMES } from "@/lib/habits/templates";
 import { logHabit } from "./actions";
+import { celebrate } from "./celebrate";
 import { useHabitLogs } from "./use-habit-logs";
 
 /** The habits due on a day (today unless you pass a past date); one tap to tick each off. */
@@ -24,43 +26,62 @@ export function TodayHabits({ habits, logs: serverLogs, today, past = false, fre
   if (rows.length === 0) return <p className="text-sm text-muted">{past ? "Nothing was due on this day." : "Nothing due today. Enjoy the rest day."}</p>;
   const doneCount = rows.filter(({ s }) => s.today === "done").length;
 
+  // Morning, afternoon, evening, then anytime; one plain list when there's only one group.
+  const order = ["morning", "afternoon", "evening", "any"] as const;
+  const groups = order.map((t) => ({ t, rows: rows.filter(({ h }) => (h.time_of_day ?? "any") === t) })).filter((g) => g.rows.length);
+
   return (
     <div>
-      <ul className="space-y-1.5">
-        {rows.map(({ h, s }) => {
-          const done = s.today === "done";
-          const toggle = () =>
-            run(
-              () => logHabit(h.id, today, done ? null : "done"),
-              () => apply([{ habit_id: h.id, log_date: today, status: done ? null : "done" }]),
-            );
-          return (
-            <li key={h.id}>
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={done}
-                onClick={toggle}
-                className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition", done ? "border-good/40 bg-good/10" : "border-border hover:bg-surface-2")}
-              >
-                <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2", done ? "border-good bg-good text-white" : "border-border")}>
-                  {done && <Check className="size-4" />}
-                </span>
-                <span className="text-lg" aria-hidden>
-                  {h.emoji || (h.kind === "quit" ? "🚫" : "✨")}
-                </span>
-                <span className={cn("min-w-0 flex-1 truncate text-sm", done && "text-muted")}>{h.name}</span>
-                {s.streak > 0 && (
-                  <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted" aria-label={`${s.streak} day streak`}>
-                    <Flame className="size-3.5 text-orange-500" />
-                    {s.streak}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {groups.map((g) => (
+        <div key={g.t} className="mb-2 last:mb-0">
+          {groups.length > 1 && (
+            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              {TIMES.find((x) => x.id === g.t)?.emoji} {TIMES.find((x) => x.id === g.t)?.label}
+            </div>
+          )}
+          <ul className="space-y-1.5">
+            {g.rows.map(({ h, s }) => {
+              const done = s.today === "done";
+              const c = colorOf(h.color);
+              const toggle = (e: React.MouseEvent) => {
+                if (!done && !past) celebrate({ streak: s.streak + 1, allDone: doneCount + 1 === rows.length, at: { x: e.clientX, y: e.clientY } });
+                run(
+                  () => logHabit(h.id, today, done ? null : "done"),
+                  () => apply([{ habit_id: h.id, log_date: today, status: done ? null : "done" }]),
+                );
+              };
+              return (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={done}
+                    onClick={toggle}
+                    className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition active:scale-[0.99]", done ? cn(c.border, c.soft) : "border-border hover:bg-surface-2")}
+                  >
+                    <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition", done ? cn("border-transparent", c.fill) : "border-border")}>
+                      {done && <Check className="size-4" />}
+                    </span>
+                    <span className="text-lg" aria-hidden>
+                      {h.emoji || (h.kind === "quit" ? "🚫" : "✨")}
+                    </span>
+                    <span className={cn("min-w-0 flex-1 truncate text-sm", done && "text-muted")}>
+                      {h.name}
+                      {h.goal_value != null && <span className="ml-1.5 text-xs text-muted">{h.goal_value} {h.goal_unit}</span>}
+                    </span>
+                    {s.streak > 0 && (
+                      <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted" aria-label={`${s.streak} day streak`}>
+                        <Flame className="size-3.5 text-orange-500" />
+                        {s.streak}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
       <p className="mt-2 text-xs text-muted">
         {doneCount === rows.length ? (past ? "All done that day. 🎉" : "All done for today. 🎉") : `${doneCount} of ${rows.length} done`}
         {rows.some(({ s }) => s.freezable) && (

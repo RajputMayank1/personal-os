@@ -23,6 +23,7 @@ export const RESTORE_TABLES = [
   "tasks",
   "notes",
   "time_entries",
+  "habit_challenges",
   "habits",
   "habit_logs",
   "fitness_goals",

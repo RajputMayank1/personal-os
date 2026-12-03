@@ -6,6 +6,7 @@ import { useMutation } from "@/components/use-mutation";
 import { toast } from "@/components/toast";
 import { Button, cn, inputClass } from "@/components/ui";
 import { clockText, type TimeEntry } from "@/lib/calc/productivity";
+import { AMBIENTS, isAmbient, playAmbient, stopAmbient, type Ambient } from "@/lib/ambient";
 import { startTimer, stopTimer } from "./actions";
 
 const SESSIONS = [25, 50, 90];
@@ -19,6 +20,53 @@ export function FocusTimer({ running, labels, goals = [], compact }: { running: 
   const [goal, setGoal] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const stopping = useRef(false);
+  const [sound, setSound] = useState<Ambient>("off");
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("focus-sound");
+      if (isAmbient(v)) setSound(v);
+    } catch {}
+    return () => stopAmbient();
+  }, []);
+  // The sound ends with the session.
+  useEffect(() => {
+    if (!running) {
+      stopAmbient();
+      setPlaying(false);
+    }
+  }, [running]);
+  const pickSound = (a: Ambient) => {
+    setSound(a);
+    try {
+      localStorage.setItem("focus-sound", a);
+    } catch {}
+    if (running) {
+      playAmbient(a);
+      setPlaying(a !== "off");
+    }
+  };
+  const soundPicker = (
+    <div>
+      <div className="mb-1.5 text-xs font-medium text-muted">Background sound{running && sound !== "off" && !playing ? " · tap to play" : ""}</div>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Background sound">
+        {AMBIENTS.filter((a) => !compact || ["off", "rain", "forest", "ocean", "brown"].includes(a.id)).map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="radio"
+            aria-checked={sound === a.id}
+            onClick={() => pickSound(a.id)}
+            className={cn("flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs", sound === a.id ? "border-accent bg-accent-soft text-accent" : "border-border text-muted")}
+          >
+            <span aria-hidden>{a.emoji}</span> {a.label}
+            {sound === a.id && playing && a.id !== "off" && <span className="ml-0.5 inline-block size-1.5 animate-pulse rounded-full bg-accent" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
   useEffect(() => {
     if (!running) return;
@@ -80,12 +128,18 @@ export function FocusTimer({ running, labels, goals = [], compact }: { running: 
             <div className="h-full bg-grad-accent transition-[width] duration-1000" style={{ width: `${pct}%` }} />
           </div>
         )}
+        {soundPicker}
       </div>
     );
   }
 
   const start = () => {
     if (mode && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    // Started from the tap, so the browser lets it play.
+    if (sound !== "off") {
+      playAmbient(sound);
+      setPlaying(true);
+    }
     run(() => startTimer({ label: label.trim() || "Focus", deep, planned_min: mode, goal_id: goal || null }));
   };
 
@@ -124,6 +178,7 @@ export function FocusTimer({ running, labels, goals = [], compact }: { running: 
           ))}
         </select>
       )}
+      {soundPicker}
       <Button type="button" disabled={pending} onClick={start}>
         <Play className="size-4" /> {mode ? `Start ${mode}-minute focus` : "Start timer"}
       </Button>

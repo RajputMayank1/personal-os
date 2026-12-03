@@ -201,4 +201,25 @@ export const habitSchema = z.object({
     .optional(),
   kind: z.enum(["build", "quit"], { error: "Pick build or quit" }),
   days: z.coerce.number().int().min(1, "Pick at least one day").max(127),
+  color: z
+    .enum(["rose", "orange", "amber", "lime", "green", "teal", "sky", "blue", "violet", "pink", ""])
+    .transform((v) => (v === "" ? null : v))
+    .optional(),
+  time_of_day: z.enum(["any", "morning", "afternoon", "evening"]).optional(),
+  goal_value: z
+    .union([z.literal("").transform(() => null), z.coerce.number().positive("The goal should be more than 0").max(100000, "That goal is too big")])
+    .optional(),
+  goal_unit: z
+    .string()
+    .trim()
+    .max(16, "Keep the unit short, like min or pages")
+    .transform((v) => (v === "" ? null : v))
+    .optional(),
+  money_per_day: z
+    .union([z.literal("").transform(() => null), z.coerce.number().min(0, "Can't be below 0").max(1000000, "That's too much")])
+    .optional(),
+}).transform((h) => {
+  // A goal needs both a number and a unit; a number alone counts "times".
+  if (h.goal_value == null) return { ...h, goal_value: h.goal_value, goal_unit: h.goal_value === undefined ? undefined : null };
+  return { ...h, goal_unit: h.goal_unit ?? "times" };
 });

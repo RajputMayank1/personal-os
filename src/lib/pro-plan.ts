@@ -25,9 +25,10 @@ export const PRO_FEATURES = [
   { title: "Year Wrapped", body: "Your whole year as a story of beautiful cards: top habits, workouts, deep work, reading, mood and more, ready to share" },
   { title: "Family", body: "Start a household with a shared grocery list and to-dos. People you invite join free" },
   { title: "Connected apps", body: "Strava and Fitbit workouts, steps, sleep and weight, synced automatically" },
+  { title: "Every guided challenge", body: "Calm mind, confidence, money reset, exam sprint and digital detox, on top of the free sleep, walking and morning plans" },
 ] as const;
 
-export type ProFeature = "coach" | "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "wrapped" | "barcode" | "streaks" | "pin" | "connections";
+export type ProFeature = "coach" | "ai" | "patterns" | "experiments" | "report" | "trackers" | "family" | "wrapped" | "barcode" | "streaks" | "pin" | "connections" | "challenges";
 
 export const PRO_PITCH: Record<ProFeature, string> = {
   coach: "The coach and life score are part of Pro.",
@@ -42,4 +43,5 @@ export const PRO_PITCH: Record<ProFeature, string> = {
   streaks: "Streak protection is part of Pro.",
   pin: "The privacy lock is part of Pro.",
   connections: "Connecting Strava and Fitbit is part of Pro.",
+  challenges: "This challenge is part of Pro. Sleep reset, Walk every day and Energising mornings are free.",
 };

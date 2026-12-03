@@ -6,6 +6,10 @@ import { addDays, isISODate } from "@/lib/calc/dates";
 import { REASONS, type HabitStatus, type SkipReason } from "@/lib/calc/habits";
 import type { ActionResult } from "@/lib/types";
 import { getStreakPlan } from "@/lib/streaks-data";
+import { EVERY_DAY } from "@/lib/calc/habits";
+import { challengeHabits, findChallenge, findTemplate } from "@/lib/habits/templates";
+import { isPro } from "@/lib/pro";
+import { PRO_PITCH } from "@/lib/pro-plan";
 
 const done = (message?: string): ActionResult => {
   return { ok: true, message };
@@ -23,7 +27,7 @@ export async function addHabit(_prev: ActionResult | null, fd: FormData): Promis
   if (!isISODate(start)) return { ok: false, error: "Invalid date" };
   const { supabase, user } = await requireUser();
   const { count } = await supabase.from("habits").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("archived", false);
-  if ((count ?? 0) >= 30) return { ok: false, error: "You can have up to 30 habits. Archive one first." };
+  if ((count ?? 0) >= MAX_HABITS) return { ok: false, error: "You can have up to 30 habits. Archive one first." };
   const { error } = await supabase.from("habits").insert({ ...parsed.data, user_id: user.id, start_date: start, sort_order: count ?? 0 });
   if (error) return { ok: false, error: "Couldn't add the habit. Please try again." };
   return done(`Added “${parsed.data.name}”`);
@@ -95,4 +99,70 @@ export async function resumeHabit(habitId: string, from: string): Promise<Action
   const { error } = await supabase.from("habit_logs").delete().eq("habit_id", habitId).eq("status", "pause").gte("log_date", from).eq("user_id", user.id);
   if (error) return { ok: false, error: "Couldn't resume. Please try again." };
   return done("Welcome back");
+}
+
+const MAX_HABITS = 30;
+
+/** Adds a ready-made habit as it is; you can edit it after. */
+export async function addHabitFromTemplate(templateId: string, today: string): Promise<ActionResult> {
+  const t = findTemplate(templateId);
+  if (!t || !isISODate(today)) return { ok: false, error: "That idea isn't available" };
+  const { supabase, user } = await requireUser();
+  const { data: active } = await supabase.from("habits").select("name").eq("user_id", user.id).eq("archived", false);
+  if ((active ?? []).some((h) => h.name.toLowerCase() === t.name.toLowerCase())) return { ok: false, error: `You already track “${t.name}”` };
+  if ((active?.length ?? 0) >= MAX_HABITS) return { ok: false, error: `You can have up to ${MAX_HABITS} habits. Archive one first.` };
+  const { error } = await supabase.from("habits").insert({ ...templateRow(t), user_id: user.id, start_date: today, sort_order: active?.length ?? 0 });
+  if (error) return { ok: false, error: "Couldn't add the habit. Please try again." };
+  return done(`Added “${t.name}”. Tick it off on Today.`);
+}
+
+const templateRow = (t: NonNullable<ReturnType<typeof findTemplate>>) => ({
+  name: t.name,
+  emoji: t.emoji,
+  kind: t.kind,
+  days: t.days ?? EVERY_DAY,
+  color: t.color,
+  time_of_day: t.time,
+  goal_value: t.goal?.value ?? null,
+  goal_unit: t.goal?.unit ?? null,
+  money_per_day: t.moneyPerDay ?? null,
+});
+
+/** Starts a guided challenge: adds its habits, each from the day its phase begins. */
+export async function startChallenge(slug: string, today: string): Promise<ActionResult> {
+  const c = findChallenge(slug);
+  if (!c || !isISODate(today)) return { ok: false, error: "That challenge isn't available" };
+  const { supabase, user } = await requireUser();
+  if (c.pro && !(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.challenges };
+  const { data: active } = await supabase.from("habits").select("name").eq("user_id", user.id).eq("archived", false);
+  const have = new Set((active ?? []).map((h) => h.name.toLowerCase()));
+  const toAdd = challengeHabits(c).filter((x) => !have.has(x.template.name.toLowerCase()));
+  if ((active?.length ?? 0) + toAdd.length > MAX_HABITS) return { ok: false, error: `This adds ${toAdd.length} habits and you can have up to ${MAX_HABITS}. Archive a few first.` };
+  const { data: run, error } = await supabase.from("habit_challenges").insert({ user_id: user.id, slug, start_date: today }).select("id").single();
+  if (error || !run) return { ok: false, error: error?.code === "23505" ? "You're already doing this challenge" : "Couldn't start the challenge. Please try again." };
+  if (toAdd.length) {
+    const rows = toAdd.map((x, i) => ({ ...templateRow(x.template), color: c.color, user_id: user.id, start_date: addDays(today, x.startDay - 1), sort_order: (active?.length ?? 0) + i, challenge_id: run.id }));
+    const { error: e2 } = await supabase.from("habits").insert(rows);
+    if (e2) {
+      await supabase.from("habit_challenges").delete().eq("id", run.id).eq("user_id", user.id);
+      return { ok: false, error: "Couldn't start the challenge. Please try again." };
+    }
+  }
+  return done(`Day 1 of ${c.title}. You've got this.`);
+}
+
+/** Ends a challenge run (finished or left early). Its habits stay unless you archive them. */
+export async function endChallenge(id: string, status: "done" | "left", archiveHabits: boolean, today: string): Promise<ActionResult> {
+  if (!isISODate(today) || (status !== "done" && status !== "left")) return { ok: false, error: "Invalid request" };
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("habit_challenges").update({ status, ended_on: today }).eq("id", id).eq("user_id", user.id).eq("status", "active");
+  if (error) return { ok: false, error: "Couldn't save. Please try again." };
+  if (archiveHabits) {
+    // Habits that haven't started yet have no history worth keeping.
+    await supabase.from("habits").delete().eq("challenge_id", id).eq("user_id", user.id).gt("start_date", today);
+    await supabase.from("habits").update({ archived: true }).eq("challenge_id", id).eq("user_id", user.id);
+  } else {
+    await supabase.from("habits").delete().eq("challenge_id", id).eq("user_id", user.id).gt("start_date", today);
+  }
+  return done(status === "done" ? "Challenge complete 🏆" : archiveHabits ? "Challenge stopped. Its habits are archived with their history." : "Challenge stopped. You kept its habits.");
 }

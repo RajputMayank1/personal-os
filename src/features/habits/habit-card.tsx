@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check, Flame, MoreHorizontal, Pause, Play, Snowflake, Trophy, X } from "lucide-react";
 import { useMutation } from "@/components/use-mutation";
 import { Heatmap } from "@/components/heatmap";
 import { Button, cn } from "@/components/ui";
 import { addDays, dateRange, formatShortDate } from "@/lib/calc/dates";
 import { REASONS, describeDays, habitStats, isDue, type Habit, type HabitLog, type SkipReason } from "@/lib/calc/habits";
+import { colorOf, TIMES } from "@/lib/habits/templates";
+import { celebrate } from "./celebrate";
+import { formatMoney } from "@/lib/calc/finance";
 import { archiveHabit, deleteHabit, logHabit, pauseHabit, resumeHabit } from "./actions";
 import { HabitForm } from "./habit-form";
 import { useHabitLogs } from "./use-habit-logs";
@@ -20,7 +24,7 @@ const PAUSE_LENGTHS = [
 type Panel = null | "skip" | "pause" | "more" | "edit";
 
 /** One habit: today's status, streaks, a 16-week heatmap, and pause, freeze and skip. */
-export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habit: Habit; logs: HabitLog[]; today: string; /** Freezes a month on your plan. */ freezes?: number }) {
+export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency }: { habit: Habit; logs: HabitLog[]; today: string; /** Freezes a month on your plan. */ freezes?: number; currency?: string }) {
   const { run } = useMutation();
   const [logs, apply] = useHabitLogs(serverLogs);
   const [panel, setPanel] = useState<Panel>(null);
@@ -28,6 +32,7 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habi
   const s = habitStats(h, logs, today, freezes);
   const set = (date: string, status: "done" | "skip" | "freeze" | null, reason?: SkipReason, success?: string) => {
     setPanel(null);
+    if (status === "done" && date === today) celebrate({ streak: s.streak + 1 });
     run(() => logHabit(h.id, date, status, reason ?? null), () => apply([{ habit_id: h.id, log_date: date, status, reason }]), { success });
   };
   const pause = (reason: SkipReason) => {
@@ -47,6 +52,7 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habi
 
   const doneWord = h.kind === "quit" ? "Stayed clean" : "Done";
   const mine = logs.filter((l) => l.habit_id === h.id);
+  const mineDone = mine.filter((l) => l.status === "done").length;
   const by = new Map(mine.map((l) => [l.log_date, l]));
   const cells = dateRange(addDays(today, -16 * 7), today).map((d) => {
     const l = by.get(d);
@@ -61,7 +67,7 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habi
   if (panel === "edit") {
     return (
       <li className="glass rounded-2xl border p-4">
-        <HabitForm today={today} habit={h} onDone={() => setPanel(null)} />
+        <HabitForm today={today} habit={h} onDone={() => setPanel(null)} currency={currency} />
       </li>
     );
   }
@@ -69,14 +75,18 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habi
   return (
     <li className="glass rounded-2xl border p-4">
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xl" aria-hidden>
+        <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-xl", colorOf(h.color).soft)} aria-hidden>
           {h.emoji || (h.kind === "quit" ? "🚫" : "✨")}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-medium leading-tight">{h.name}</div>
+          <Link href={`/habits/${h.id}`} className="font-medium leading-tight hover:underline">
+            {h.name}
+          </Link>
           <div className="text-xs text-muted">
             {h.kind === "quit" ? "Quit · " : ""}
             {describeDays(h.days)}
+            {h.time_of_day && h.time_of_day !== "any" && ` · ${TIMES.find((t) => t.id === h.time_of_day)?.label}`}
+            {h.goal_value != null && ` · ${h.goal_value} ${h.goal_unit ?? ""}`}
           </div>
         </div>
         <button type="button" aria-label={`More for ${h.name}`} onClick={() => setPanel(panel === "more" ? null : "more")} className="rounded-md p-1.5 text-muted hover:bg-surface-2">
@@ -93,6 +103,11 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habi
           <Trophy className="size-4" /> Best <b className="tabular-nums text-text">{s.best}</b>
         </span>
         {s.rate30 !== null && <span className="text-muted">{s.rate30}% in 30 days</span>}
+        {h.money_per_day ? (
+          <span className="inline-flex items-center gap-1 text-muted" title="Money saved">
+            💰 <b className="tabular-nums text-text">{formatMoney(Math.round(Number(h.money_per_day) * mineDone), currency)}</b> saved
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1 text-muted" title="Streak freezes left this month">
           <Snowflake className="size-4 text-sky-500" /> {s.freezesLeft} left
         </span>
@@ -189,6 +204,9 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes }: { habi
       {panel === "more" && <MoreMenu habit={h} paused={s.paused} onPanel={setPanel} run={run} />}
 
       <div className="mt-4">
+        <Link href={`/habits/${h.id}`} className="mb-1 block text-right text-xs text-accent">
+          Calendar and stats
+        </Link>
         <Heatmap cells={cells} end={today} weeks={17} label={`Last 16 weeks of ${h.name}`} legend={["Missed", "Done"]} />
       </div>
     </li>
