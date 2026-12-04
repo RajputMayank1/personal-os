@@ -8,6 +8,7 @@ import { getGoals } from "@/lib/productivity-data";
 import { Card, CardTitle, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
 import { AddSection } from "@/features/life/add-section";
 import { ProjectForm, ProjectLink } from "@/features/projects/projects-client";
+import { GOAL_AREAS } from "@/lib/calc/productivity";
 import { FolderKanban } from "lucide-react";
 
 export const metadata = { title: "Projects · Personal OS" };
@@ -95,7 +96,25 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             (g.open ? (
               <section key={g.title}>
                 <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted">{g.title}</h2>
-                <div className="grid gap-3 sm:grid-cols-2">{g.list.map(card)}</div>
+                {g.list.some((p) => p.area) ? (
+                  // Areas of life → projects → tasks → subtasks.
+                  <div className="space-y-4">
+                    {[...GOAL_AREAS, { id: null, label: "No area", emoji: "📁" }].map((a) => {
+                      const list = g.list.filter((p) => (p.area ?? null) === a.id);
+                      if (!list.length) return null;
+                      return (
+                        <div key={a.id ?? "none"}>
+                          <h3 className="mb-1.5 px-1 text-sm font-medium">
+                            {a.emoji} {a.label}
+                          </h3>
+                          <div className="grid gap-3 sm:grid-cols-2">{list.map(card)}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">{g.list.map(card)}</div>
+                )}
               </section>
             ) : (
               <details key={g.title}>

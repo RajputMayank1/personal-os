@@ -18,6 +18,7 @@ const projectSchema = z
     due_date: optDate,
     parent_id: z.union([z.literal("").transform(() => null), z.string().uuid()]).optional().transform((v) => v ?? null),
     goal_id: z.union([z.literal("").transform(() => null), z.string().uuid()]).optional().transform((v) => v ?? null),
+    area: z.union([z.literal("").transform(() => null), z.enum(["health", "money", "career", "learning", "relationships", "personal"])]).optional().transform((v) => v ?? null),
   })
   .refine((p) => !p.start_date || !p.due_date || p.due_date >= p.start_date, { message: "The due date is before the start" });
 
@@ -87,19 +88,39 @@ export async function addProjectTask(_prev: ActionResult | null, fd: FormData): 
   return error ? saveFailed : done();
 }
 
-const editTaskSchema = z.object({
-  id: z.string().uuid(),
-  title: z.string().trim().min(1, "Name the task").max(200),
-  due_date: optDate,
-  priority: z.coerce.number().int().min(1).max(4),
-  notes: optText(4000),
-});
+const editTaskSchema = z
+  .object({
+    id: z.string().uuid(),
+    title: z.string().trim().min(1, "Name the task").max(200),
+    due_date: optDate,
+    due_time: z.union([z.literal("").transform(() => null), z.undefined().transform(() => undefined), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:\d\d)?$/, "Pick a time")]),
+    repeat: z.union([z.literal("").transform(() => null), z.undefined().transform(() => undefined), z.enum(["daily", "weekdays", "weekly", "monthly"])]),
+    priority: z.coerce.number().int().min(1).max(4),
+    notes: optText(4000),
+    estimate_min: z.union([z.literal("").transform(() => null), z.undefined().transform(() => undefined), z.coerce.number().int().min(1, "At least a minute").max(6000)]),
+    tags: z
+      .string()
+      .max(400)
+      .optional()
+      .transform((s) => (s === undefined ? undefined : [...new Set(s.split(/[,\s]+/).map((t) => t.replace(/^#/, "").trim().toLowerCase()).filter(Boolean))].slice(0, 10).map((t) => t.slice(0, 30)))),
+    // Only from the Tasks page: "" keeps it loose (inbox), an id files it in a project.
+    project_id: z.union([z.literal("").transform(() => null), z.undefined().transform(() => undefined), z.string().uuid()]),
+  })
+  .refine((t) => !t.repeat || t.due_date, { message: "A repeating task needs a due date" });
 
 export async function updateProjectTask(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const parsed = editTaskSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return fail(parsed.error);
-  const { id, ...patch } = parsed.data;
+  const { id, ...all } = parsed.data;
+  // Fields the form didn't send stay as they are.
+  const patch = Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined));
   const { supabase, user } = await requireUser();
+  if (patch.project_id) {
+    const { data } = await supabase.from("projects").select("id").eq("id", patch.project_id as string).eq("user_id", user.id).maybeSingle();
+    if (!data) return { ok: false, error: "That project wasn't found" };
+    // Moving into a project takes it out from under another task.
+    patch.parent_id = null;
+  }
   const { error } = await supabase.from("tasks").update(patch).eq("id", id).eq("user_id", user.id);
   return error ? saveFailed : done("Saved");
 }

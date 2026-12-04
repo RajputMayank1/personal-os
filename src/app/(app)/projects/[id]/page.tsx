@@ -5,7 +5,8 @@ import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
 import { ancestors, buildTaskTree, dueLabel, projectProgress } from "@/lib/calc/projects";
 import { allLabels } from "@/lib/calc/notes";
-import { getProjects } from "@/lib/projects-data";
+import { getProjects, getProjectTime } from "@/lib/projects-data";
+import { formatMins } from "@/lib/calc/productivity";
 import { getNotes } from "@/lib/notes-data";
 import { getGoals } from "@/lib/productivity-data";
 import { Card, CardTitle, cn } from "@/components/ui";
@@ -21,7 +22,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
-  const [{ projects, tasks }, { goals }, allNotes] = await Promise.all([getProjects(supabase, user.id), getGoals(supabase, user.id), getNotes(supabase, user.id)]);
+  const [{ projects, tasks }, { goals }, allNotes, projectTime] = await Promise.all([getProjects(supabase, user.id), getGoals(supabase, user.id), getNotes(supabase, user.id), getProjectTime(supabase, user.id)]);
   const notes = allNotes.filter((n) => n.project_id === id);
   const project = projects.find((p) => p.id === id);
   if (!project) notFound();
@@ -35,6 +36,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const parents = projects.filter((p) => p.status !== "archived").map(({ id, name, emoji }) => ({ id, name, emoji }));
   const activeGoals = goals.filter((g) => g.status === "active" || g.id === project.goal_id).map(({ id, title }) => ({ id, title }));
   const projectRefs = parents;
+  const focused = projectTime.get(id);
 
   return (
     <div className="space-y-5">
@@ -73,6 +75,16 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
                   </Link>
                 </>
               )}
+              {focused && focused.total > 0 && (
+                <>
+                  {" · "}
+                  {formatMins(focused.total)} focused{focused.week ? ` (${formatMins(focused.week)} this week)` : ""}
+                </>
+              )}
+              {" · "}
+              <Link href={`/focus?project=${project.id}`} className="text-accent">
+                ⏱ Focus on this
+              </Link>
             </p>
           </div>
         </div>

@@ -3,14 +3,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Habit, HabitLog } from "@/lib/calc/habits";
 import type { HabitProperty } from "@/lib/habits/properties";
 
-const HABIT_COLS = "id,name,emoji,kind,days,start_date,archived,sort_order,color,time_of_day,goal_value,goal_unit,money_per_day,challenge_id";
+const HABIT_COLS = "id,name,emoji,kind,days,start_date,archived,sort_order,color,time_of_day,goal_value,goal_unit,money_per_day,challenge_id,per_week,auto_from,goal_id";
 
 /** Your habits (active first) and their logs since a date, once per request. */
 export const getHabits = cache(async (supabase: SupabaseClient, userId: string, since: string): Promise<{ habits: Habit[]; logs: HabitLog[] }> => {
   const habitsQuery = (cols: string) => supabase.from("habits").select(cols).eq("user_id", userId).order("archived").order("sort_order").order("created_at");
   const [first, { data: logs }] = await Promise.all([
     habitsQuery(`${HABIT_COLS},props`),
-    supabase.from("habit_logs").select("habit_id,log_date,status,reason").eq("user_id", userId).gte("log_date", since).order("log_date"),
+    supabase.from("habit_logs").select("habit_id,log_date,status,reason,value").eq("user_id", userId).gte("log_date", since).order("log_date"),
   ]);
   // Until the habit sheet's migration has run, habits have no props column.
   const habits = first.error ? (await habitsQuery(HABIT_COLS)).data : first.data;

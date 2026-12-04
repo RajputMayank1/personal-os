@@ -17,6 +17,8 @@ export interface UserSettings {
   motivation_time?: string | null;
   motivation2_time?: string | null;
   smart_notifications?: boolean;
+  morning_briefing?: boolean;
+  hidden_modules?: string[];
   water_goal_ml?: number;
   steps_goal?: number;
   sleep_goal_min?: number;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyReminders, inWindow, listNames, localClock } from "./reminders";
+import { dailyReminders, inWindow, listNames, localClock, morningBriefing } from "./reminders";
 
 describe("reminders", () => {
   it("reads the clock in the user's time zone", () => {
@@ -32,5 +32,31 @@ describe("reminders", () => {
 
   it("shortens long lists", () => {
     expect(listNames(["a", "b", "c", "d", "e"])).toBe("a, b, c and 2 more");
+  });
+});
+
+describe("morning briefing", () => {
+  const date = "2026-12-04";
+  it("bundles tasks, habits and dates into one message", () => {
+    const b = morningBriefing({
+      date,
+      tasks: [
+        { title: "Submit report", due_date: date, due_time: "17:00:00" },
+        { title: "Standup", due_date: date, due_time: "09:30" },
+        { title: "Old thing", due_date: "2026-12-01", due_time: null },
+      ],
+      habitsDue: ["Meditate", "Read"],
+      life: ["Riya's birthday tomorrow"],
+    });
+    expect(b).toEqual({
+      kind: "briefing",
+      ref: "",
+      title: "Your day: 2 tasks and 2 habits",
+      body: "Due: Standup at 9:30am, Submit report at 5pm. 1 overdue. 2 habits: Meditate, Read. Riya's birthday tomorrow.",
+      url: "/",
+    });
+  });
+  it("says nothing on an empty day", () => {
+    expect(morningBriefing({ date, tasks: [], habitsDue: [], life: [] })).toBe(null);
   });
 });

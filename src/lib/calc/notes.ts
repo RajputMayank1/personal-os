@@ -84,3 +84,68 @@ export function itemsToText(items: NoteItem[]): string {
 export function isEmptyNote(n: Pick<Note, "title" | "body" | "items">): boolean {
   return !n.title?.trim() && !n.body?.trim() && !(n.items ?? []).some((i) => i.text.trim());
 }
+
+// ---------------------------------------------------------------- [[links]]
+
+const LINK = /\[\[([^\[\]\n|]{1,120})(?:\|([^\[\]\n]{1,120}))?\]\]/g;
+const key = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** The note titles a text links to with [[Note name]] (or [[Note name|shown text]]), in order, once each. */
+export function wikiLinks(text: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const m of (text ?? "").matchAll(LINK)) {
+    const t = m[1].trim();
+    if (t && !out.some((o) => key(o) === key(t))) out.push(t);
+  }
+  return out;
+}
+
+/** The note a [[link]] points at: same title, ignoring case and extra spaces. Live notes win over archived ones. */
+export function findByTitle<T extends Pick<Note, "title" | "archived">>(notes: T[], title: string): T | undefined {
+  const k = key(title);
+  return notes.find((n) => !n.archived && n.title && key(n.title) === k) ?? notes.find((n) => n.title && key(n.title) === k);
+}
+
+/** Notes that link to this one. */
+export function backlinks<T extends Pick<Note, "id" | "title" | "body" | "items">>(note: Pick<Note, "id" | "title">, notes: T[]): T[] {
+  if (!note.title?.trim()) return [];
+  const k = key(note.title);
+  return notes.filter((n) => n.id !== note.id && [n.body ?? "", ...(n.items ?? []).map((i) => i.text)].some((t) => wikiLinks(t).some((l) => key(l) === k)));
+}
+
+export type Inline = { t: "text"; v: string } | { t: "bold"; v: string } | { t: "italic"; v: string } | { t: "code"; v: string } | { t: "link"; v: string; href: string } | { t: "wiki"; v: string; target: string };
+
+/** Splits a line into plain text, **bold**, *italic*, `code`, [links](https://…) and [[note links]]. */
+export function inlineMarkdown(line: string): Inline[] {
+  const out: Inline[] = [];
+  const re = /\[\[([^\[\]\n|]{1,120})(?:\|([^\[\]\n]{1,120}))?\]\]|\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])|(?<![\w_])_([^_\s][^_]*?)_(?![\w_])/g;
+  let last = 0;
+  for (const m of line.matchAll(re)) {
+    if (m.index! > last) out.push({ t: "text", v: line.slice(last, m.index) });
+    if (m[1]) out.push({ t: "wiki", v: (m[2] ?? m[1]).trim(), target: m[1].trim() });
+    else if (m[3]) out.push({ t: "bold", v: m[3] });
+    else if (m[4]) out.push({ t: "code", v: m[4] });
+    else if (m[5]) out.push({ t: "link", v: m[5], href: m[6] });
+    else out.push({ t: "italic", v: m[7] ?? m[8] });
+    last = m.index! + m[0].length;
+  }
+  if (last < line.length) out.push({ t: "text", v: line.slice(last) });
+  return out;
+}
+
+export type Block = { t: "h"; level: 1 | 2 | 3; v: string } | { t: "li"; v: string; done?: boolean } | { t: "quote"; v: string } | { t: "p"; v: string } | { t: "gap" };
+
+/** Lines of a note as blocks: # headings, - bullets, - [ ] tasks, > quotes and paragraphs. */
+export function markdownBlocks(text: string): Block[] {
+  return text.split("\n").map((line): Block => {
+    let m = line.match(/^(#{1,3})\s+(.*)$/);
+    if (m) return { t: "h", level: m[1].length as 1 | 2 | 3, v: m[2] };
+    m = line.match(/^\s*[-*•]\s+\[( |x|X)\]\s+(.*)$/);
+    if (m) return { t: "li", v: m[2], done: m[1] !== " " };
+    m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (m) return { t: "li", v: m[1] };
+    m = line.match(/^>\s?(.*)$/);
+    if (m) return { t: "quote", v: m[1] };
+    return line.trim() ? { t: "p", v: line } : { t: "gap" };
+  });
+}

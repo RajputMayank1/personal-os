@@ -218,7 +218,13 @@ export const habitSchema = z.object({
   money_per_day: z
     .union([z.literal("").transform(() => null), z.coerce.number().min(0, "Can't be below 0").max(1000000, "That's too much")])
     .optional(),
+  per_week: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(1).max(6, "Up to 6 a week; 7 is every day")]).optional(),
+  auto_from: z.union([z.literal("").transform(() => null), z.enum(["workout", "focus", "reading", "steps", "water"])]).optional(),
+  goal_id: z.union([z.literal("").transform(() => null), z.string().uuid()]).optional(),
 }).transform((h) => {
+  // "N times a week" is any day of the week; only build habits can have it or tick themselves.
+  if (h.per_week) h = { ...h, days: 127 };
+  if (h.kind === "quit") h = { ...h, per_week: h.per_week === undefined ? undefined : null, auto_from: h.auto_from === undefined ? undefined : null };
   // A goal needs both a number and a unit; a number alone counts "times".
   if (h.goal_value == null) return { ...h, goal_value: h.goal_value, goal_unit: h.goal_value === undefined ? undefined : null };
   return { ...h, goal_unit: h.goal_unit ?? "times" };

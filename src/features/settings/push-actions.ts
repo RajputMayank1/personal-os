@@ -75,6 +75,7 @@ export async function saveReminderTimes(_prev: ActionResult | null, fd: FormData
     motivation_time: parsed.data.motivation || null,
     motivation2_time: parsed.data.motivation2 || null,
     smart_notifications: fd.get("smart") === "on",
+    morning_briefing: fd.get("briefing") === "on",
   });
   if (error) return { ok: false, error: "Couldn't save. Please try again." };
   revalidatePath("/settings");

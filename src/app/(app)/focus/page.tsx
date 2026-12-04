@@ -7,21 +7,27 @@ import { getDeepGoal, getGoals, getTime, startOfLocalDay } from "@/lib/productiv
 import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { MiniBars } from "@/components/mini-bars";
 import { AddSection } from "@/features/life/add-section";
-import { FocusTimer } from "@/features/focus/timer";
+import { FocusTimer, type FocusTargets } from "@/features/focus/timer";
 import { DeepGoalForm, EntryList, ManualTimeForm } from "@/features/focus/entries";
 
 export const metadata = { title: "Focus · Personal OS" };
 
-export default async function FocusPage() {
+export default async function FocusPage({ searchParams }: { searchParams: Promise<{ project?: string; task?: string }> }) {
+  const sp = await searchParams;
   const { supabase, user } = await requireUser();
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const week = dateRange(addDays(today, -6), today);
-  const [{ entries, running }, deepGoal, { goals }] = await Promise.all([
+  const [{ entries, running }, deepGoal, { goals }, { data: projects }, { data: openTasks }] = await Promise.all([
     getTime(supabase, user.id, startOfLocalDay(addDays(today, -29), profile.timezone)),
     getDeepGoal(supabase, user.id),
     getGoals(supabase, user.id),
+    supabase.from("projects").select("id,name,emoji").eq("user_id", user.id).in("status", ["planning", "active"]).order("created_at"),
+    supabase.from("tasks").select("id,title,project_id").eq("user_id", user.id).is("deleted_at", null).not("status", "in", "(completed,cancelled)").order("sort_order").order("created_at").limit(300),
   ]);
+  const targets: FocusTargets = { projects: (projects ?? []) as FocusTargets["projects"], tasks: (openTasks ?? []) as FocusTargets["tasks"] };
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const initialTarget = sp.task && uuid.test(sp.task) ? `t:${sp.task}` : sp.project && uuid.test(sp.project) ? `p:${sp.project}` : "";
   const days = minutesByDay(entries, week, profile.timezone);
   const todayRow = days[days.length - 1];
   const weekEntries = entries.filter((e) => localDate(e.started_at, profile.timezone) >= week[0]);
@@ -37,7 +43,7 @@ export default async function FocusPage() {
 
       <Card>
         <CardTitle>{running ? "Running" : "Start"}</CardTitle>
-        <FocusTimer running={running} labels={labels} goals={activeGoals} />
+        <FocusTimer running={running} labels={labels} goals={activeGoals} targets={targets} initialTarget={initialTarget} />
       </Card>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

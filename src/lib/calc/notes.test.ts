@@ -31,3 +31,47 @@ describe("notes", () => {
     expect(isEmptyNote(n(null, null, [], [{ text: "x", done: false }]))).toBe(false);
   });
 });
+
+describe("note links and markdown", () => {
+  const n = (id: string, title: string | null, body = "", archived = false) => ({ id, title, body, items: null, archived });
+  it("finds [[links]] once each", async () => {
+    const { wikiLinks } = await import("./notes");
+    expect(wikiLinks("See [[Gift ideas]] and [[gift  IDEAS]], also [[Trip plan|the trip]]. Not [[]] or [x]")).toEqual(["Gift ideas", "Trip plan"]);
+  });
+  it("resolves titles and backlinks", async () => {
+    const { backlinks, findByTitle } = await import("./notes");
+    const notes = [n("a", "Gift ideas"), n("b", "Riya", "Birthday: see [[gift ideas]]"), n("c", "Old", "[[Gift ideas]]", true), n("d", "Gift ideas", "", true)];
+    expect(findByTitle(notes, " GIFT ideas ")?.id).toBe("a");
+    expect(backlinks(notes[0], notes).map((x) => x.id)).toEqual(["b", "c"]);
+    expect(backlinks(n("z", null), notes)).toEqual([]);
+  });
+  it("splits inline markdown", async () => {
+    const { inlineMarkdown } = await import("./notes");
+    expect(inlineMarkdown("a **b** *c* `d` [e](https://x.y) [[F|g]] snake_case_word")).toEqual([
+      { t: "text", v: "a " },
+      { t: "bold", v: "b" },
+      { t: "text", v: " " },
+      { t: "italic", v: "c" },
+      { t: "text", v: " " },
+      { t: "code", v: "d" },
+      { t: "text", v: " " },
+      { t: "link", v: "e", href: "https://x.y" },
+      { t: "text", v: " " },
+      { t: "wiki", v: "g", target: "F" },
+      { t: "text", v: " snake_case_word" },
+    ]);
+    expect(inlineMarkdown("[bad](javascript:alert(1))")).toEqual([{ t: "text", v: "[bad](javascript:alert(1))" }]);
+  });
+  it("splits blocks", async () => {
+    const { markdownBlocks } = await import("./notes");
+    expect(markdownBlocks("# Title\n- one\n- [x] done\n1. first\n> quote\n\ntext")).toEqual([
+      { t: "h", level: 1, v: "Title" },
+      { t: "li", v: "one" },
+      { t: "li", v: "done", done: true },
+      { t: "li", v: "first" },
+      { t: "quote", v: "quote" },
+      { t: "gap" },
+      { t: "p", v: "text" },
+    ]);
+  });
+});

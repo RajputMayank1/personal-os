@@ -24,7 +24,7 @@ export async function searchEverything(query: string): Promise<SearchHit[]> {
   return [
     ...(projects.data ?? []).map((p) => ({ kind: "Project" as const, title: `${p.emoji ?? "📁"} ${p.name}`, sub: p.status === "active" ? undefined : p.status, href: `/projects/${p.id}` })),
     ...(notes.data ?? []).map((n) => ({ kind: "Note" as const, title: n.title || snippet(n.body) || "Checklist", sub: n.title ? snippet(n.body) : n.archived ? "Archived" : undefined, href: `/notes?q=${encodeURIComponent(q)}` })),
-    ...(tasks.data ?? []).map((t) => ({ kind: "Task" as const, title: t.title, sub: t.status === "completed" ? "Done" : t.focus_date ? `Top 3 on ${t.focus_date}` : undefined, href: t.project_id ? `/projects/${t.project_id}` : t.focus_date ? `/history/${t.focus_date}` : "/" })),
+    ...(tasks.data ?? []).map((t) => ({ kind: "Task" as const, title: t.title, sub: t.status === "completed" ? "Done" : t.focus_date ? `Top 3 on ${t.focus_date}` : undefined, href: t.project_id ? `/projects/${t.project_id}` : t.focus_date ? `/history/${t.focus_date}` : "/tasks" })),
     ...(goals.data ?? []).map((g) => ({ kind: "Goal" as const, title: g.title, href: "/goals" })),
     ...(habits.data ?? []).map((h) => ({ kind: "Habit" as const, title: h.name, href: "/habits" })),
   ];

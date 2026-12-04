@@ -12,6 +12,8 @@ import { getStreakPlan } from "@/lib/streaks-data";
 import { PinSettings } from "@/features/pin/pin-settings";
 import { AutoFreezeToggle } from "@/features/streaks/streak-bits";
 import { RestoreBackup } from "@/features/backup/restore";
+import { ModuleToggles } from "@/features/modules/module-toggles";
+import { cleanHidden } from "@/lib/modules";
 
 export const metadata = { title: "Settings · Personal OS" };
 
@@ -47,6 +49,12 @@ export default async function SettingsPage() {
         <ProfileForm profile={profile} />
       </Card>
 
+      <Card id="modules" className="scroll-mt-20">
+        <CardTitle>Modules</CardTitle>
+        <p className="mb-2 text-sm text-muted">Switch off what you don&apos;t use. It leaves the menus, search and Today, and your data stays for when you switch it back on.</p>
+        <ModuleToggles hidden={cleanHidden((s as { hidden_modules?: unknown } | null)?.hidden_modules)} />
+      </Card>
+
       <Card id="password" className="scroll-mt-20">
         <CardTitle>Password</CardTitle>
         <PasswordForm />
@@ -58,6 +66,7 @@ export default async function SettingsPage() {
           motivation={s ? (s.motivation_time ?? null) : "08:00"}
           motivation2={s?.motivation2_time ?? null}
           smart={s?.smart_notifications ?? true}
+          briefing={!!s?.morning_briefing}
           devices={devices ?? 0} />
       </Card>
 
@@ -73,9 +82,10 @@ export default async function SettingsPage() {
 
       <Card id="data" className="scroll-mt-20">
         <CardTitle>Your data</CardTitle>
-        <p className="mb-3 text-sm text-muted">Download everything you&apos;ve recorded. Your data is yours. Check-ins (CSV) includes your journal.</p>
+        <p className="mb-3 text-sm text-muted">Download everything you&apos;ve recorded. Your data is yours. Check-ins (CSV) includes your journal; the Markdown file opens in Obsidian, Notion or any text editor.</p>
         <div className="flex flex-wrap gap-2 text-sm">
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=json">Everything (JSON)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=md">Journal, notes, tasks and goals (Markdown)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=daily_entries">Check-ins (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=transactions">Transactions (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=tasks">Tasks (CSV)</a>
@@ -85,6 +95,9 @@ export default async function SettingsPage() {
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=meals">Meals (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=drinks">Caffeine and alcohol (CSV)</a>
           <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=time_entries">Time tracked (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=projects">Projects (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=notes">Notes (CSV)</a>
+          <a className="rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2" href="/api/export?format=csv&table=goals">Goals (CSV)</a>
         </div>
         <div className="mt-4 border-t border-border pt-4">
           <p className="mb-2 text-sm font-medium">Backup and restore</p>

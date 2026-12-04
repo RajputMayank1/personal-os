@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Flame } from "lucide-react";
+import { Check, Flame, Plus } from "lucide-react";
 import { useMutation } from "@/components/use-mutation";
 import { cn } from "@/components/ui";
 import { habitStats, type Habit, type HabitLog } from "@/lib/calc/habits";
 import { colorOf, TIMES } from "@/lib/habits/templates";
-import { logHabit } from "./actions";
+import { logHabit, logHabitAmount } from "./actions";
 import { celebrate } from "./celebrate";
 import { useHabitLogs } from "./use-habit-logs";
 
@@ -22,7 +22,8 @@ export function TodayHabits({ habits, logs: serverLogs, today, past = false, fre
       </Link>
     );
   }
-  const rows = habits.map((h) => ({ h, s: habitStats(h, logs, today, freezes) })).filter(({ s }) => s.todayDue && !s.paused);
+  // "N times a week" habits stay on the list the day they're done, then step aside once the week's target is met.
+  const rows = habits.map((h) => ({ h, s: habitStats(h, logs, today, freezes) })).filter(({ h, s }) => (s.todayDue || (h.per_week && s.today === "done")) && !s.paused);
   if (rows.length === 0) return <p className="text-sm text-muted">{past ? "Nothing was due on this day." : "Nothing due today. Enjoy the rest day."}</p>;
   const doneCount = rows.filter(({ s }) => s.today === "done").length;
 
@@ -50,14 +51,27 @@ export function TodayHabits({ habits, logs: serverLogs, today, past = false, fre
                   () => apply([{ habit_id: h.id, log_date: today, status: done ? null : "done" }]),
                 );
               };
+              // Habits with an amount ("8 glasses", "20 pages") can be logged a bit at a time.
+              const goal = h.kind === "build" && h.goal_value != null && !h.per_week ? Number(h.goal_value) : null;
+              const amount = Number(logs.find((l) => l.habit_id === h.id && l.log_date === today)?.value ?? (done && goal ? goal : 0));
+              const step = goal == null ? 0 : goal <= 12 ? 1 : goal <= 100 ? Math.max(1, Math.round(goal / 4)) : Math.round(goal / 4 / 100) * 100 || 100;
+              const addSome = () => {
+                const next = Math.round((amount + step) * 100) / 100;
+                const reached = goal != null && next >= goal;
+                if (reached && !done && !past) celebrate({ streak: s.streak + 1, allDone: doneCount + 1 === rows.length });
+                run(
+                  () => logHabitAmount(h.id, today, next),
+                  () => apply([{ habit_id: h.id, log_date: today, status: reached ? "done" : "partial", value: next }]),
+                );
+              };
               return (
-                <li key={h.id}>
+                <li key={h.id} className="flex items-stretch gap-1.5">
                   <button
                     type="button"
                     role="checkbox"
                     aria-checked={done}
                     onClick={toggle}
-                    className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition active:scale-[0.99]", done ? cn(c.border, c.soft) : "border-border hover:bg-surface-2")}
+                    className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-lg border px-3 py-2 text-left transition active:scale-[0.99]", done ? cn(c.border, c.soft) : "border-border hover:bg-surface-2")}
                   >
                     <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition", done ? cn("border-transparent", c.fill) : "border-border")}>
                       {done && <Check className="size-4" />}
@@ -67,15 +81,33 @@ export function TodayHabits({ habits, logs: serverLogs, today, past = false, fre
                     </span>
                     <span className={cn("min-w-0 flex-1 truncate text-sm", done && "text-muted")}>
                       {h.name}
-                      {h.goal_value != null && <span className="ml-1.5 text-xs text-muted">{h.goal_value} {h.goal_unit}</span>}
+                      {h.goal_value != null && (
+                        <span className="ml-1.5 text-xs tabular-nums text-muted">
+                          {goal != null && amount > 0 && !done ? `${amount} of ` : ""}
+                          {h.goal_value} {h.goal_unit}
+                        </span>
+                      )}
+                      {s.week && <span className="ml-1.5 text-xs tabular-nums text-muted">{s.week.done}/{s.week.target} this week</span>}
                     </span>
+                    {goal != null && amount > 0 && !done && (
+                      <span className="h-1.5 w-10 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                        <span className={cn("block h-full rounded-full", c.fill)} style={{ width: `${Math.min(100, (amount / goal) * 100)}%` }} />
+                      </span>
+                    )}
                     {s.streak > 0 && (
-                      <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted" aria-label={`${s.streak} day streak`}>
+                      <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted" aria-label={`${s.streak} ${h.per_week ? "week" : "day"} streak`}>
                         <Flame className="size-3.5 text-orange-500" />
                         {s.streak}
+                        {h.per_week ? "w" : ""}
                       </span>
                     )}
                   </button>
+                  {goal != null && !done && (
+                    <button type="button" onClick={addSome} aria-label={`Add ${step} ${h.goal_unit ?? ""} to ${h.name}`} title={`+${step} ${h.goal_unit ?? ""}`} className="flex w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-border text-[10px] text-muted hover:bg-surface-2 active:scale-95">
+                      <Plus className="size-4" />
+                      {step}
+                    </button>
+                  )}
                 </li>
               );
             })}

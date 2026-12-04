@@ -16,6 +16,7 @@ export interface Project {
   due_date: string | null;
   goal_id: string | null;
   created_at: string;
+  area?: string | null;
 }
 
 export interface ProjectTask {
@@ -30,6 +31,10 @@ export interface ProjectTask {
   focus_date: string | null;
   sort_order: number;
   created_at: string;
+  due_time?: string | null;
+  repeat?: "daily" | "weekdays" | "weekly" | "monthly" | null;
+  actual_min?: number | null;
+  estimate_min?: number | null;
 }
 
 export type TaskNode = ProjectTask & { children: TaskNode[] };
@@ -102,12 +107,25 @@ export function projectAndDescendants(id: string, projects: Pick<Project, "id" |
   return out;
 }
 
-/** Progress of a project including its sub-projects: tasks done out of all tasks (0-1), or null with no tasks. */
+/**
+ * Progress of a project including its sub-projects (0-1), or null with no tasks.
+ * A done task counts in full; an open task with a time estimate counts for the
+ * focus time logged against it (up to 90%), so a focus session moves the bar.
+ */
 export function projectProgress(id: string, projects: Pick<Project, "id" | "parent_id">[], tasks: ProjectTask[]) {
   const ids = new Set(projectAndDescendants(id, projects));
   const tree = buildTaskTree(tasks.filter((t) => t.project_id && ids.has(t.project_id)));
   const { done, total } = countTasks(tree);
-  return { done, total, ratio: total ? done / total : null };
+  let credit = 0;
+  const walk = (list: TaskNode[]) => {
+    for (const t of list) {
+      if (t.status === "completed") credit += 1;
+      else if (t.status !== "cancelled" && t.estimate_min && t.actual_min) credit += Math.min(0.9, t.actual_min / t.estimate_min);
+      walk(t.children);
+    }
+  };
+  walk(tree);
+  return { done, total, ratio: total ? credit / total : null };
 }
 
 /** The chain of projects above one, top first (for breadcrumbs). Stops on a loop. */

@@ -82,6 +82,28 @@ export async function logHabit(habitId: string, date: string, status: Exclude<Ha
   return done();
 }
 
+/**
+ * Logs an amount towards a habit's daily goal ("1.5 of 3 L"). Reaching the
+ * goal marks the day done; less is "partial"; zero clears the day.
+ */
+export async function logHabitAmount(habitId: string, date: string, value: number): Promise<ActionResult> {
+  if (!isISODate(date)) return { ok: false, error: "Invalid date" };
+  if (!Number.isFinite(value) || value < 0 || value > 1_000_000) return { ok: false, error: "Enter an amount" };
+  const { supabase, user } = await requireUser();
+  const { data: h } = await supabase.from("habits").select("goal_value,goal_unit").eq("id", habitId).eq("user_id", user.id).maybeSingle();
+  if (!h) return { ok: false, error: "Habit not found" };
+  const goal = Number(h.goal_value ?? 0);
+  const amount = Math.round(value * 100) / 100;
+  const { error } =
+    amount === 0
+      ? await supabase.from("habit_logs").delete().eq("habit_id", habitId).eq("log_date", date).eq("user_id", user.id)
+      : await supabase
+          .from("habit_logs")
+          .upsert({ user_id: user.id, habit_id: habitId, log_date: date, status: goal && amount < goal ? "partial" : "done", reason: null, value: amount }, { onConflict: "habit_id,log_date" });
+  if (error) return { ok: false, error: "Couldn't save. Please try again." };
+  return done();
+}
+
 /** Pauses a habit for a few days from `from`, keeping any days already done. */
 export async function pauseHabit(habitId: string, from: string, days: number, reason: SkipReason): Promise<ActionResult> {
   if (!isISODate(from) || !Number.isInteger(days) || days < 1 || days > 60 || !isReason(reason)) return { ok: false, error: "Invalid pause" };
