@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays } from "@/lib/calc/dates";
 import { isDue, type Habit } from "@/lib/calc/habits";
 import { hasCheckin } from "@/lib/calc/insights";
-import { dailyReminders, inWindow, listNames, localClock, type Reminder } from "@/lib/calc/reminders";
+import { dailyReminders, inWindow, listNames, localClock, morningBriefing, type Reminder } from "@/lib/calc/reminders";
 import { lifeMilestones, type LifeItem, type Person } from "@/lib/calc/life";
 import { motivationReminders, weekStart, type Motivation, type Yesterday } from "@/lib/calc/motivation";
 import type { PushTarget } from "@/lib/push";
@@ -33,9 +33,9 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
   const yFrom = addDays(utc, -2);
   const since = new Date(now.getTime() - 3 * 864e5).toISOString();
 
-  const [profiles, settings, entries, habits, habitLogs, sends, lifeItems, people, workouts, goalsDone, deepWork, weekSends] = await Promise.all([
+  const [profiles, settings, entries, habits, habitLogs, sends, lifeItems, people, workouts, goalsDone, deepWork, weekSends, tasks] = await Promise.all([
     inChunks(admin, ids, (p) => admin.from("profiles").select("user_id,timezone").in("user_id", p)),
-    inChunks(admin, ids, (p) => admin.from("user_settings").select("user_id,checkin_reminder_time,habit_reminder_time,life_reminder_time,motivation_time,motivation2_time,smart_notifications,steps_goal,deep_work_goal_min").in("user_id", p)),
+    inChunks(admin, ids, (p) => admin.from("user_settings").select("user_id,checkin_reminder_time,habit_reminder_time,life_reminder_time,motivation_time,motivation2_time,smart_notifications,steps_goal,deep_work_goal_min,morning_briefing").in("user_id", p)),
     inChunks(admin, ids, (p) =>
       admin
         .from("daily_entries")
@@ -54,6 +54,10 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
     inChunks(admin, ids, (p) => admin.from("time_entries").select("user_id,started_at,ended_at").in("user_id", p).eq("deep", true).gte("started_at", since).not("ended_at", "is", null)),
     // Batch messages already sent this week, so each one goes out once.
     inChunks(admin, ids, (p) => admin.from("reminder_sends").select("user_id,day").in("user_id", p).eq("kind", "motivation").gte("day", addDays(utc, -8))),
+    // Open tasks due by tomorrow (UTC), for the morning briefing.
+    inChunks(admin, ids, (p) =>
+      admin.from("tasks").select("user_id,title,due_date,due_time").in("user_id", p).is("deleted_at", null).not("status", "in", "(completed,cancelled)").gte("due_date", addDays(utc, -30)).lte("due_date", to).limit(5000),
+    ),
   ]);
 
   const by = (rows: Row[]) => {
@@ -75,6 +79,7 @@ export async function loadReminderData(admin: SupabaseClient, now: Date) {
     goalsDone: by(goalsDone),
     deepWork: by(deepWork),
     weekSends: by(weekSends),
+    tasks: by(tasks),
   };
 }
 
@@ -134,16 +139,31 @@ export function collectReminders(userId: string, d: ReminderData, now: Date, bat
   const logged = new Set((d.habitLogs.get(userId) ?? []).filter((l) => l.log_date === date).map((l) => l.habit_id as string));
   const habitsLeft = ((d.habits.get(userId) ?? []) as unknown as Habit[]).filter((h) => isDue(h, date) && !logged.has(h.id)).map((h) => h.name);
   const sent = new Set((d.sends.get(userId) ?? []).filter((x) => x.day === date).map((x) => `${x.kind}:${x.ref}`));
+  const briefing = !!s?.morning_briefing;
   const reminders = dailyReminders({
     minutes,
     checkinTime: (s?.checkin_reminder_time as string | null) ?? null,
-    habitTime: (s?.habit_reminder_time as string | null) ?? null,
+    // With the briefing on, habits come in it instead of their own reminder.
+    habitTime: briefing ? null : ((s?.habit_reminder_time as string | null) ?? null),
     checkedIn: hasCheckin((d.entries.get(userId) ?? []).find((e) => e.entry_date === date)),
     habitsLeft,
     sent,
   });
   const lifeTime = s ? ((s.life_reminder_time as string | null) ?? null) : "09:00";
-  if (!sent.has("life:") && inWindow(lifeTime, minutes)) {
+  const morning = s ? ((s.motivation_time as string | null | undefined) ?? null) : "08:00";
+  if (briefing) {
+    // One message in the morning: tasks, habits and dates coming up.
+    const at = morning ?? lifeTime ?? "08:00";
+    if (!sent.has("briefing:") && inWindow(at, minutes)) {
+      const b = morningBriefing({
+        date,
+        tasks: ((d.tasks.get(userId) ?? []) as { title: string; due_date: string; due_time: string | null }[]).filter((t) => t.due_date <= date),
+        habitsDue: ((d.habits.get(userId) ?? []) as unknown as Habit[]).filter((h) => isDue(h, date) && !logged.has(h.id)).map((h) => h.name),
+        life: lifeMilestones((d.lifeItems.get(userId) ?? []) as unknown as LifeItem[], (d.people.get(userId) ?? []) as unknown as (Person & { created_at: string })[], date),
+      });
+      if (b) reminders.push(b);
+    }
+  } else if (!sent.has("life:") && inWindow(lifeTime, minutes)) {
     const lines = lifeMilestones((d.lifeItems.get(userId) ?? []) as unknown as LifeItem[], (d.people.get(userId) ?? []) as unknown as (Person & { created_at: string })[], date);
     if (lines.length) {
       reminders.push({
@@ -158,7 +178,6 @@ export function collectReminders(userId: string, d: ReminderData, now: Date, bat
 
   // Motivation: from the week's batch, or about yesterday when something stands out.
   const week = weekStart(date);
-  const morning = s ? ((s.motivation_time as string | null | undefined) ?? null) : "08:00";
   reminders.push(
     ...motivationReminders({
       minutes,

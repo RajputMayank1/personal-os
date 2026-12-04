@@ -10,13 +10,29 @@ const startSchema = z.object({
   deep: z.boolean(),
   planned_min: z.number().int().min(1).max(480).nullable(),
   goal_id: z.string().uuid().nullable(),
+  project_id: z.string().uuid().nullable().optional(),
+  task_id: z.string().uuid().nullable().optional(),
 });
 
-export async function startTimer(input: { label: string; deep: boolean; planned_min: number | null; goal_id: string | null }): Promise<ActionResult> {
+/** Starts a timer. A session on a task adds its minutes to the task (and its project) when it ends. */
+export async function startTimer(input: { label: string; deep: boolean; planned_min: number | null; goal_id: string | null; project_id?: string | null; task_id?: string | null }): Promise<ActionResult> {
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error);
   const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("time_entries").insert({ ...parsed.data, user_id: user.id, started_at: new Date().toISOString() });
+  const row = { ...parsed.data };
+  // Only link to your own project or task; drop the link otherwise.
+  if (row.task_id) {
+    const { data } = await supabase.from("tasks").select("project_id").eq("id", row.task_id).eq("user_id", user.id).maybeSingle();
+    if (!data) row.task_id = null;
+    else row.project_id = data.project_id ?? row.project_id ?? null;
+  }
+  if (row.project_id) {
+    const { data } = await supabase.from("projects").select("id,goal_id").eq("id", row.project_id).eq("user_id", user.id).maybeSingle();
+    if (!data) row.project_id = null;
+    // A project towards a goal counts towards that goal too.
+    else if (!row.goal_id && data.goal_id) row.goal_id = data.goal_id;
+  }
+  const { error } = await supabase.from("time_entries").insert({ ...row, user_id: user.id, started_at: new Date().toISOString() });
   if (error) return error.code === "23505" ? { ok: false, error: "A timer is already running" } : saveFailed;
   return done();
 }

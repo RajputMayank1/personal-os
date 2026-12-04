@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useFormAction } from "@/components/use-form-action";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Button, cn, inputClass } from "@/components/ui";
-import { DAY_LETTERS, DAY_NAMES, EVERY_DAY, WEEKDAYS, type Habit } from "@/lib/calc/habits";
+import { AUTO_FROM, DAY_LETTERS, DAY_NAMES, EVERY_DAY, WEEKDAYS, type Habit } from "@/lib/calc/habits";
 import { HABIT_COLOR_IDS, HABIT_COLORS, TIMES, type TimeOfDay } from "@/lib/habits/templates";
 import { addHabit, updateHabit } from "./actions";
 
@@ -25,7 +25,8 @@ const chip = (on: boolean) =>
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 /** Add a habit, or edit one when `habit` is given. */
-export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: string; habit?: Habit; onDone?: () => void; currency?: string }) {
+export function HabitForm({ today, habit, onDone, currency = "INR", goals = [] }: { today: string; habit?: Habit; onDone?: () => void; currency?: string; goals?: { id: string; title: string }[] }) {
+  const [perWeek, setPerWeek] = useState(habit?.per_week ?? 0);
   const [name, setName] = useState(habit?.name ?? "");
   const [emoji, setEmoji] = useState(habit?.emoji ?? "");
   const [kind, setKind] = useState<Habit["kind"]>(habit?.kind ?? "build");
@@ -40,6 +41,7 @@ export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: s
         setEmoji("");
         setKind("build");
         setDays(EVERY_DAY);
+        setPerWeek(0);
         setTime("any");
         setMore(false);
       }
@@ -99,7 +101,28 @@ export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: s
         ))}
       </fieldset>
       <fieldset>
-        <legend className="mb-1.5 text-xs font-medium text-muted">Which days?</legend>
+        <legend className="mb-1.5 flex w-full items-center justify-between text-xs font-medium text-muted">
+          {perWeek ? "How often?" : "Which days?"}
+          {kind === "build" && (
+            <button type="button" className="text-xs font-medium text-accent" onClick={() => setPerWeek(perWeek ? 0 : 3)}>
+              {perWeek ? "Pick days instead" : "Or a number of times a week"}
+            </button>
+          )}
+        </legend>
+        <input type="hidden" name="per_week" value={perWeek && kind === "build" ? perWeek : ""} />
+        {perWeek && kind === "build" ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {ORDER.map((d) => (
+              <input key={d} type="hidden" name="day" value={d} />
+            ))}
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <button key={n} type="button" onClick={() => setPerWeek(n)} aria-pressed={perWeek === n} className={cn(chip(perWeek === n), "size-9 px-0")}>
+                {n}
+              </button>
+            ))}
+            <span className="ml-1 text-xs text-muted">times a week, any days. The streak counts weeks.</span>
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-1.5">
           {ORDER.map((d) => {
             const on = (days & (1 << d)) !== 0;
@@ -114,6 +137,7 @@ export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: s
             {days === EVERY_DAY ? "Weekdays only" : "Every day"}
           </button>
         </div>
+        )}
       </fieldset>
       <fieldset>
         <legend className="mb-1.5 text-xs font-medium text-muted">Time of day</legend>
@@ -129,7 +153,7 @@ export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: s
       </fieldset>
       {!more ? (
         <button type="button" className="text-xs font-medium text-accent" onClick={() => setMore(true)}>
-          + Colour, daily goal{kind === "quit" ? ", money saved" : ""}
+          + Colour, daily goal{kind === "quit" ? ", money saved" : ", auto-tick, goal"}
         </button>
       ) : (
         <>
@@ -158,6 +182,35 @@ export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: s
               </datalist>
             </label>
           </div>
+          {kind === "build" && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-muted">Tick it off for me when I log…</span>
+                <select name="auto_from" defaultValue={habit?.auto_from ?? ""} className={inputClass}>
+                  <option value="">Nothing (I&apos;ll tick it)</option>
+                  {AUTO_FROM.map((a) => (
+                    <option key={a.id} value={a.id} title={a.hint}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="block text-xs text-muted">Uses the daily goal above when its unit fits (min, pages, steps, glasses, L).</span>
+              </label>
+              {goals.length > 0 && (
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-muted">Towards a goal</span>
+                  <select name="goal_id" defaultValue={habit?.goal_id ?? ""} className={inputClass}>
+                    <option value="">No goal</option>
+                    {goals.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        🎯 {g.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
           <label className="block space-y-1">
             <span className="text-xs font-medium text-muted">{kind === "quit" ? `What it costs you a day (${currency})` : `Money it saves you a day (${currency}, optional)`}</span>
             <input name="money_per_day" type="number" inputMode="decimal" min={0} step="any" defaultValue={habit?.money_per_day ?? ""} placeholder={kind === "quit" ? "e.g. 200 for a pack" : "e.g. 150 by cooking at home"} className={inputClass} />
@@ -166,7 +219,7 @@ export function HabitForm({ today, habit, onDone, currency = "INR" }: { today: s
         </>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pending={pending} disabled={days === 0}>
+        <SubmitButton pending={pending} disabled={days === 0 && !perWeek}>
           {habit ? "Save" : "Add habit"}
         </SubmitButton>
         {habit && onDone && (

@@ -12,9 +12,28 @@ import { startTimer, stopTimer } from "./actions";
 const SESSIONS = [25, 50, 90];
 
 /** Start a plain timer or a focus session, and see it count while it runs. */
-export function FocusTimer({ running, labels, goals = [], compact }: { running: TimeEntry | null; labels: string[]; goals?: { id: string; title: string }[]; compact?: boolean }) {
+export type FocusTargets = { projects: { id: string; name: string; emoji: string | null }[]; tasks: { id: string; title: string; project_id: string | null }[] };
+
+export function FocusTimer({
+  running,
+  labels,
+  goals = [],
+  compact,
+  targets,
+  initialTarget = "",
+}: {
+  running: TimeEntry | null;
+  labels: string[];
+  goals?: { id: string; title: string }[];
+  compact?: boolean;
+  targets?: FocusTargets;
+  /** "p:<project id>" or "t:<task id>" */
+  initialTarget?: string;
+}) {
   const { run, pending } = useMutation();
-  const [label, setLabel] = useState(labels[0] ?? "");
+  const nameOf = (v: string) => (v.startsWith("t:") ? targets?.tasks.find((t) => t.id === v.slice(2))?.title : v.startsWith("p:") ? targets?.projects.find((p) => p.id === v.slice(2))?.name : undefined);
+  const [target, setTarget] = useState(initialTarget);
+  const [label, setLabel] = useState(() => nameOf(initialTarget)?.slice(0, 60) ?? labels[0] ?? "");
   const [mode, setMode] = useState<number | null>(25);
   const [deep, setDeep] = useState(true);
   const [goal, setGoal] = useState("");
@@ -140,7 +159,16 @@ export function FocusTimer({ running, labels, goals = [], compact }: { running: 
       playAmbient(sound);
       setPlaying(true);
     }
-    run(() => startTimer({ label: label.trim() || "Focus", deep, planned_min: mode, goal_id: goal || null }));
+    run(() =>
+      startTimer({
+        label: label.trim() || "Focus",
+        deep,
+        planned_min: mode,
+        goal_id: goal || null,
+        project_id: target.startsWith("p:") ? target.slice(2) : null,
+        task_id: target.startsWith("t:") ? target.slice(2) : null,
+      }),
+    );
   };
 
   return (
@@ -168,6 +196,46 @@ export function FocusTimer({ running, labels, goals = [], compact }: { running: 
           <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} className="size-4 accent-[var(--color-accent)]" /> Deep work
         </label>
       </div>
+      {targets && (targets.projects.length > 0 || targets.tasks.length > 0) && !compact && (
+        <select
+          value={target}
+          onChange={(e) => {
+            const v = e.target.value;
+            const before = nameOf(target);
+            setTarget(v);
+            // The label follows the task or project unless you typed your own.
+            const name = nameOf(v);
+            if (name && (!label.trim() || label === before || labels.includes(label))) setLabel(name.slice(0, 60));
+          }}
+          aria-label="Log the time against a project or task"
+          className={inputClass}
+        >
+          <option value="">Not for a project or task</option>
+          {targets.projects.map((p) => (
+            <optgroup key={p.id} label={`${p.emoji ?? "📁"} ${p.name}`}>
+              <option value={`p:${p.id}`}>The whole project</option>
+              {targets.tasks
+                .filter((t) => t.project_id === p.id)
+                .map((t) => (
+                  <option key={t.id} value={`t:${t.id}`}>
+                    {t.title}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+          {targets.tasks.some((t) => !t.project_id) && (
+            <optgroup label="Tasks">
+              {targets.tasks
+                .filter((t) => !t.project_id)
+                .map((t) => (
+                  <option key={t.id} value={`t:${t.id}`}>
+                    {t.title}
+                  </option>
+                ))}
+            </optgroup>
+          )}
+        </select>
+      )}
       {goals.length > 0 && !compact && (
         <select value={goal} onChange={(e) => setGoal(e.target.value)} aria-label="Towards a goal" className={inputClass}>
           <option value="">Not towards a goal</option>

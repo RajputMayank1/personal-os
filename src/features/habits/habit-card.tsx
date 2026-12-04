@@ -24,7 +24,7 @@ const PAUSE_LENGTHS = [
 type Panel = null | "skip" | "pause" | "more" | "edit";
 
 /** One habit: today's status, streaks, a 16-week heatmap, and pause, freeze and skip. */
-export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency }: { habit: Habit; logs: HabitLog[]; today: string; /** Freezes a month on your plan. */ freezes?: number; currency?: string }) {
+export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency, goals }: { habit: Habit; logs: HabitLog[]; today: string; /** Freezes a month on your plan. */ freezes?: number; currency?: string; goals?: { id: string; title: string }[] }) {
   const { run } = useMutation();
   const [logs, apply] = useHabitLogs(serverLogs);
   const [panel, setPanel] = useState<Panel>(null);
@@ -67,7 +67,7 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency
   if (panel === "edit") {
     return (
       <li className="glass rounded-2xl border p-4">
-        <HabitForm today={today} habit={h} onDone={() => setPanel(null)} currency={currency} />
+        <HabitForm today={today} habit={h} onDone={() => setPanel(null)} currency={currency} goals={goals} />
       </li>
     );
   }
@@ -84,7 +84,8 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency
           </Link>
           <div className="text-xs text-muted">
             {h.kind === "quit" ? "Quit · " : ""}
-            {describeDays(h.days)}
+            {describeDays(h.days, h.per_week)}
+            {h.auto_from && ` · auto from ${h.auto_from === "focus" ? "focus time" : h.auto_from === "reading" ? "pages read" : h.auto_from}`}
             {h.time_of_day && h.time_of_day !== "any" && ` · ${TIMES.find((t) => t.id === h.time_of_day)?.label}`}
             {h.goal_value != null && ` · ${h.goal_value} ${h.goal_unit ?? ""}`}
           </div>
@@ -97,11 +98,16 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <span className="inline-flex items-center gap-1" title="Current streak">
           <Flame className={cn("size-4", s.streak > 0 ? "text-orange-500" : "text-muted")} />
-          <b className="tabular-nums">{s.streak}</b> {s.streak === 1 ? "day" : "days"}
+          <b className="tabular-nums">{s.streak}</b> {h.per_week ? (s.streak === 1 ? "week" : "weeks") : s.streak === 1 ? "day" : "days"}
         </span>
         <span className="inline-flex items-center gap-1 text-muted" title="Best streak">
           <Trophy className="size-4" /> Best <b className="tabular-nums text-text">{s.best}</b>
         </span>
+        {s.week && (
+          <span className={cn("tabular-nums", s.week.met ? "font-medium text-good" : "text-muted")}>
+            {s.week.done}/{s.week.target} this week
+          </span>
+        )}
         {s.rate30 !== null && <span className="text-muted">{s.rate30}% in 30 days</span>}
         {h.money_per_day ? (
           <span className="inline-flex items-center gap-1 text-muted" title="Money saved">
@@ -132,8 +138,8 @@ export function HabitCard({ habit: h, logs: serverLogs, today, freezes, currency
               <Play className="size-3.5" /> Resume
             </Button>
           </div>
-        ) : !s.todayDue ? (
-          <p className="text-sm text-muted">Not due today. Rest easy.</p>
+        ) : !s.todayDue && s.today !== "done" ? (
+          <p className="text-sm text-muted">{s.week?.met ? "This week's done. Anything more is a bonus." : "Not due today. Rest easy."}</p>
         ) : s.today === "done" ? (
           <div className="flex items-center gap-2 text-sm">
             <span className="inline-flex items-center gap-1 font-medium text-good">

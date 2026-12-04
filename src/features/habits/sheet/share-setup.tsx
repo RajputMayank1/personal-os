@@ -91,7 +91,7 @@ export function ShareSetup({ habits, props }: { habits: Habit[]; props: HabitPro
                   />
                   <span aria-hidden>{h.emoji || "✨"}</span>
                   <span className="min-w-0 flex-1 truncate">{h.name}</span>
-                  <span className="shrink-0 text-[11px] text-muted">{describeDays(h.days)}</span>
+                  <span className="shrink-0 text-[11px] text-muted">{describeDays(h.days, h.per_week)}</span>
                 </label>
               </li>
             );

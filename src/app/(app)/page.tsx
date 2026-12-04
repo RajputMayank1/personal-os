@@ -48,6 +48,13 @@ import { syncRecurring } from "@/lib/recurring";
 import { loadBudgetStatuses } from "@/lib/budget-data";
 import { AutoAddedNotice, BudgetBars, UpcomingList } from "@/features/money/plan-views";
 import type { Account, DailyEntry, RecurringRule, Task, Transaction } from "@/lib/types";
+import { getHiddenModules } from "@/lib/modules-data";
+import type { ModuleId } from "@/lib/modules";
+import { getOsTasks, syncBillTasks } from "@/lib/tasks/data";
+import { agenda, taskSections } from "@/lib/tasks/calc";
+import { localDate } from "@/lib/calc/productivity";
+import { AgendaList, TaskSection } from "@/features/tasks/task-list";
+import { loadReview } from "@/lib/review-data";
 
 export const metadata = { title: "Today · Personal OS" };
 
@@ -60,13 +67,18 @@ function greeting(hour: number) {
 
 export default async function TodayPage() {
   const { supabase, user } = await requireUser();
-  const [profile, added, goals, fitness] = await Promise.all([
+  const [profile, added, goals, fitness, hidden] = await Promise.all([
     getProfile(supabase, user.id),
     syncRecurring(supabase),
     getHealthGoals(supabase, user.id),
     getFitness(supabase, user.id),
+    getHiddenModules(supabase, user.id),
   ]);
+  const on = (m: ModuleId) => !hidden.includes(m);
   const today = localToday(profile.timezone);
+  // Bills due soon become tasks before the task list is read.
+  if (on("money")) await syncBillTasks(supabase, user.id, today, profile.currency);
+  const reviewDay = [0, 1].includes(new Date(`${today}T00:00:00Z`).getUTCDay()) && on("insights");
   const yesterday = addDays(today, -1);
   const since = addDays(today, -60);
 
@@ -100,6 +112,18 @@ export default async function TodayPage() {
     getStreakPlan(supabase, user),
     getCheckinFreezes(supabase, user.id, since),
   ]);
+  const [osTasks, weekReview] = await Promise.all([getOsTasks(supabase, user.id, today), reviewDay ? loadReview(supabase, user.id, addDays(today, -1)) : Promise.resolve(null)]);
+  const sections = taskSections(osTasks.tasks, today);
+  const topIds = new Set(((tasks ?? []) as Task[]).map((t) => t.id));
+  const dueNow = [...sections.overdue, ...sections.today].filter((t) => !topIds.has(t.id));
+  const hm = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: profile.timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const todaysAgenda = agenda(
+    osTasks.tasks,
+    time.entries.filter((e) => localDate(e.started_at, profile.timezone) === today).map((e) => ({ id: e.id, label: e.label, start: hm(e.started_at), end: e.ended_at ? hm(e.ended_at) : null })),
+    today,
+  );
+  const nowHM = hm(new Date().toISOString());
+  const liveProjects = osTasks.projects.filter((p) => p.status !== "archived" && p.status !== "done");
   const familyDue = myDueTodos((familyTodos ?? []) as HouseItem[], user.id, today);
   const deepToday = minutesByDay(time.entries, [today], profile.timezone)[0];
   const recentLabels = [...new Set(time.entries.map((e) => e.label.trim()))];
@@ -164,7 +188,7 @@ export default async function TodayPage() {
         />
       </Card>
 
-      {Number(today.slice(8, 10)) <= 3 && (
+      {Number(today.slice(8, 10)) <= 3 && on("insights") && (
         <Link href="/report" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>
             <b>Your monthly report is ready.</b> See last month across money, health, work and more.
@@ -173,7 +197,7 @@ export default async function TodayPage() {
         </Link>
       )}
 
-      {["12", "01"].includes(today.slice(5, 7)) && (
+      {["12", "01"].includes(today.slice(5, 7)) && on("insights") && (
         <Link href="/wrapped" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>
             <b>Your {today.slice(5, 7) === "12" ? Number(today.slice(0, 4)) : Number(today.slice(0, 4)) - 1} Wrapped is here.</b> Your year as a story of cards to share.
@@ -182,10 +206,10 @@ export default async function TodayPage() {
         </Link>
       )}
 
-      {[0, 1].includes(new Date(`${today}T00:00:00Z`).getUTCDay()) && (
+      {reviewDay && (
         <Link href="/review" className="flex items-center justify-between rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
           <span>
-            <b>Your week in review is ready.</b> See what changed and what to adjust.
+            <b>Your week in review is ready.</b> {weekReview?.digest ? <>Last 7 days: {weekReview.digest}.</> : "See what changed and what to adjust."}
           </span>
           <span className="ml-3 shrink-0 font-medium text-accent">Open</span>
         </Link>
@@ -203,14 +227,14 @@ export default async function TodayPage() {
         </Card>
       )}
 
-      {comingUp.length > 0 && (
+      {comingUp.length > 0 && on("life") && (
         <Card>
           <CardTitle action={<Link href="/life" className="text-xs text-accent">Life</Link>}>Coming up</CardTitle>
           <LifeAlerts alerts={comingUp} />
         </Card>
       )}
 
-      {liveExperiments.length > 0 && (
+      {liveExperiments.length > 0 && on("insights") && (
         <Card>
           <CardTitle action={<Link href="/experiments" className="text-xs text-accent">All experiments</Link>}>
             {liveExperiments.length === 1 ? "Your experiment" : "Your experiments"}
@@ -231,12 +255,24 @@ export default async function TodayPage() {
           <TopTasks date={today} moveTo={addDays(today, 1)} tasks={(tasks ?? []) as Task[]} />
         </Card>
 
-        <Card className="lg:row-span-2">
-          <CardTitle action={<Link href="/habits" className="text-xs text-accent">All habits</Link>}>Habits</CardTitle>
-          <TodayHabits habits={habitData.habits.filter((h) => !h.archived)} logs={habitLogs} today={today} freezes={plan.habitFreezes} />
-        </Card>
+        {on("habits") && (
+          <Card className="lg:row-span-2">
+            <CardTitle action={<Link href="/habits" className="text-xs text-accent">All habits</Link>}>Habits</CardTitle>
+            <TodayHabits habits={habitData.habits.filter((h) => !h.archived)} logs={habitLogs} today={today} freezes={plan.habitFreezes} />
+          </Card>
+        )}
 
-        {trackers.length > 0 && (
+        {(dueNow.length > 0 || todaysAgenda.length > 0) && (
+          <Card className="lg:col-span-2">
+            <CardTitle action={<Link href="/tasks" className="text-xs text-accent">All tasks</Link>}>Due today</CardTitle>
+            <div className="space-y-4">
+              {todaysAgenda.length > 0 && <AgendaList items={todaysAgenda} now={nowHM} />}
+              {dueNow.length > 0 && <TaskSection title={sections.overdue.length ? "Due and overdue" : "Due"} tasks={dueNow} today={today} projects={liveProjects} />}
+            </div>
+          </Card>
+        )}
+
+        {trackers.length > 0 && on("trackers") && (
           <Card className="lg:col-span-2">
             <CardTitle action={<Link href="/trackers" className="text-xs text-accent">All trackers</Link>}>Trackers</CardTitle>
             <ul className="divide-y divide-border">
@@ -249,6 +285,7 @@ export default async function TodayPage() {
           </Card>
         )}
 
+        {on("money") && (
         <Card>
           <CardTitle action={<Link href="/money" className="text-xs text-accent">See all</Link>}>Money</CardTitle>
           <div className="grid grid-cols-2 gap-2">
@@ -261,9 +298,11 @@ export default async function TodayPage() {
             />
           </div>
         </Card>
+        )}
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
+        {on("focus") && (
         <Card>
           <CardTitle
             action={
@@ -276,7 +315,8 @@ export default async function TodayPage() {
           </CardTitle>
           <FocusTimer running={time.running} labels={recentLabels} compact />
         </Card>
-        {goalBars.length > 0 && (
+        )}
+        {goalBars.length > 0 && on("goals") && (
           <Card>
             <CardTitle action={<Link href="/goals" className="text-xs text-accent">All goals</Link>}>Goals</CardTitle>
             <GoalBars goals={goalBars} />
@@ -284,7 +324,7 @@ export default async function TodayPage() {
         )}
       </div>
 
-      {((soonTrips ?? []) as Trip[]).map((t) => {
+      {on("travel") && ((soonTrips ?? []) as Trip[]).map((t) => {
         const ph = tripPhase(t, today);
         const items = (tripPacking ?? []).filter((p) => p.trip_id === t.id);
         const packed = items.filter((p) => p.packed).length;
@@ -299,14 +339,14 @@ export default async function TodayPage() {
         );
       })}
 
-      {familyDue.length > 0 && (
+      {familyDue.length > 0 && on("family") && (
         <Card>
           <CardTitle action={<Link href="/family" className="text-xs text-accent">Family</Link>}>Family to-dos</CardTitle>
           <FamilyDue items={familyDue} />
         </Card>
       )}
 
-      {(readingBooks ?? []).length > 0 && (
+      {(readingBooks ?? []).length > 0 && on("learn") && (
         <Card>
           <CardTitle action={<Link href="/learn" className="text-xs text-accent">Learn</Link>}>Reading</CardTitle>
           <ul className="divide-y divide-border">
@@ -317,7 +357,7 @@ export default async function TodayPage() {
         </Card>
       )}
 
-      {(usesFood || weightGoal.goal) && (
+      {(usesFood || weightGoal.goal) && on("food") && (
         <Card>
           <CardTitle action={<Link href="/food" className="text-xs text-accent">Food</Link>}>Food today</CardTitle>
           <FoodTotals t={foodToday} goals={foodGoals} />
@@ -336,6 +376,7 @@ export default async function TodayPage() {
         </Card>
       )}
 
+      {on("health") && (
       <Card>
         <CardTitle action={<Link href="/health" className="text-xs text-accent">Trends</Link>}>Health</CardTitle>
         <HealthCard
@@ -351,8 +392,9 @@ export default async function TodayPage() {
         />
         <WorkoutStrip fitness={fitness} today={today} />
       </Card>
+      )}
 
-      {(budgetAlerts.length > 0 || upcoming.length > 0) && (
+      {(budgetAlerts.length > 0 || upcoming.length > 0) && on("money") && (
         <div className="grid gap-5 lg:grid-cols-2">
           {budgetAlerts.length > 0 && (
             <Card>

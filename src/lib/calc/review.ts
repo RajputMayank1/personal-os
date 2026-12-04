@@ -42,6 +42,8 @@ export type WeekStats = {
   tasksDone: number;
   tasksTotal: number;
   wins: number;
+  /** Deep-work minutes, when focus time was passed in. */
+  deepMin?: number;
 };
 
 const round1 = (n: number | null) => (n === null ? null : Math.round(n * 10) / 10);
@@ -50,7 +52,7 @@ const within = (d: string | null, s: ISODate, e: ISODate) => !!d && d >= s && d 
 export function weekStats(
   start: ISODate,
   end: ISODate,
-  data: { entries: ReviewEntry[]; txs: ReviewTx[]; tasks: ReviewTask[]; habits: Habit[]; habitLogs: HabitLog[]; workouts: string[] },
+  data: { entries: ReviewEntry[]; txs: ReviewTx[]; tasks: ReviewTask[]; habits: Habit[]; habitLogs: HabitLog[]; workouts: string[]; deep?: { date: string; min: number }[] },
 ): WeekStats {
   const entries = data.entries.filter((e) => within(e.entry_date, start, end));
   const sleep = entries.map((e) => sleepMinutes(e.bedtime, e.wake_time));
@@ -87,7 +89,23 @@ export function weekStats(
     tasksDone: tasks.filter((t) => t.status === "completed").length,
     tasksTotal: tasks.length,
     wins: entries.filter((e) => e.went_well).length,
+    ...(data.deep ? { deepMin: Math.round(data.deep.filter((x) => within(x.date, start, end)).reduce((n, x) => n + x.min, 0)) } : {}),
   };
+}
+
+/** The week in one line: "84% habits · 18h deep work · ₹12,000 spent · 4 workouts". Empty parts are left out. */
+export function digestLine(w: WeekStats, money: (n: number) => string): string {
+  const hours = (m: number) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10}h` : `${m}m`);
+  return [
+    w.habitRate != null ? `${w.habitRate}% habits` : null,
+    w.deepMin ? `${hours(w.deepMin)} deep work` : null,
+    w.spent ? `${money(w.spent)} spent` : null,
+    w.workouts ? `${w.workouts} ${w.workouts === 1 ? "workout" : "workouts"}` : null,
+    w.tasksTotal ? `${w.tasksDone}/${w.tasksTotal} top tasks` : null,
+    w.mood != null ? `mood ${w.mood}/5` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export type Tone = "good" | "bad" | "neutral";

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatMins, GOAL_AREAS } from "@/lib/calc/productivity";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState } from "react";
@@ -91,6 +93,16 @@ export function ProjectForm({
             </select>
           </Field>
         )}
+        <Field label="Area of life">
+          <select name="area" defaultValue={project?.area ?? ""} className={inputClass}>
+            <option value="">No area</option>
+            {GOAL_AREAS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.emoji} {a.label}
+              </option>
+            ))}
+          </select>
+        </Field>
         {goals.length > 0 && (
           <Field label="Towards a goal">
             <select name="goal_id" defaultValue={project?.goal_id ?? ""} className={inputClass}>
@@ -295,6 +307,13 @@ function TaskRow({ task, depth, today, first, last }: { task: TaskNode; depth: n
             )}
             {due && <span className={cn(due.tone === "bad" && "font-medium text-bad", due.tone === "warn" && "font-medium text-orange-600")}>{due.text}</span>}
             {isToday && <span className="font-medium text-amber-600">★ Today</span>}
+            {!!task.actual_min && (
+              <span>
+                {formatMins(task.actual_min)}
+                {task.estimate_min ? ` of ${formatMins(task.estimate_min)}` : ""} focused
+              </span>
+            )}
+            {task.repeat && <span>↻ {task.repeat === "weekdays" ? "weekdays" : task.repeat}</span>}
             {task.notes && <span className="truncate">{task.notes}</span>}
           </div>
         </div>
@@ -345,6 +364,21 @@ function TaskEdit({ task, onDone, first, last }: { task: TaskNode; onDone: () =>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Due">
           <input name="due_date" type="date" defaultValue={task.due_date ?? ""} className={inputClass} />
+        </Field>
+        <Field label="Time">
+          <input name="due_time" type="time" defaultValue={task.due_time?.slice(0, 5) ?? ""} className={inputClass} />
+        </Field>
+        <Field label="Repeat">
+          <select name="repeat" defaultValue={task.repeat ?? ""} className={inputClass}>
+            <option value="">Doesn&apos;t repeat</option>
+            <option value="daily">Every day</option>
+            <option value="weekdays">Weekdays</option>
+            <option value="weekly">Every week</option>
+            <option value="monthly">Every month</option>
+          </select>
+        </Field>
+        <Field label="Estimate (min)">
+          <input name="estimate_min" type="number" min={1} max={6000} inputMode="numeric" defaultValue={task.estimate_min ?? ""} placeholder="e.g. 90" className={inputClass} />
         </Field>
         <Field label="Priority">
           <select name="priority" defaultValue={task.priority} className={inputClass}>

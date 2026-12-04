@@ -25,7 +25,13 @@ export default async function HabitsPage() {
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const since = addDays(today, -365);
-  const [{ habits, logs: cached }, plan, runs] = await Promise.all([getHabits(supabase, user.id, since), getStreakPlan(supabase, user), getChallenges(supabase, user.id)]);
+  const [{ habits, logs: cached }, plan, runs, { data: goalRows }] = await Promise.all([
+    getHabits(supabase, user.id, since),
+    getStreakPlan(supabase, user),
+    getChallenges(supabase, user.id),
+    supabase.from("goals").select("id,title").eq("user_id", user.id).eq("status", "active").order("created_at"),
+  ]);
+  const goals = (goalRows ?? []) as { id: string; title: string }[];
   const activeRuns = runs.filter((r) => r.status === "active");
   // A copy, since streak protection may add freezes to it.
   const logs = [...cached];
@@ -93,7 +99,7 @@ export default async function HabitsPage() {
 
       <Card>
         <CardTitle>{active.length ? "Add a habit" : "Add your first habit"}</CardTitle>
-        <HabitForm today={today} currency={profile.currency} />
+        <HabitForm today={today} currency={profile.currency} goals={goals} />
       </Card>
 
       {active.length > 0 && (
@@ -118,7 +124,7 @@ export default async function HabitsPage() {
 
           <ul className="grid gap-4 lg:grid-cols-2">
             {active.filter((h) => h.start_date <= today).map((h) => (
-              <HabitCard key={h.id} habit={h} logs={logs.filter((l) => l.habit_id === h.id)} today={today} freezes={plan.habitFreezes} currency={profile.currency} />
+              <HabitCard key={h.id} habit={h} logs={logs.filter((l) => l.habit_id === h.id)} today={today} freezes={plan.habitFreezes} currency={profile.currency} goals={goals} />
             ))}
           </ul>
           {active.some((h) => h.start_date > today) && (

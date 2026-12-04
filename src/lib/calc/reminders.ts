@@ -64,3 +64,32 @@ export function dailyReminders(i: {
   }
   return out;
 }
+
+/**
+ * The morning briefing: one notification with the day's tasks (overdue and
+ * due today, timed ones first), habits and dates coming up, instead of
+ * several separate ones. Null on a day with nothing in it.
+ */
+export function morningBriefing(i: { date: string; tasks: { title: string; due_date: string; due_time: string | null }[]; habitsDue: string[]; life: string[] }): Reminder | null {
+  const today = i.tasks.filter((t) => t.due_date === i.date).sort((a, b) => (a.due_time ?? "99").localeCompare(b.due_time ?? "99"));
+  const late = i.tasks.filter((t) => t.due_date < i.date);
+  if (!today.length && !late.length && !i.habitsDue.length && !i.life.length) return null;
+  const clock = (t: string | null) => {
+    if (!t) return "";
+    const [h, m] = t.split(":").map(Number);
+    return ` at ${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+  };
+  const parts: string[] = [];
+  if (today.length) parts.push(`Due: ${listNames(today.map((t) => `${t.title}${clock(t.due_time)}`), 3)}.`);
+  if (late.length) parts.push(`${late.length} overdue.`);
+  if (i.habitsDue.length) parts.push(`${i.habitsDue.length} ${i.habitsDue.length === 1 ? "habit" : "habits"}: ${listNames(i.habitsDue, 3)}.`);
+  if (i.life.length) parts.push(`${listNames(i.life, 2)}.`);
+  const n = today.length;
+  return {
+    kind: "briefing",
+    ref: "",
+    title: n ? `Your day: ${n} ${n === 1 ? "task" : "tasks"}${i.habitsDue.length ? ` and ${i.habitsDue.length} ${i.habitsDue.length === 1 ? "habit" : "habits"}` : ""}` : i.habitsDue.length ? `Your day: ${i.habitsDue.length} ${i.habitsDue.length === 1 ? "habit" : "habits"}` : "Your day",
+    body: parts.join(" "),
+    url: "/",
+  };
+}

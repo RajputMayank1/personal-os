@@ -2,12 +2,15 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { NAV } from "@/components/nav-items";
 import { PageHeader, cn } from "@/components/ui";
+import { requireUser } from "@/lib/supabase/server";
+import { getHiddenModules } from "@/lib/modules-data";
+import { visibleHrefs } from "@/lib/modules";
 
 export const metadata = { title: "More · Personal OS" };
 
 // Full class names so Tailwind keeps them. 500 shades read well in light and dark.
 const GROUPS = [
-  { title: "Every day", tint: "bg-sky-500/12 text-sky-500", hrefs: ["/", "/habits", "/journal", "/notes", "/trackers", "/history"] },
+  { title: "Every day", tint: "bg-sky-500/12 text-sky-500", hrefs: ["/", "/tasks", "/habits", "/journal", "/notes", "/trackers", "/history"] },
   { title: "Health and food", tint: "bg-rose-500/12 text-rose-500", hrefs: ["/health", "/food"] },
   { title: "Money", tint: "bg-emerald-500/12 text-emerald-500", hrefs: ["/money"] },
   { title: "Work and growth", tint: "bg-violet-500/12 text-violet-500", hrefs: ["/projects", "/focus", "/timelog", "/goals", "/learn", "/media"] },
@@ -16,18 +19,21 @@ const GROUPS = [
 ];
 
 /** Every area in one place, mainly for phones where the bottom bar only fits four. */
-export default function MorePage() {
+export default async function MorePage() {
+  const { supabase, user } = await requireUser();
+  const nav = visibleHrefs(NAV, await getHiddenModules(supabase, user.id));
+  const groups = GROUPS.map((g) => ({ ...g, hrefs: g.hrefs.filter((h) => nav.some((n) => n.href === h)) })).filter((g) => g.hrefs.length);
   const grouped = new Set(GROUPS.flatMap((g) => g.hrefs));
-  const rest = NAV.filter((n) => !grouped.has(n.href));
+  const rest = nav.filter((n) => !grouped.has(n.href));
   return (
     <div className="space-y-6">
       <PageHeader title="Everything" sub="Every part of Personal OS" />
-      {GROUPS.map((g) => (
+      {groups.map((g) => (
         <section key={g.title}>
           <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted">{g.title}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {g.hrefs.map((href) => {
-              const item = NAV.find((n) => n.href === href);
+              const item = nav.find((n) => n.href === href);
               if (!item) return null;
               const { label, icon: Icon, blurb } = item;
               return (

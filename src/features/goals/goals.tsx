@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { Check, Pencil } from "lucide-react";
 import { useFormAction } from "@/components/use-form-action";
@@ -115,7 +117,9 @@ function KrForm({ goalId }: { goalId: string }) {
 
 const PACE = { ahead: ["Ahead", "text-good"], on_track: ["On track", "text-accent"], behind: ["Behind", "text-orange-600 dark:text-orange-400"], overdue: ["Past its date", "text-bad"] } as const;
 
-export function GoalCard({ goal, krs, today, minutes }: { goal: Goal; krs: KeyResult[]; today: string; minutes: number }) {
+export type GoalLinks = { projects: { id: string; name: string; emoji: string | null; ratio: number | null }[]; habits: { id: string; name: string; emoji: string | null; rate: number | null; streak: number }[] };
+
+export function GoalCard({ goal, krs, today, minutes, links }: { goal: Goal; krs: KeyResult[]; today: string; minutes: number; links?: GoalLinks }) {
   const [editing, setEditing] = useState(false);
   const [addingKr, setAddingKr] = useState(false);
   const { run, pending } = useMutation();
@@ -151,6 +155,39 @@ export function GoalCard({ goal, krs, today, minutes }: { goal: Goal; krs: KeyRe
         <DeleteButton label={goal.title} disabled={pending} onConfirm={() => run(() => deleteGoal(goal.id))} />
       </div>
       {krs.length > 0 && <ul className="mt-2 divide-y divide-border">{krs.map((k) => <KrRow key={k.id} kr={k} />)}</ul>}
+      {links && (links.projects.length > 0 || links.habits.length > 0) && (
+        <div className="mt-3 rounded-xl bg-surface-2/60 p-3">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">What moves it day to day</div>
+          <ul className="space-y-1.5 text-sm">
+            {links.projects.map((p) => (
+              <li key={p.id} className="flex items-center gap-2">
+                <Link href={`/projects/${p.id}`} className="min-w-0 flex-1 truncate hover:text-accent">
+                  {p.emoji ?? "📁"} {p.name}
+                </Link>
+                {p.ratio != null && (
+                  <>
+                    <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                      <span className="block h-full rounded-full bg-grad-accent" style={{ width: `${Math.round(p.ratio * 100)}%` }} />
+                    </span>
+                    <span className="w-9 text-right text-xs tabular-nums text-muted">{Math.round(p.ratio * 100)}%</span>
+                  </>
+                )}
+              </li>
+            ))}
+            {links.habits.map((h) => (
+              <li key={h.id} className="flex items-center gap-2">
+                <Link href={`/habits/${h.id}`} className="min-w-0 flex-1 truncate hover:text-accent">
+                  {h.emoji ?? "✨"} {h.name}
+                </Link>
+                <span className="text-xs tabular-nums text-muted">
+                  {h.streak > 0 && `🔥${h.streak} · `}
+                  {h.rate != null ? `${h.rate}% in 30 days` : "new"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {addingKr ? (
         <KrForm goalId={goal.id} />
       ) : (

@@ -38,6 +38,13 @@ describe("projects", () => {
     expect(projectProgress("p2", projects, tasks).ratio).toBe(0);
     expect(projectProgress("p1", projects, []).ratio).toBeNull();
   });
+  it("counts focus time on open tasks with an estimate, up to 90%", () => {
+    const projects = [{ id: "p1", parent_id: null }];
+    const half = [task({ id: "a", status: "completed" }), task({ id: "b", estimate_min: 90, actual_min: 45 })];
+    expect(projectProgress("p1", projects, half)).toEqual({ done: 1, total: 2, ratio: 0.75 });
+    const over = [task({ id: "b", estimate_min: 30, actual_min: 120 })];
+    expect(projectProgress("p1", projects, over).ratio).toBe(0.9);
+  });
   it("lists the projects above one, and survives a loop", () => {
     const ps = [
       { id: "a", parent_id: null, name: "A" },

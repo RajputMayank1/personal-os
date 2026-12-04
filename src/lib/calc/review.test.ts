@@ -54,3 +54,12 @@ describe("weekly review", () => {
     expect(buildReview(none, none, goals, money).empty).toBe(true);
   });
 });
+
+describe("digest line", () => {
+  it("puts the week in one line and leaves out what's empty", async () => {
+    const { digestLine } = await import("./review");
+    const base = { start: "2026-11-30", end: "2026-12-06", checkins: 5, mood: 3.8, energy: null, stress: null, sleepMin: null, steps: null, water: null, spent: 12000, earned: 0, topCategory: null, habitRate: 84, workouts: 4, tasksDone: 9, tasksTotal: 12, wins: 0, deepMin: 1080 };
+    expect(digestLine(base, (n) => `₹${n.toLocaleString("en-IN")}`)).toBe("84% habits · 18h deep work · ₹12,000 spent · 4 workouts · 9/12 top tasks · mood 3.8/5");
+    expect(digestLine({ ...base, habitRate: null, deepMin: 45, spent: 0, workouts: 1, tasksTotal: 0, mood: null }, String)).toBe("45m deep work · 1 workout");
+  });
+});

@@ -5,7 +5,8 @@ import { Archive, ArchiveRestore, CheckSquare, Palette, Pin, Plus, Search, Tag, 
 import { useMutation } from "@/components/use-mutation";
 import { toast } from "@/components/toast";
 import { Button, EmptyState, cn, inputClass } from "@/components/ui";
-import { NOTE_COLORS, allLabels, filterNotes, itemsToText, noteColor, textToItems, type Note, type NoteColor, type NoteItem } from "@/lib/calc/notes";
+import { NOTE_COLORS, allLabels, backlinks, filterNotes, findByTitle, itemsToText, noteColor, textToItems, wikiLinks, type Note, type NoteColor, type NoteItem } from "@/lib/calc/notes";
+import { NoteText } from "./note-text";
 import { deleteNote, saveNote, setNoteFlag, toggleNoteItem } from "./actions";
 
 type ProjectRef = { id: string; name: string; emoji: string | null };
@@ -57,8 +58,8 @@ export function NotesBoard({ notes, projects, startNew, initialQuery = "" }: { n
         </EmptyState>
       ) : (
         <>
-          {pinned.length > 0 && <NoteGrid title="Pinned" notes={pinned} projects={projects} labels={labels} />}
-          <NoteGrid title={pinned.length ? "Others" : undefined} notes={others} projects={projects} labels={labels} />
+          {pinned.length > 0 && <NoteGrid title="Pinned" notes={pinned} projects={projects} labels={labels} allNotes={notes} />}
+          <NoteGrid title={pinned.length ? "Others" : undefined} notes={others} projects={projects} labels={labels} allNotes={notes} />
         </>
       )}
     </div>
@@ -74,27 +75,40 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 }
 
 /** Two columns on phones, three or four on wider screens, each note as tall as it needs. */
-export function NoteGrid({ title, notes, projects, labels }: { title?: string; notes: Note[]; projects: ProjectRef[]; labels: string[] }) {
+export function NoteGrid({ title, notes, projects, labels, allNotes }: { title?: string; notes: Note[]; projects: ProjectRef[]; labels: string[]; /** Every note, so [[links]] can reach notes outside this grid. */ allNotes?: Note[] }) {
   const [open, setOpen] = useState<Note | null>(null);
+  const everyNote = allNotes ?? notes;
+  const { run } = useMutation();
+  // A [[link]] opens its note, or makes one with that title.
+  const openLink = (target: string) => {
+    const found = findByTitle(everyNote, target);
+    if (found) return setOpen(found);
+    run(async () => {
+      const r = await saveNote({ id: null, title: target.slice(0, 120), body: "", items: null, color: "default", pinned: false, labels: [], project_id: null });
+      if (r.ok) toast(`Made a note called “${target}”`);
+      return r.ok ? { ok: true } : r;
+    });
+  };
+  const exists = (t: string) => !!findByTitle(everyNote, t);
   if (!notes.length) return null;
   return (
     <section>
       {title && <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted">{title}</h2>}
       <div className="columns-2 gap-3 sm:columns-3 lg:columns-4">
         {notes.map((n) => (
-          <NoteCard key={n.id} note={n} onOpen={() => setOpen(n)} projects={projects} />
+          <NoteCard key={n.id} note={n} onOpen={() => setOpen(n)} projects={projects} onLink={openLink} exists={exists} />
         ))}
       </div>
       {open && (
         <Sheet onClose={() => setOpen(null)} label="Edit note">
-          <NoteEditor key={open.id} note={open} projects={projects} labels={labels} onDone={() => setOpen(null)} />
+          <NoteEditor key={open.id} note={open} projects={projects} labels={labels} onDone={() => setOpen(null)} allNotes={everyNote} onOpenNote={setOpen} />
         </Sheet>
       )}
     </section>
   );
 }
 
-function NoteCard({ note, onOpen, projects }: { note: Note; onOpen: () => void; projects: ProjectRef[] }) {
+function NoteCard({ note, onOpen, projects, onLink, exists }: { note: Note; onOpen: () => void; projects: ProjectRef[]; onLink?: (title: string) => void; exists?: (title: string) => boolean }) {
   const { run } = useMutation();
   const [items, tickItem] = useOptimistic(note.items, (list, [index, done]: [number, boolean]) => list?.map((x, j) => (j === index ? { ...x, done } : x)) ?? null);
   const [pinned, setPinned] = useOptimistic(note.pinned);
@@ -117,7 +131,7 @@ function NoteCard({ note, onOpen, projects }: { note: Note; onOpen: () => void; 
         {pinned ? <Pin className="size-4 fill-current text-accent" /> : <Pin className="size-4" />}
       </button>
       {note.title && <h3 className="mb-1 break-words pr-5 font-semibold leading-snug">{note.title}</h3>}
-      {note.body && <p className="line-clamp-[12] whitespace-pre-wrap break-words text-[13px] leading-relaxed">{note.body}</p>}
+      {note.body && <NoteText text={note.body} onLink={onLink} exists={exists} className="line-clamp-[12] text-[13px] leading-relaxed" />}
       {items && (
         <ul className="mt-1 space-y-1">
           {open.slice(0, 8).map((i) => (
@@ -178,6 +192,8 @@ export function NoteEditor({
   projectId,
   onDone,
   autoFocus,
+  allNotes,
+  onOpenNote,
 }: {
   note?: Note;
   projects: ProjectRef[];
@@ -186,6 +202,8 @@ export function NoteEditor({
   projectId?: string;
   onDone: () => void;
   autoFocus?: boolean;
+  allNotes?: Note[];
+  onOpenNote?: (n: Note) => void;
 }) {
   const { run, pending } = useMutation();
   const [title, setTitle] = useState(note?.title ?? "");
@@ -295,6 +313,40 @@ export function NoteEditor({
         <AutoGrow value={body} onChange={setBody} autoFocus={autoFocus} />
       )}
 
+      {allNotes && note && (() => {
+        const linksTo = wikiLinks(items ? items.map((i) => i.text).join("\n") : body);
+        const from = backlinks({ id: note.id, title }, allNotes);
+        if (!linksTo.length && !from.length) return null;
+        const go = (n: Note | undefined) => n && onOpenNote?.(n);
+        return (
+          <div className="mt-3 space-y-1.5 border-t border-border/60 pt-2 text-xs">
+            {linksTo.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-muted">Links to</span>
+                {linksTo.map((t) => {
+                  const target = findByTitle(allNotes, t);
+                  return (
+                    <button key={t} type="button" disabled={!target} onClick={() => go(target)} className={cn("rounded-full px-2 py-0.5", target ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted")} title={target ? `Open ${t}` : "No note with this title yet"}>
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {from.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-muted">Linked from</span>
+                {from.map((n) => (
+                  <button key={n.id} type="button" onClick={() => go(n)} className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">
+                    {n.title || (n.body ?? "").slice(0, 30) || "Untitled"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {tags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {tags.map((t) => (
@@ -398,7 +450,7 @@ function AutoGrow({ value, onChange, autoFocus }: { value: string; onChange: (v:
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 480)}px`;
   }, [value]);
-  return <textarea ref={ref} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} maxLength={20000} rows={3} placeholder="Take a note…" aria-label="Note" className="mt-1 w-full resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted/70" />;
+  return <textarea ref={ref} value={value} onChange={(e) => onChange(e.target.value)} autoFocus={autoFocus} maxLength={20000} rows={3} placeholder="Take a note… Markdown works, and [[Note name]] links to another note" aria-label="Note" className="mt-1 w-full resize-none bg-transparent text-sm leading-relaxed outline-none placeholder:text-muted/70" />;
 }
 
 /** A bottom sheet on phones, a centred box on wider screens (same look as Quick add). */

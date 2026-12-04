@@ -36,6 +36,7 @@ export function NotificationsCard({
   motivation,
   motivation2,
   smart,
+  briefing = false,
   devices,
 }: {
   vapidKey: string | null;
@@ -45,6 +46,7 @@ export function NotificationsCard({
   motivation: string | null;
   motivation2: string | null;
   smart: boolean;
+  briefing?: boolean;
   devices: number;
 }) {
   const [status, setStatus] = useState<Status>("loading");
@@ -143,6 +145,15 @@ export function NotificationsCard({
             <input type="time" name="motivation2" defaultValue={motivation2?.slice(0, 5) ?? ""} className={inputClass} />
           </Field>
         </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="briefing" defaultChecked={briefing} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
+          <span>
+            Morning briefing instead of separate reminders
+            <span className="block text-xs text-muted">
+              One notification at your morning time with today&apos;s tasks, habits and dates coming up. The habits and Life reminders stop; the end-of-day reminder stays.
+            </span>
+          </span>
+        </label>
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="smart" defaultChecked={smart} className="mt-0.5 size-4 accent-[var(--color-accent)]" />
           <span>

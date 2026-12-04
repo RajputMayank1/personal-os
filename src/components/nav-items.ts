@@ -1,10 +1,11 @@
-import { Gift, BookOpen, Compass, Link2, BrainCircuit, FolderKanban, Hourglass, StickyNote, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
+import { Inbox, Gift, BookOpen, Compass, Link2, BrainCircuit, FolderKanban, Hourglass, StickyNote, Share2, House, FileText, Package, Plane, Clapperboard, GraduationCap, Target, Timer, CalendarClock, CalendarDays, HeartPulse, LineChart, ListChecks, Repeat, Settings, Sparkles, Sun, UtensilsCrossed, Wallet } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: typeof Sun; blurb: string };
 
-/** Every area of the app. The first four sit in the phone's bottom bar. */
+/** Every area of the app. The phone's bottom bar picks four of them (see app-nav.tsx). */
 export const NAV: NavItem[] = [
   { href: "/", label: "Today", icon: Sun, blurb: "Your day at a glance" },
+  { href: "/tasks", label: "Tasks", icon: Inbox, blurb: "Inbox, due today, upcoming and repeating tasks" },
   { href: "/health", label: "Health", icon: HeartPulse, blurb: "Water, steps, sleep, weight, workouts" },
   { href: "/money", label: "Money", icon: Wallet, blurb: "Spending, budgets, subscriptions, savings, debt, net worth" },
   { href: "/insights", label: "Insights", icon: LineChart, blurb: "Trends and patterns" },

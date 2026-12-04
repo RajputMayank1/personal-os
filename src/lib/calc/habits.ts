@@ -1,6 +1,7 @@
 import { addDays, dateRange, type ISODate } from "./dates";
 
-export type HabitStatus = "done" | "freeze" | "pause" | "skip";
+/** partial: some of the day's amount logged ("1.5 of 3 L"), which doesn't count as done yet. */
+export type HabitStatus = "done" | "freeze" | "pause" | "skip" | "partial";
 export type SkipReason = "sick" | "travel" | "busy" | "rest" | "forgot" | "other";
 export type Habit = {
   id: string;
@@ -22,8 +23,21 @@ export type Habit = {
   challenge_id?: string | null;
   /** Your own columns' values, keyed by column id (see lib/habits/properties.ts). */
   props?: Record<string, unknown> | null;
+  /** "3 times a week": any days count, and the streak is in weeks. */
+  per_week?: number | null;
+  /** Ticked off by another module: a workout, focus time, pages read, steps or water. */
+  auto_from?: AutoFrom | null;
+  goal_id?: string | null;
 };
-export type HabitLog = { habit_id: string; log_date: ISODate; status: HabitStatus; reason: SkipReason | null };
+export type AutoFrom = "workout" | "focus" | "reading" | "steps" | "water";
+export const AUTO_FROM: { id: AutoFrom; label: string; hint: string }[] = [
+  { id: "workout", label: "A workout", hint: "From your fitness plan, Quick log, Strava or Fitbit" },
+  { id: "focus", label: "Focus time", hint: "When the day's focus reaches the goal (min or h), or after any session" },
+  { id: "reading", label: "Pages read", hint: "When the day's pages reach the goal, or after any reading" },
+  { id: "steps", label: "Steps", hint: "When steps reach the goal, or your daily steps goal" },
+  { id: "water", label: "Water", hint: "When water reaches the goal (glasses, L or ml), or your daily water goal" },
+];
+export type HabitLog = { habit_id: string; log_date: ISODate; status: HabitStatus; reason: SkipReason | null; value?: number | string | null };
 
 /** Freezes per habit per month on the free plan (Pro has more, see pro-plan.ts). */
 export const FREEZES_PER_MONTH = 2;
@@ -44,7 +58,8 @@ export const weekday = (date: ISODate) => new Date(`${date}T00:00:00Z`).getUTCDa
 export const isDue = (h: Pick<Habit, "days" | "start_date">, date: ISODate) => date >= h.start_date && (h.days & (1 << weekday(date))) !== 0;
 
 /** "Every day", "Weekdays", "Weekends", "Mon, Wed, Fri". */
-export function describeDays(days: number): string {
+export function describeDays(days: number, perWeek?: number | null): string {
+  if (perWeek) return perWeek === 1 ? "Once a week" : `${perWeek} times a week`;
   if (days === EVERY_DAY) return "Every day";
   if (days === WEEKDAYS) return "Weekdays";
   if (days === 65) return "Weekends";
@@ -68,10 +83,87 @@ export type HabitStats = {
   freezesLeft: number;
   /** The most recent missed due day in the last 3 days that a freeze could cover. */
   freezable: ISODate | null;
+  /** For "N times a week" habits: this week so far. */
+  week?: { done: number; target: number; met: boolean };
 };
+
+/** The Monday that starts a date's week. */
+export const mondayOf = (d: ISODate) => addDays(d, -((weekday(d) + 6) % 7));
+
+/**
+ * An "N times a week" habit's week: done days (freezes count, so a missed
+ * day can still be covered), the target (paused days lower it), and whether
+ * it's met.
+ */
+export function weekProgress(h: Pick<Habit, "id" | "per_week">, logs: HabitLog[], monday: ISODate): { done: number; target: number; met: boolean } {
+  const days = new Set(dateRange(monday, addDays(monday, 6)));
+  let done = 0;
+  let paused = 0;
+  for (const l of logs) {
+    if (l.habit_id !== h.id || !days.has(l.log_date)) continue;
+    if (l.status === "done" || l.status === "freeze") done++;
+    else if (l.status === "pause") paused++;
+  }
+  const target = Math.max(0, Math.min(h.per_week ?? 7, 7 - paused));
+  return { done, target, met: done >= target };
+}
+
+/** Week-based stats for an "N times a week" habit: the streak and best are in weeks. */
+function weeklyStats(h: Habit, logs: HabitLog[], today: ISODate, freezesPerMonth: number): HabitStats {
+  const mine = logs.filter((l) => l.habit_id === h.id);
+  const by = new Map(mine.map((l) => [l.log_date, l]));
+  const thisWeek = mondayOf(today);
+  const first = mondayOf(h.start_date > today ? today : h.start_date);
+  const cur = weekProgress(h, mine, thisWeek);
+
+  let best = 0;
+  let run = 0;
+  for (let w = first; w <= thisWeek; w = addDays(w, 7)) {
+    const p = weekProgress(h, mine, w);
+    if (p.met && p.target > 0) best = Math.max(best, ++run);
+    else if (p.target === 0) continue;
+    else if (w === thisWeek) continue; // this week isn't over yet
+    else run = 0;
+  }
+  let streak = cur.met && cur.target > 0 ? 1 : 0;
+  for (let w = addDays(thisWeek, -7), i = 0; w >= first && i < 520; w = addDays(w, -7), i++) {
+    const p = weekProgress(h, mine, w);
+    if (p.target === 0) continue;
+    if (!p.met) break;
+    streak++;
+  }
+
+  // Rate: times done in the last 30 days against the weekly target over the same time.
+  const from = addDays(today, -29) < h.start_date ? h.start_date : addDays(today, -29);
+  const span = from > today ? 0 : dateRange(from, today).length;
+  const doneDays = mine.filter((l) => l.log_date >= from && l.log_date <= today && l.status === "done").length;
+  const expected = (span * (h.per_week ?? 7)) / 7;
+
+  const month = today.slice(0, 7);
+  const usedThisMonth = mine.filter((l) => l.status === "freeze" && l.log_date.startsWith(month)).length;
+  const pauses = mine.filter((l) => l.status === "pause" && l.log_date >= today).map((l) => l.log_date).sort();
+  let pausedUntil: ISODate | null = pauses[0] ?? null;
+  for (const d of pauses.slice(1)) if (pausedUntil && d <= addDays(pausedUntil, 1)) pausedUntil = d;
+  const st = by.get(today)?.status ?? null;
+  return {
+    streak,
+    best,
+    rate30: expected >= 1 ? Math.min(100, Math.round((doneDays / expected) * 100)) : null,
+    // Still worth doing today until the week's target is met.
+    todayDue: today >= h.start_date && !cur.met,
+    today: st,
+    paused: st === "pause",
+    pausedUntil,
+    freezesLeft: Math.max(0, freezesPerMonth - usedThisMonth),
+    // A freeze only matters at the end of a week that fell one short.
+    freezable: null,
+    week: cur,
+  };
+}
 
 /** Streaks and the rest, for one habit. Logs can include other habits' logs. */
 export function habitStats(h: Habit, logs: HabitLog[], today: ISODate, freezesPerMonth: number = FREEZES_PER_MONTH): HabitStats {
+  if (h.per_week) return weeklyStats(h, logs, today, freezesPerMonth);
   const by = new Map(logs.filter((l) => l.habit_id === h.id).map((l) => [l.log_date, l]));
   const status = (d: ISODate) => by.get(d)?.status ?? null;
 
@@ -164,6 +256,8 @@ export function habitDayScores(habits: Habit[], logs: HabitLog[], dates: ISODate
     for (const h of habits) {
       if (!isDue(h, d)) continue;
       const s = by.get(key(h.id, d));
+      // "N times a week" habits aren't due on any one day; a day they're done still counts.
+      if (h.per_week && s !== "done") continue;
       if (s === "pause" || s === "freeze") continue;
       due++;
       if (s === "done") done++;
@@ -211,6 +305,18 @@ export function habitTotals(h: Habit, logs: HabitLog[], from: ISODate, to: ISODa
   const start = from < h.start_date ? h.start_date : from;
   const end = to > today ? today : to;
   if (start > end) return { done: 0, due: 0, rate: null };
+  if (h.per_week) {
+    // Due: the weekly target spread over the days, less paused days.
+    let open = 0;
+    for (const d of dateRange(start, end)) {
+      const s = by.get(d);
+      if (s === "done") done++;
+      if (s === "pause" || (d === today && s !== "done")) continue;
+      open++;
+    }
+    due = Math.round((open * h.per_week) / 7);
+    return { done, due, rate: due ? Math.min(100, Math.round((done / due) * 100)) : null };
+  }
   for (const d of dateRange(start, end)) {
     const s = by.get(d);
     if (s === "done") done++;

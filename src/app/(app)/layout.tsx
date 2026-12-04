@@ -17,6 +17,7 @@ import { PlayAppFlag } from "@/features/pro/play-app";
 import { getRunningStudy } from "@/lib/study-data";
 import { daysUntil } from "@/lib/calc/study";
 import { StudyLock, type LockInfo } from "@/features/study/lock-screen";
+import { getHiddenModules } from "@/lib/modules-data";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requireUser();
@@ -29,6 +30,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     getRunningStudy(supabase, user.id),
     supabase.from("accounts").select("*").order("created_at"),
     supabase.from("habits").select("id,name,kind").eq("archived", false).order("sort_order"),
+    supabase.from("projects").select("id,name").in("status", ["planning", "active", "paused"]).order("created_at"),
+    getHiddenModules(supabase, user.id),
   ]);
   const pin = await pinP;
   if (!(await isUnlocked(user, pin))) {
@@ -40,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const [profile, study, { data: accounts }, { data: habits }] = await dataP;
+  const [profile, study, { data: accounts }, { data: habits }, { data: projects }, hidden] = await dataP;
   const today = localToday(profile.timezone);
 
   // Extreme study mode: while a session runs, the whole app is this one screen.
@@ -74,6 +77,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         habits={(habits ?? []) as HabitRef[]}
         ai={await aiAllowed(supabase, user)}
         pro={await isPro(supabase, user)}
+        projects={(projects ?? []) as { id: string; name: string }[]}
+        hidden={hidden}
       />
       {pin.enabled && <AutoLock lockMinutes={pin.lockMinutes} renewMs={Math.min(30_000, (unlockSeconds(pin.lockMinutes) - 25) * 1000)} />}
       {/* DataSync first: its effect starts fetching every screen before the splash starts waiting on them. */}

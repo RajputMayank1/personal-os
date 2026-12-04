@@ -60,7 +60,7 @@ export default async function HabitPage({ params, searchParams }: { params: Prom
           <h1 className="text-2xl font-bold tracking-tight">{h.name}</h1>
           <p className="text-sm text-muted">
             {h.kind === "quit" ? "Quit · " : ""}
-            {describeDays(h.days)}
+            {describeDays(h.days, h.per_week)}
             {time && h.time_of_day !== "any" ? ` · ${time.label}` : ""}
             {h.goal_value != null ? ` · Goal ${h.goal_value} ${h.goal_unit}` : ""}
           </p>

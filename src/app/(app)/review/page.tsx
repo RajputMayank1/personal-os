@@ -15,7 +15,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const end = e && isISODate(e) && e <= today ? e : today;
-  const { w, review, saved } = await loadReview(supabase, user.id, end);
+  const { w, review, saved, digest } = await loadReview(supabase, user.id, end);
   const newer = addDays(end, 7) <= today ? addDays(end, 7) : end < today ? today : null;
 
   return (
@@ -47,6 +47,12 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         </EmptyState>
       ) : (
         <>
+          {digest && (
+            <div className="rounded-2xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm">
+              <div className="text-xs font-medium text-accent">Your week in one line</div>
+              <div className="mt-0.5 font-medium">{digest}</div>
+            </div>
+          )}
           <AiReview end={end} enabled={await aiAllowed(supabase, user)} saved={saved?.body ?? null} />
 
           <div className="grid gap-5 lg:grid-cols-2">

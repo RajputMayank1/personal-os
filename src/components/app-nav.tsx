@@ -7,7 +7,8 @@ import { LayoutGrid, Sun } from "lucide-react";
 import { cn } from "./ui";
 import { Logo } from "./logo";
 import { QuickAdd } from "./quick-add";
-import { CommandPalette } from "./command-palette";
+import { CommandPalette, type CaptureCtx } from "./command-palette";
+import { visibleHrefs } from "@/lib/modules";
 import { MOBILE_TOP, NAV } from "./nav-items";
 import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
@@ -34,6 +35,8 @@ export function AppNav({
   habits,
   ai,
   pro = false,
+  projects = [],
+  hidden = [],
 }: {
   name: string;
   accounts: Account[];
@@ -42,7 +45,17 @@ export function AppNav({
   habits: HabitRef[];
   ai: boolean;
   pro?: boolean;
+  projects?: { id: string; name: string }[];
+  hidden?: string[];
 }) {
+  const nav = visibleHrefs(NAV, hidden);
+  const top = visibleHrefs(TOP, hidden);
+  // The bottom bar: Today, Health, Money and Insights, or the next ones on if some are switched off.
+  const bottom = [...new Set(["/", "/health", "/money", "/insights", "/tasks", "/habits", ...nav.map((n) => n.href)])]
+    .map((h) => nav.find((n) => n.href === h))
+    .filter((n): n is (typeof NAV)[number] => !!n)
+    .slice(0, 4);
+  const ctx: CaptureCtx = { today, currency, habits, projects, hidden };
   const actualPath = usePathname();
   // The tab you tapped lights up immediately, before the next page arrives.
   const [tapped, setTapped] = useState<string | null>(null);
@@ -72,10 +85,10 @@ export function AppNav({
         </Link>
         <div className="space-y-2 px-1 pb-4">
           <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} pro={pro} variant="sidebar" />
-          <CommandPalette variant="sidebar" />
+          <CommandPalette variant="sidebar" ctx={ctx} />
         </div>
         <nav className="-mx-1 space-y-0.5 overflow-y-auto px-1">
-          {NAV.map(({ href, label, icon: Icon }) => (
+          {nav.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
@@ -111,8 +124,8 @@ export function AppNav({
             </span>
           </Link>
           <div className="flex shrink-0 gap-0.5">
-            <CommandPalette variant="icon" />
-            {TOP.map(({ href, label, icon: Icon }) => (
+            <CommandPalette variant="icon" ctx={ctx} />
+            {top.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
@@ -133,13 +146,13 @@ export function AppNav({
 
       {/* Mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 glass-strong border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
-        {[NAV[0], NAV[1]].map(({ href, label, icon: Icon }) => (
+        {bottom.slice(0, 2).map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
         <div className="flex items-center justify-center">
           <QuickAdd accounts={accounts} today={today} currency={currency} habits={habits} ai={ai} pro={pro} variant="fab" />
         </div>
-        {[NAV[2], NAV[3]].map(({ href, label, icon: Icon }) => (
+        {bottom.slice(2, 4).map(({ href, label, icon: Icon }) => (
           <MobileLink key={href} href={href} label={label} active={isActive(path, href)} Icon={Icon} onClick={onNav(href)} />
         ))}
       </nav>
