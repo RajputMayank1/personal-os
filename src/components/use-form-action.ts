@@ -3,6 +3,8 @@
 import { useActionState, useState, useTransition, type FormEvent } from "react";
 import type { ActionResult } from "@/lib/types";
 import { syncNow } from "./data-sync";
+import { toast } from "./toast";
+import { OFFLINE_SAVED, isNetworkError, keepForLater } from "@/lib/outbox";
 
 type ServerAction = (prev: ActionResult | null, fd: FormData) => Promise<ActionResult>;
 
@@ -20,14 +22,24 @@ export function useFormAction(
     optimistic?: (fd: FormData) => void;
     /** Say it's done the moment you tap (with clearOnSubmit); errors still show and put your text back. */
     instant?: (fd: FormData) => string | null;
+    /** Keep saves made with no signal and send them later (default). Off for things that need an answer now. */
+    offline?: boolean;
   } = {},
 ) {
   const [state, dispatch, actionPending] = useActionState(
     async (prev: ActionResult | null, payload: { fd: FormData; form: HTMLFormElement; instant: boolean }) => {
       let r: ActionResult;
+      const since = Date.now();
       try {
         r = await serverAction(prev, payload.fd);
-      } catch {
+      } catch (e) {
+        if (opts.offline !== false && isNetworkError(e) && (await keepForLater(since))) {
+          // No signal: kept on this phone and sent when you're back online.
+          if (opts.resetOnSuccess || opts.clearOnSubmit) payload.form.reset();
+          opts.onSuccess?.();
+          toast(OFFLINE_SAVED);
+          return { ok: true } as ActionResult;
+        }
         // Network drop or server restart: never lose what was typed.
         r = { ok: false, error: navigator.onLine ? "Couldn't save. Please try again." : "You're offline. Nothing was saved." };
       }

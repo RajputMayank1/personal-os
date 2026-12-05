@@ -41,8 +41,8 @@ export function RefreshOnFocus() {
 }
 
 export function SetupHousehold({ myName, code }: { myName: string; code?: string }) {
-  const create = useFormAction(createHousehold);
-  const join = useFormAction(joinHousehold);
+  const create = useFormAction(createHousehold, { offline: false });
+  const join = useFormAction(joinHousehold, { offline: false });
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <form onSubmit={join.onSubmit} className="space-y-3 glass rounded-2xl border p-4">

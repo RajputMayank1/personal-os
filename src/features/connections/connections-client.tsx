@@ -8,7 +8,7 @@ import { syncNow } from "@/components/data-sync";
 import { disconnectApp, syncAppNow } from "./actions";
 
 export function SyncButton({ provider }: { provider: string }) {
-  const { pending, run } = useMutation();
+  const { pending, run } = useMutation({ offline: false });
   return (
     <Button type="button" variant="secondary" disabled={pending} onClick={() => run(withToast(() => syncAppNow(provider)))}>
       <RefreshCw className={pending ? "size-4 animate-spin" : "size-4"} />
@@ -18,7 +18,7 @@ export function SyncButton({ provider }: { provider: string }) {
 }
 
 export function DisconnectButton({ provider, name }: { provider: string; name: string }) {
-  const { pending, run } = useMutation();
+  const { pending, run } = useMutation({ offline: false });
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (

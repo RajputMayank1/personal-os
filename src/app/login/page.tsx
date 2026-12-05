@@ -1,4 +1,5 @@
 import { LoginForm } from "./login-form";
+import { PlayAppFlag } from "@/features/pro/play-app";
 
 export const metadata = { title: "Sign in · Personal OS" };
 
@@ -6,6 +7,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error, reason, deleted } = await searchParams;
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
+      {/* The first screen of a new install: note that we're in the Play app before signing in. */}
+      <PlayAppFlag />
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-semibold tracking-tight">Personal OS</h1>
         <p className="mt-1 text-sm text-muted">A minute a day to see where your time, money and mood go.</p>

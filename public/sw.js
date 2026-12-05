@@ -1,5 +1,5 @@
 /* Personal OS service worker: opens the app with no signal and keeps it fast. */
-const VERSION = "v12";
+const VERSION = "v13";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const WARM = ["/", "/health", "/money", "/history", "/insights", "/habits", "/trackers", "/life", "/food", "/study", "/focus", "/goals", "/learn", "/media", "/travel", "/stuff", "/report", "/more", "/journal", "/family", "/money/budgets", "/money/recurring", "/money/savings", "/money/net-worth"];
@@ -7,7 +7,9 @@ const WARM_EVERY_MS = 30 * 60 * 1000;
 // A page that hasn't started answering in this long is treated as stuck: open
 // the saved copy if there is one. With no saved copy, wait a while longer, then
 // show the offline page (it has a "Try again" button) instead of hanging.
-const NAV_SLOW_MS = 8000;
+// Short, so a weak signal never keeps you staring at a blank screen: the saved
+// copy opens, and the app fetches fresh data behind it (see markSaved).
+const NAV_SLOW_MS = 2500;
 const NAV_GIVE_UP_MS = 25000;
 let lastWarm = 0;
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icon.svg", "/manifest.webmanifest"];
@@ -65,8 +67,20 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms, "timeout")
 
 function savedCopy(url) {
   return isPrivate().then((p) =>
-    p ? undefined : caches.match(url.pathname + url.search).then((hit) => hit || caches.match(url.pathname)),
+    p ? undefined : caches.match(url.pathname + url.search).then((hit) => hit || caches.match(url.pathname)).then((hit) => hit && markSaved(hit)),
   );
+}
+
+// Tells the page it's a saved copy (a <meta> tag), so it loads fresh data as soon as it can.
+async function markSaved(res) {
+  try {
+    const html = (await res.text()).replace(/<head[^>]*>/i, (h) => `${h}<meta name="pos-saved-copy" content="1">`);
+    const headers = new Headers(res.headers);
+    headers.delete("content-length");
+    return new Response(html, { status: res.status, statusText: res.statusText, headers });
+  } catch {
+    return res;
+  }
 }
 
 async function openPage(req, url) {

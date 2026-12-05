@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { NAV, MOBILE_TOP } from "./nav-items";
 import { refreshData } from "@/lib/refresh-action";
+import { flush, noteFailedSave, refreshCount } from "@/lib/outbox";
+import { toast } from "./toast";
 
 /**
  * Keeps every screen's data loaded in the browser, so moving around the app
@@ -162,10 +164,13 @@ function onActionDone(res: Response) {
 }
 
 let installed = false;
+/** The browser's own fetch, for sending saves kept offline (they mustn't be noted again). */
+let original: typeof fetch | null = null;
 function installFetchWatch() {
   if (installed || typeof window === "undefined") return;
   installed = true;
-  const original = window.fetch.bind(window);
+  const own = window.fetch.bind(window);
+  original = own;
   window.fetch = async (input, init) => {
     const isAction = init?.method === "POST" && !!header(init, "next-action");
     const isPage = !isAction && header(init, "rsc") === "1";
@@ -173,8 +178,9 @@ function installFetchWatch() {
       rscOpen++;
       progress.started++;
     }
+    const startedAt = Date.now();
     try {
-      const res = await original(input, init);
+      const res = await own(input, init);
       if (isAction) onActionDone(res);
       if (isPage) {
         // Count it as loaded once the whole body is in, not just the headers.
@@ -190,6 +196,8 @@ function installFetchWatch() {
       }
       return res;
     } catch (e) {
+      // A save that never reached the server: note it, so the screen can keep it for later.
+      if (isAction && init) noteFailedSave(input, init, startedAt);
       if (isPage) {
         rscOpen--;
         progress.finished++;
@@ -198,6 +206,20 @@ function installFetchWatch() {
       throw e;
     }
   };
+}
+
+// ---------------------------------------------------------------- saves made offline
+
+/** Sends saves kept on this phone, then shows the fresh data. */
+export async function sendWaiting() {
+  if (!original) return;
+  const { sent, lost } = await flush(original);
+  if (lost) toast(lost === 1 ? "A change made offline couldn't be saved. Please make it again." : `${lost} changes made offline couldn't be saved. Please make them again.`, { tone: "error" });
+  if (sent) {
+    toast(sent === 1 ? "Your offline change is saved." : `Your ${sent} offline changes are saved.`);
+    await syncNow();
+    warmSoon(true);
+  }
 }
 
 // ---------------------------------------------------------------- component
@@ -232,6 +254,14 @@ export function DataSync() {
       lastFullWarm = Date.now();
       warm(allScreens());
     }
+    // Saves kept from the last time there was no signal.
+    void refreshCount();
+    void sendWaiting();
+    // The screen was opened from this phone's saved copy (slow or no signal): show fresh data once it's here.
+    if (document.querySelector('meta[name="pos-saved-copy"]')) {
+      if (navigator.onLine) void syncNow();
+    }
+    const retry = setInterval(() => navigator.onLine && void sendWaiting(), 60_000);
     let hiddenAt = 0;
     const onVisible = () => {
       if (document.visibilityState === "hidden") {
@@ -240,12 +270,14 @@ export function DataSync() {
       }
       // Back after a while (or a new day): refresh what's on screen, then everything else.
       const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      void sendWaiting();
       if (away > 60_000) syncNow().then(() => warmSoon(Date.now() - lastFullWarm > 5 * 60_000));
     };
-    const onOnline = () => syncNow().then(() => warmSoon(true));
+    const onOnline = () => sendWaiting().then(() => syncNow()).then(() => warmSoon(true));
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
     return () => {
+      clearInterval(retry);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
     };
