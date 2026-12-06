@@ -11,7 +11,7 @@ import { LinksCard } from "@/features/coach/links-card";
 import { CoachPlanCard } from "@/features/coach/plan-card";
 import { PatternsCard } from "@/features/patterns/patterns-card";
 
-export const metadata = { title: "Coach · Personal OS" };
+export const metadata = { title: "Coach · Selfstacker" };
 
 export default async function CoachPage() {
   const { supabase, user } = await requireUser();

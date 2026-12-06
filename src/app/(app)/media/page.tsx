@@ -6,7 +6,7 @@ import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { AddSection } from "@/features/life/add-section";
 import { MediaForm, MediaList } from "@/features/media/media-client";
 
-export const metadata = { title: "Watchlist · Personal OS" };
+export const metadata = { title: "Watchlist · Selfstacker" };
 
 export default async function MediaPage() {
   const { supabase, user } = await requireUser();

@@ -11,7 +11,7 @@ import { AddSection } from "@/features/life/add-section";
 import { EntryList, ManualTimeForm } from "@/features/focus/entries";
 import { ActivityTimer, Ring, TimeGoalForm } from "@/features/timelog/timelog-client";
 
-export const metadata = { title: "Time log · Personal OS" };
+export const metadata = { title: "Time log · Selfstacker" };
 
 const WEEKS = 26;
 

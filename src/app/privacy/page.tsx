@@ -1,13 +1,13 @@
 import { LegalPage, SupportContact } from "@/components/legal-page";
 import { aiProvider } from "@/lib/ai/provider";
 
-export const metadata = { title: "Privacy policy · Personal OS" };
+export const metadata = { title: "Privacy policy · Selfstacker" };
 
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy" updated="29 November 2026">
       <p>
-        Personal OS is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
+        Selfstacker is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
         This page explains what is stored, why, and the control you have over it.
       </p>
 

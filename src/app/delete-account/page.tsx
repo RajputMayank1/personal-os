@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { LegalPage, SupportContact } from "@/components/legal-page";
 
-export const metadata = { title: "Delete your account · Personal OS" };
+export const metadata = { title: "Delete your account · Selfstacker" };
 
 export default function DeleteAccountPage() {
   return (
-    <LegalPage title="Delete your Personal OS account" updated="25 November 2026">
+    <LegalPage title="Delete your Selfstacker account" updated="25 November 2026">
       <p>You can delete your account and all of its data yourself, at any time, from the app or from any web browser.</p>
 
       <h2>Steps</h2>

@@ -3,7 +3,7 @@ import { getNotes } from "@/lib/notes-data";
 import { PageHeader } from "@/components/ui";
 import { NotesBoard } from "@/features/notes/notes-client";
 
-export const metadata = { title: "Notes · Personal OS" };
+export const metadata = { title: "Notes · Selfstacker" };
 
 export default async function NotesPage({ searchParams }: { searchParams: Promise<{ new?: string; q?: string }> }) {
   const { supabase, user } = await requireUser();

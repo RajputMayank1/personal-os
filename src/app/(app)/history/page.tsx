@@ -11,7 +11,7 @@ import { PastDayButton } from "@/components/day-picker";
 import { Heatmap } from "@/components/heatmap";
 import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
-export const metadata = { title: "History · Personal OS" };
+export const metadata = { title: "History · Selfstacker" };
 
 const DAYS = 42;
 

@@ -9,7 +9,7 @@ import { sheetDays, type BoardBy, type SheetRange, type SheetSort } from "@/lib/
 import { PageHeader } from "@/components/ui";
 import { HabitSheet, type SheetState, type SheetView } from "@/features/habits/sheet/habit-sheet";
 
-export const metadata = { title: "Habit sheet · Personal OS" };
+export const metadata = { title: "Habit sheet · Selfstacker" };
 
 type Search = { view?: string; range?: string; d?: string; sort?: string; by?: string; m?: string };
 

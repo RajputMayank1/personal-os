@@ -8,7 +8,7 @@ import { MoneyTabs } from "@/features/money/money-tabs";
 import { AddSection } from "@/features/life/add-section";
 import { DebtForm, DebtRow, PayoffPlanner, SavingsGoalForm, SavingsGoalRow } from "@/features/money/wealth-client";
 
-export const metadata = { title: "Savings and debt · Personal OS" };
+export const metadata = { title: "Savings and debt · Selfstacker" };
 
 export default async function SavingsPage() {
   const { supabase, user } = await requireUser();

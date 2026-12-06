@@ -1,5 +1,5 @@
 
-# Personal OS
+# Selfstacker
 
 A personal tracker that takes about a minute a day: mood, energy, stress, sleep, money in and out, your top 3 tasks and a short reflection. It is built to grow into a full life dashboard (finance, habits, health, goals and more) one phase at a time, and to be multi-user from day one so it can be offered to others later.
 
@@ -67,7 +67,7 @@ Stack:  Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres,
 
 ## Publishing to Google Play
 
-See [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Store assets are in `store/`. Crash and error reports: [docs/MONITORING.md](docs/MONITORING.md).
+Live at [selfstacker.com](https://selfstacker.com); domain setup is in [docs/DOMAIN.md](docs/DOMAIN.md). See [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Store assets are in `store/`. Crash and error reports: [docs/MONITORING.md](docs/MONITORING.md).
 
 ## Run it locally (Windows, macOS or Linux)
 

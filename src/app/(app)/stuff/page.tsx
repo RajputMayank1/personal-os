@@ -7,7 +7,7 @@ import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { AddSection } from "@/features/life/add-section";
 import { PossessionForm, PossessionRow } from "@/features/stuff/stuff-client";
 
-export const metadata = { title: "Things · Personal OS" };
+export const metadata = { title: "Things · Selfstacker" };
 
 export default async function StuffPage() {
   const { supabase, user } = await requireUser();

@@ -56,7 +56,7 @@ import { localDate } from "@/lib/calc/productivity";
 import { AgendaList, TaskSection } from "@/features/tasks/task-list";
 import { loadReview } from "@/lib/review-data";
 
-export const metadata = { title: "Today · Personal OS" };
+export const metadata = { title: "Today · Selfstacker" };
 
 function greeting(hour: number) {
   if (hour < 5) return "Still up";

@@ -14,7 +14,7 @@ import { AddSection } from "@/features/life/add-section";
 import { ProgressBar, ProjectActions, ProjectForm, ProjectLink, ProjectTasks } from "@/features/projects/projects-client";
 import { NoteComposer, NoteGrid } from "@/features/notes/notes-client";
 
-export const metadata = { title: "Project · Personal OS" };
+export const metadata = { title: "Project · Selfstacker" };
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

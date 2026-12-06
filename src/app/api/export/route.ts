@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(md, {
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Content-Disposition": `attachment; filename="personal-os-${stamp}.md"`,
+        "Content-Disposition": `attachment; filename="selfstacker-${stamp}.md"`,
       },
     });
   }
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse("﻿" + toCsv(data ?? []), {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="personal-os-${table}-${stamp}.csv"`,
+        "Content-Disposition": `attachment; filename="selfstacker-${table}-${stamp}.csv"`,
       },
     });
   }
@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(JSON.stringify(out, null, 2), {
     headers: {
       "Content-Type": "application/json",
-      "Content-Disposition": `attachment; filename="personal-os-export-${stamp}.json"`,
+      "Content-Disposition": `attachment; filename="selfstacker-export-${stamp}.json"`,
     },
   });
 }

@@ -11,7 +11,7 @@ import { ProjectForm, ProjectLink } from "@/features/projects/projects-client";
 import { GOAL_AREAS } from "@/lib/calc/productivity";
 import { FolderKanban } from "lucide-react";
 
-export const metadata = { title: "Projects · Personal OS" };
+export const metadata = { title: "Projects · Selfstacker" };
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const { supabase, user } = await requireUser();

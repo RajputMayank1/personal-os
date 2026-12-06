@@ -2,7 +2,7 @@
 #
 # Run it from GitHub: Actions → "Android app" → Run workflow.
 # Needs (Settings → Secrets and variables → Actions):
-#   variable APP_HOST                  your site's domain, e.g. personal-os.vercel.app
+#   variable APP_HOST                  your site's domain, e.g. selfstacker.com
 #   secret   ANDROID_KEYSTORE_BASE64   made by the "Android upload key" workflow
 #   secret   ANDROID_KEYSTORE_PASSWORD the password you chose for that key
 # The signed .aab is attached to the run under "Artifacts". See docs/PLAY_STORE.md.
@@ -44,7 +44,7 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           missing=0
-          [ -n "$APP_HOST" ] || { echo "::error::Add a repository variable named APP_HOST (your site's domain, e.g. personal-os.vercel.app)."; missing=1; }
+          [ -n "$APP_HOST" ] || { echo "::error::Add a repository variable named APP_HOST (your site's domain, e.g. selfstacker.com)."; missing=1; }
           [ -n "$KS" ] || { echo "::error::Secret ANDROID_KEYSTORE_BASE64 is missing. Run the 'Android upload key' workflow first (docs/PLAY_STORE.md, step 2)."; missing=1; }
           [ -n "$KS_PASS" ] || { echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing (docs/PLAY_STORE.md, step 2)."; missing=1; }
           exit $missing
@@ -103,8 +103,8 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
         run: |
           mkdir -p ../out
-          out="../out/personal-os-${VERSION_NAME}-code${GITHUB_RUN_NUMBER}.aab"
-          [ "$RELEASE" = "true" ] || out="../out/TEST-ONLY-personal-os-code${GITHUB_RUN_NUMBER}.aab"
+          out="../out/selfstacker-${VERSION_NAME}-code${GITHUB_RUN_NUMBER}.aab"
+          [ "$RELEASE" = "true" ] || out="../out/TEST-ONLY-selfstacker-code${GITHUB_RUN_NUMBER}.aab"
           cp app/build/outputs/bundle/release/app-release.aab "$out"
           jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore upload-key.jks \
             -storepass:env KS_PASS -keypass:env KS_PASS "$out" upload > /dev/null

@@ -10,7 +10,7 @@ import { Card, CardTitle, PageHeader, Stat } from "@/components/ui";
 import { AddSection } from "@/features/life/add-section";
 import { ChapterRow, DeleteChapter, ExamSettings, GradientBar, GradientRing, SubjectTools } from "@/features/study/study-client";
 
-export const metadata = { title: "Exam · Personal OS" };
+export const metadata = { title: "Exam · Selfstacker" };
 
 const STAGE_COLORS = ["bg-surface-2", "bg-sky-500", "bg-violet-500", "bg-emerald-500"];
 

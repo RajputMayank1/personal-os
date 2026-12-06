@@ -151,7 +151,7 @@ export function Splash({ bar, className, boot: isBoot }: { bar?: Ref<HTMLDivElem
       </button>
 
       <h1 suppressHydrationWarning data-s="hello" className="relative mt-6 h-7 text-xl font-semibold tracking-tight">
-        Personal OS
+        Selfstacker
       </h1>
       <p aria-live="polite" className="relative mt-1 h-5 text-sm text-muted">
         <span suppressHydrationWarning data-s="step" className="inline-block">
