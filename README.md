@@ -67,7 +67,7 @@ Stack:  Next.js 15 (App Router), TypeScript, Tailwind CSS 4, Supabase (Postgres,
 
 ## Publishing to Google Play
 
-See [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Store assets are in `store/`.
+See [docs/PLAY_STORE.md](docs/PLAY_STORE.md). Store assets are in `store/`. Crash and error reports: [docs/MONITORING.md](docs/MONITORING.md).
 
 ## Run it locally (Windows, macOS or Linux)
 
