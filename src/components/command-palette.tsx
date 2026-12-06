@@ -13,6 +13,7 @@ import { describeCapture, parseCapture, type Capture } from "@/lib/capture/parse
 import { formatMoney } from "@/lib/calc/finance";
 import { visibleHrefs } from "@/lib/modules";
 import type { HabitRef } from "@/lib/quicklog/parse";
+import { OFFLINE_SAVED, isNetworkError, keepForLater } from "@/lib/outbox";
 
 type Row = { key: string; title: string; sub?: string; href: string; group: string; Icon?: typeof Search; capture?: Capture };
 
@@ -154,6 +155,7 @@ function Palette({ onGo, ctx }: { onGo: () => void; ctx: CaptureCtx }) {
   const save = async (c: Capture) => {
     if (saving) return;
     setSaving(true);
+    const since = Date.now();
     try {
       const r = await saveCapture(c);
       if (!r.ok) {
@@ -163,7 +165,12 @@ function Palette({ onGo, ctx }: { onGo: () => void; ctx: CaptureCtx }) {
       toast(r.message ?? "Saved");
       onGo();
       void syncNow();
-    } catch {
+    } catch (e) {
+      if (isNetworkError(e) && (await keepForLater(since))) {
+        toast(OFFLINE_SAVED);
+        onGo();
+        return;
+      }
       toast(navigator.onLine ? "Couldn't save. Please try again." : "You're offline. Nothing was saved.", { tone: "error" });
     } finally {
       setSaving(false);

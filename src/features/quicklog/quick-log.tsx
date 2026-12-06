@@ -9,6 +9,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, formatMoney } from "@/lib/calc/f
 import { parseLog, type HabitRef, type LogItem, type Parsed } from "@/lib/quicklog/parse";
 import type { Account, ActionResult } from "@/lib/types";
 import { saveQuickLog, understandWithAI } from "./actions";
+import { OFFLINE_SAVED, isNetworkError, keepForLater } from "@/lib/outbox";
 
 const FEEL = ["", "very low", "low", "okay", "good", "great"];
 const ENERGY = ["", "drained", "low", "okay", "good", "full"];
@@ -109,10 +110,14 @@ export function QuickLog({
   const save = () =>
     startSave(async () => {
       let r: ActionResult;
+      const since = Date.now();
       try {
         r = await saveQuickLog({ accountId: account || null, items: chosen });
-      } catch {
-        r = { ok: false, error: navigator.onLine ? "Couldn't save. Please try again." : "You're offline. Nothing was saved." };
+      } catch (e) {
+        r =
+          isNetworkError(e) && (await keepForLater(since))
+            ? { ok: true, message: OFFLINE_SAVED }
+            : { ok: false, error: navigator.onLine ? "Couldn't save. Please try again." : "You're offline. Nothing was saved." };
       }
       setResult(r);
       if (r.ok) {

@@ -104,6 +104,7 @@ Play Console → **Policy and programs → App content**. Answer each one:
 | Health and fitness → Fitness info (steps, water, workouts) | Yes | App functionality | Optional |
 | Photos and videos → Photos (meal photos for the AI estimate) | Yes, **processed ephemerally** (not stored) | App functionality | Optional |
 | App activity → Other user-generated content (journal, notes, tasks) | Yes | App functionality | Optional |
+| App info and performance → Crash logs, Diagnostics | Yes, only if crash reports are set up ([MONITORING.md](MONITORING.md)) | Analytics (finding and fixing errors) | Required |
 | Contacts? Location? Device IDs? | **No** | | |
 
 Nothing is used for ads, analytics or personalisation outside the app.

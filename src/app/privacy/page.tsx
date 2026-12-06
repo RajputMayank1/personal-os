@@ -58,6 +58,14 @@ export default function PrivacyPage() {
         also remove access from Strava or your Google account settings at any time.
       </p>
 
+      <h2>Crash reports</h2>
+      <p>
+        When something in the app breaks, a report can be sent to Sentry, the service we use to find and fix errors. A
+        report holds the error, where in the app it happened, the screen&apos;s address, your phone and browser model
+        and the app version. It never holds what you&apos;ve typed or saved, your email, your IP address or a recording
+        of your screen.
+      </p>
+
       <h2>AI features</h2>
       <p>
         Quick log and the weekly review work fully without AI, using rules built into the app. If AI is switched on for

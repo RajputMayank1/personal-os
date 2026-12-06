@@ -1,7 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportError } from "@/lib/monitoring/report";
+
 /** Last resort, if even the outer frame of the app fails: plain HTML with a reload. */
-export default function GlobalError() {
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
   return (
     <html lang="en">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24 }}>

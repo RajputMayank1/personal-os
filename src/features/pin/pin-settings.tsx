@@ -24,7 +24,7 @@ const pinInput = cn(inputClass, "tracking-[0.4em]");
 /** Settings: turn the PIN on, change when it locks, change it, or turn it off. */
 export function PinSettings({ enabled, lockMinutes, pro, available }: { enabled: boolean; lockMinutes: number; pro: boolean; available: boolean }) {
   const router = useRouter();
-  const { run } = useMutation();
+  const { run } = useMutation({ offline: false });
   const [mode, setMode] = useState<null | "change" | "off">(null);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

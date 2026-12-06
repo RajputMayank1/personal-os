@@ -52,7 +52,7 @@ export function RestoreButton({ table, id }: { table: "tasks" | "transactions"; 
 }
 
 export function DeleteAccountForm() {
-  const { state, onSubmit, pending } = useFormAction(deleteAccount);
+  const { state, onSubmit, pending } = useFormAction(deleteAccount, { offline: false });
   return (
     <form
       onSubmit={(e) => {

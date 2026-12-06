@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportError } from "@/lib/monitoring/report";
 import { CloudOff } from "lucide-react";
 import { Button } from "@/components/ui";
 
@@ -8,7 +10,10 @@ import { Button } from "@/components/ui";
  * sign-in check couldn't be reached), show a way back in instead of a blank
  * or endless loading screen. Errors inside a screen use (app)/error.tsx.
  */
-export default function RootError() {
+export default function RootError({ error }: { error: Error }) {
+  useEffect(() => {
+    reportError(error);
+  }, [error]);
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
       <span className="flex size-12 items-center justify-center rounded-full bg-warn/15 text-warn">

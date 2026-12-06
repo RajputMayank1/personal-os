@@ -35,7 +35,8 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = "";
+    // Keep the Play app's marker, so the sign-in screen knows not to sell Pro.
+    url.search = request.nextUrl.searchParams.get("app") === "play" ? "?app=play" : "";
     return NextResponse.redirect(url);
   }
 

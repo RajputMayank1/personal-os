@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { toast } from "./toast";
 import { syncNow } from "./data-sync";
 import type { ActionResult } from "@/lib/types";
+import { OFFLINE_SAVED, isNetworkError, keepForLater } from "@/lib/outbox";
 
 /**
  * Runs a server action. `optimistic` runs first, inside the same transition, so
@@ -16,7 +17,7 @@ import type { ActionResult } from "@/lib/types";
  * back straight away. With an optimistic change, the transition stays open
  * until the fresh data is on screen, so the change never flickers back.
  */
-export function useMutation() {
+export function useMutation({ offline = true }: { /** Keep saves made with no signal and send them later. Off for things that need an answer now. */ offline?: boolean } = {}) {
   const [, start] = useTransition();
   const [saving, setSaving] = useState(0);
   const run = (fn: () => Promise<ActionResult>, optimistic?: () => void, opts: { undo?: () => void; success?: string } = {}) => {
@@ -24,9 +25,17 @@ export function useMutation() {
     start(async () => {
       optimistic?.();
       let r: ActionResult;
+      const since = Date.now();
       try {
         r = await fn();
-      } catch {
+      } catch (e) {
+        if (offline && isNetworkError(e) && (await keepForLater(since))) {
+          // Kept on this phone. What you changed stays as it is outside React
+          // (no undo); the screen catches up once it's sent.
+          setSaving((n) => Math.max(0, n - 1));
+          toast(OFFLINE_SAVED);
+          return;
+        }
         r = { ok: false, error: navigator.onLine ? "Couldn't save. Please try again." : "You're offline. Nothing was saved." };
       }
       setSaving((n) => Math.max(0, n - 1));
