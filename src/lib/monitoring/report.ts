@@ -19,7 +19,12 @@ function load(): Promise<Sentry | null> {
   if (!sentryDsn || typeof window === "undefined") return Promise.resolve(null);
   loaded ??= Promise.all([import("@sentry/nextjs"), import("./sentry-options")])
     .then(([Sentry, { commonOptions }]) => {
-      Sentry.init({ ...commonOptions, ignoreErrors: IGNORE });
+      Sentry.init({
+        ...commonOptions,
+        ignoreErrors: IGNORE,
+        // Errors only: no "app opened" pings.
+        integrations: (defaults) => defaults.filter((i) => i.name !== "BrowserSession"),
+      });
       for (const e of early.splice(0)) Sentry.captureException(e);
       return Sentry;
     })

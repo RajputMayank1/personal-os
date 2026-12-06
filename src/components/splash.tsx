@@ -124,7 +124,7 @@ function boot(root: HTMLElement | null, steps: string[], tips: string[]) {
  * The bar is pure CSS, so it moves from the very first frame. It slows as it
  * nears the end, and the real page replaces it the moment it's ready.
  */
-export function Splash({ bar, className }: { bar?: Ref<HTMLDivElement>; className?: string } = {}) {
+export function Splash({ bar, className, boot: isBoot }: { bar?: Ref<HTMLDivElement>; className?: string; boot?: boolean } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => boot(ref.current, STEPS, TIPS), []);
   const script = `(${boot.toString()})(document.currentScript.parentElement,${JSON.stringify(STEPS)},${JSON.stringify(TIPS)})`;
@@ -132,6 +132,8 @@ export function Splash({ bar, className }: { bar?: Ref<HTMLDivElement>; classNam
   return (
     <div
       ref={ref}
+      // The opening splash. A copy saved on this phone hides it with CSS (see public/sw.js), because it opens instantly.
+      data-boot-splash={isBoot ? "" : undefined}
       role="status"
       aria-label="Loading your day"
       className={cn(
@@ -221,6 +223,8 @@ export function BootSplash() {
   useEffect(() => {
     if (phase !== "on") return;
     bootShown = true;
+    // Opened instantly from the copy saved on this phone: no splash, fresh data follows in the background.
+    if (document.querySelector('meta[name="pos-saved-copy"]')) return void setPhase("off");
     const opened = performance.now();
     const minAt = MIN_MS;
     const capAt = Math.max(MAX_MS, opened + 1000);
@@ -255,6 +259,7 @@ export function BootSplash() {
   if (phase === "off") return null;
   return (
     <Splash
+      boot
       bar={bar}
       className={
         phase === "out"
