@@ -1,8 +1,8 @@
 {
-  "packageId": "app.personalos.tracker",
+  "packageId": "com.selfstacker.app",
   "host": "YOUR-DOMAIN",
-  "name": "Personal OS",
-  "launcherName": "Personal OS",
+  "name": "Selfstacker",
+  "launcherName": "Selfstacker",
   "display": "standalone",
   "orientation": "portrait",
   "themeColor": "#f7f7f5",

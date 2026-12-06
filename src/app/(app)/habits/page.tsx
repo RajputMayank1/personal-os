@@ -18,7 +18,7 @@ import { ArchivedHabits } from "@/features/habits/archived";
 import { getStreakPlan, protectStreaks } from "@/lib/streaks-data";
 import { StreakSaved } from "@/features/streaks/streak-bits";
 
-export const metadata = { title: "Habits · Personal OS" };
+export const metadata = { title: "Habits · Selfstacker" };
 
 export default async function HabitsPage() {
   const { supabase, user } = await requireUser();

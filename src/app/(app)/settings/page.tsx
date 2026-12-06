@@ -15,7 +15,7 @@ import { RestoreBackup } from "@/features/backup/restore";
 import { ModuleToggles } from "@/features/modules/module-toggles";
 import { cleanHidden } from "@/lib/modules";
 
-export const metadata = { title: "Settings · Personal OS" };
+export const metadata = { title: "Settings · Selfstacker" };
 
 export default async function SettingsPage() {
   const { supabase, user } = await requireUser();

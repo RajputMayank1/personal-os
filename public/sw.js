@@ -1,4 +1,4 @@
-/* Personal OS service worker: opens the app with no signal and keeps it fast. */
+/* Selfstacker service worker: opens the app with no signal and keeps it fast. */
 const VERSION = "v14";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
@@ -182,7 +182,7 @@ self.addEventListener("message", (event) => {
 
 // Reminder notifications sent by the server (see /api/cron/reminders).
 self.addEventListener("push", (event) => {
-  let msg = { title: "Personal OS", body: "", url: "/" };
+  let msg = { title: "Selfstacker", body: "", url: "/" };
   try {
     msg = { ...msg, ...event.data.json() };
   } catch {

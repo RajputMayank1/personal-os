@@ -9,7 +9,7 @@ import { cn, PageHeader } from "@/components/ui";
 import { TemplateRow } from "@/features/habits/library";
 import { HowHabitsWork } from "@/features/habits/how-it-works";
 
-export const metadata = { title: "Habit ideas · Personal OS" };
+export const metadata = { title: "Habit ideas · Selfstacker" };
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const { c: picked } = await searchParams;

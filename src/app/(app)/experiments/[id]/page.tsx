@@ -13,7 +13,7 @@ import { ExperimentTracker } from "@/features/experiments/tracker";
 import { ManageExperiment } from "@/features/experiments/manage";
 import { ResultList } from "@/features/experiments/results";
 
-export const metadata = { title: "Experiment · Personal OS" };
+export const metadata = { title: "Experiment · Selfstacker" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

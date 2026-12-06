@@ -5,7 +5,7 @@ import { getHabitProperties, getHabits } from "@/lib/habits-data";
 import { PageHeader } from "@/components/ui";
 import { ShareSetup } from "@/features/habits/sheet/share-setup";
 
-export const metadata = { title: "Share your habits · Personal OS" };
+export const metadata = { title: "Share your habits · Selfstacker" };
 
 export default async function ShareHabitsPage() {
   const { supabase, user } = await requireUser();

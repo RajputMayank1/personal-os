@@ -7,7 +7,7 @@ import { getOsTasks, syncBillTasks } from "@/lib/tasks/data";
 import { taskSections } from "@/lib/tasks/calc";
 import { TaskCapture, TaskSection } from "@/features/tasks/task-list";
 
-export const metadata = { title: "Tasks · Personal OS" };
+export const metadata = { title: "Tasks · Selfstacker" };
 
 /** Every task in one place: overdue, today, the next 7 days, later, and the inbox of loose ones. */
 export default async function TasksPage() {

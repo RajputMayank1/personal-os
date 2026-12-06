@@ -6,10 +6,10 @@ import { Monitoring } from "@/components/monitoring";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Personal OS",
+  title: "Selfstacker",
   description: "Track your days, money, mood and progress in a minute a day.",
-  applicationName: "Personal OS",
-  appleWebApp: { capable: true, title: "Personal OS", statusBarStyle: "default" },
+  applicationName: "Selfstacker",
+  appleWebApp: { capable: true, title: "Selfstacker", statusBarStyle: "default" },
   icons: { icon: "/icon.svg?v=2", apple: "/apple-touch-icon.png?v=2" },
 };
 

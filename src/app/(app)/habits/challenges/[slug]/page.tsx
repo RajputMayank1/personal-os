@@ -14,7 +14,7 @@ import { Card, cn } from "@/components/ui";
 import { TodayHabits } from "@/features/habits/today-habits";
 import { EndChallenge, StartChallenge } from "@/features/habits/library";
 
-export const metadata = { title: "Challenge · Personal OS" };
+export const metadata = { title: "Challenge · Selfstacker" };
 
 const PHASE_TONES = ["bg-sky-500", "bg-rose-500", "bg-emerald-500", "bg-violet-500"];
 

@@ -10,7 +10,7 @@ import { BudgetBars } from "@/features/money/plan-views";
 import { BudgetForm, SavingsTargetForm } from "@/features/money/plan-client";
 import type { Transaction } from "@/lib/types";
 
-export const metadata = { title: "Budgets · Personal OS" };
+export const metadata = { title: "Budgets · Selfstacker" };
 
 export default async function BudgetsPage() {
   const { supabase, user } = await requireUser();

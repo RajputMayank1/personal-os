@@ -7,7 +7,7 @@ import { localToday } from "@/lib/calc/dates";
 import { PageHeader } from "@/components/ui";
 import { ImportSetup } from "@/features/habits/sheet/import-setup";
 
-export const metadata = { title: "Add a habit template · Personal OS" };
+export const metadata = { title: "Add a habit template · Selfstacker" };
 
 export default async function ImportHabitsPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const { code } = await searchParams;

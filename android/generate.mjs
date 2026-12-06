@@ -1,7 +1,7 @@
 // Writes the Android project for the Play app into android/project, from
 // twa-manifest.json. Run by .github/workflows/android.yml; no Android Studio needed.
 //
-//   APP_HOST      your live domain, e.g. personal-os.vercel.app (no https://)
+//   APP_HOST      your live domain, e.g. selfstacker.com (no https://)
 //   ICONS_BASE    where to read the icons from (the workflow serves ../public locally)
 //   VERSION_CODE  whole number, higher than the last upload to Play
 //   VERSION_NAME  shown to people on the store page, e.g. 1.0.3
@@ -15,7 +15,7 @@ const out = path.join(here, "project");
 
 const host = (process.env.APP_HOST ?? "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 if (!host || host === "YOUR-DOMAIN") {
-  console.error("APP_HOST is not set. Add a repository variable named APP_HOST with your site's domain, e.g. personal-os.vercel.app");
+  console.error("APP_HOST is not set. Add a repository variable named APP_HOST with your site's domain, e.g. selfstacker.com");
   process.exit(1);
 }
 const icons = (process.env.ICONS_BASE || `https://${host}`).replace(/\/$/, "");

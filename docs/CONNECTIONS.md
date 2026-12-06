@@ -2,16 +2,16 @@
 
 Pro members can connect **Strava** (workouts) and **Fitbit** (steps, sleep, weight and workouts). The app then syncs by itself about once an hour. Until you add the keys below, the Connected apps page just says the app isn't set up yet; nothing else changes.
 
-You need `NEXT_PUBLIC_SITE_URL` set to your live address (for example `https://personal-os.vercel.app`) and `SUPABASE_SERVICE_ROLE_KEY` set (it already is, for account deletion). In the steps below, `YOUR-DOMAIN` means that address without `https://`.
+You need `NEXT_PUBLIC_SITE_URL` set to your live address (for example `https://selfstacker.com`) and `SUPABASE_SERVICE_ROLE_KEY` set (it already is, for account deletion). In the steps below, `selfstacker.com` means that address without `https://`.
 
 ## 1. Strava (about 5 minutes)
 
 1. Sign in at [strava.com](https://www.strava.com) and open **[strava.com/settings/api](https://www.strava.com/settings/api)**.
 2. Create an app:
-   - **Application name:** Personal OS (anything you like)
+   - **Application name:** Selfstacker (anything you like)
    - **Category:** Health / Fitness (any is fine)
    - **Website:** your live address
-   - **Authorization Callback Domain:** `YOUR-DOMAIN` (just the domain, no `https://` and no path). For local testing use `localhost`.
+   - **Authorization Callback Domain:** `selfstacker.com` (just the domain, no `https://` and no path). For local testing use `localhost`.
 3. Upload any icon if asked, then save. You'll see a **Client ID** (a number) and a **Client Secret** (press "show").
 
 **Who can connect:** a new Strava app is normally limited to **1 athlete** (you). That's enough for your own use. To let other people connect, apply to Strava for more athlete capacity (see [developers.strava.com](https://developers.strava.com/)); they review the app first.
@@ -22,14 +22,14 @@ Google switched off the old Fitbit Web API on 2 November 2026. Fitbit data is no
 
 1. Open [Google Cloud console](https://console.cloud.google.com/) and create a project (or reuse the one you made for Google sign-in).
 2. **Enable the API:** [APIs & Services → Library → Google Health API](https://console.developers.google.com/apis/library/health.googleapis.com) → **Enable**.
-3. **Consent screen:** Google Auth Platform → **Branding**. App name "Personal OS", your support email, your live address as the home page and `https://YOUR-DOMAIN/privacy` as the privacy policy. User type **External**.
+3. **Consent screen:** Google Auth Platform → **Branding**. App name "Selfstacker", your support email, your live address as the home page and `https://selfstacker.com/privacy` as the privacy policy. User type **External**.
 4. **Scopes:** [Google Auth Platform → Data access](https://console.developers.google.com/auth/scopes) → **Add or remove scopes**, search "Google Health API" and tick these three:
    - `.../auth/googlehealth.activity_and_fitness.readonly` (steps and workouts)
    - `.../auth/googlehealth.sleep.readonly` (sleep)
    - `.../auth/googlehealth.health_metrics_and_measurements.readonly` (weight)
 5. **Test users:** [Google Auth Platform → Audience](https://console.developers.google.com/auth/audience) → **Add users** and add your own Google account (the one your Fitbit uses).
 6. **Client ID:** [APIs & Services → Credentials](https://console.developers.google.com/apis/credentials) → **Create credentials → OAuth client ID** → type **Web application**. Under **Authorized redirect URIs** add exactly:
-   - `https://YOUR-DOMAIN/api/connect/fitbit/callback`
+   - `https://selfstacker.com/api/connect/fitbit/callback`
    - and for local testing `http://localhost:3000/api/connect/fitbit/callback`
 7. Copy the **Client ID** (ends in `.apps.googleusercontent.com`) and **Client secret**.
 
@@ -60,7 +60,7 @@ Supabase dashboard → **SQL Editor** → paste and run `supabase/migrations/202
 
 Nothing extra to set up if reminders already run (docs/REMINDERS.md): the reminders job also syncs every connection that hasn't synced in the last hour. Opening Health or Connected apps catches up anything older than 30 minutes, and **Sync now** syncs straight away.
 
-If you don't run reminders, schedule `GET https://YOUR-DOMAIN/api/cron/sync-apps` with the header `Authorization: Bearer <CRON_SECRET>` every hour, the same way docs/REMINDERS.md describes (Supabase pg_cron, Vercel Pro cron or cron-job.org).
+If you don't run reminders, schedule `GET https://selfstacker.com/api/cron/sync-apps` with the header `Authorization: Bearer <CRON_SECRET>` every hour, the same way docs/REMINDERS.md describes (Supabase pg_cron, Vercel Pro cron or cron-job.org).
 
 ## What gets synced, and how
 

@@ -3,27 +3,26 @@
 The button is built but hidden until you switch it on, so nobody sees a button that doesn't work yet. Setup takes about 15 minutes and is free. You'll copy two values from Google into Supabase, then flip one switch in Vercel.
 
 You need:
-- Your live site address, for example `https://personal-os-xxxx.vercel.app` (or your own domain later).
+- Your live site address, `https://selfstacker.com`.
 - Your Supabase project's **callback URL**. Find it in Supabase → **Authentication → Sign In / Providers → Google**. It looks like `https://abcdefgh.supabase.co/auth/v1/callback`.
 
 ## 1. Google Cloud (console.cloud.google.com)
 
-1. Sign in with the Google account you want to own the app, then **create a project** (top bar → project picker → New project). Name it "Personal OS".
+1. Sign in with the Google account you want to own the app, then **create a project** (top bar → project picker → New project). Name it "Selfstacker".
 2. Open **Google Auth Platform** (search for it in the top bar). If it asks you to get started, fill in:
-   - **App name:** Personal OS
+   - **App name:** Selfstacker
    - **User support email:** your email
    - **Audience:** External
    - **Contact email:** your email
 3. **Branding** (left menu):
-   - **If you have your own domain:** add it under **Authorised domains**, then add your home page (`https://YOUR-DOMAIN`) and privacy policy (`https://YOUR-DOMAIN/privacy`).
-   - **If you're still on vercel.app:** leave those links empty for now. Google doesn't accept `vercel.app` addresses there, and sign-in works without them. Add them once you have a domain.
+   - Add `selfstacker.com` under **Authorised domains**, then add your home page (`https://selfstacker.com`) and privacy policy (`https://selfstacker.com/privacy`). Google asks you to prove you own the domain in Search Console; see [DOMAIN.md](DOMAIN.md).
    - Skip the logo for now. Adding one makes Google review the app, which takes a few days.
 4. **Data access** (left menu): you don't need to add anything. The app only asks for your name and email (`openid`, `email`, `profile`), which need no review.
 5. **Audience** (left menu): click **Publish app** so it's "In production". While it says "Testing", only test users you list can sign in.
 6. **Clients** (left menu) → **Create client**:
    - **Application type:** Web application
-   - **Name:** Personal OS web
-   - **Authorised JavaScript origins:** your site, for example `https://personal-os-xxxx.vercel.app`
+   - **Name:** Selfstacker web
+   - **Authorised JavaScript origins:** your site, for example `https://selfstacker.com`
    - **Authorised redirect URIs:** the Supabase callback URL from above
    - Click **Create**, then copy the **Client ID** and **Client secret**.
 
@@ -31,8 +30,8 @@ You need:
 
 1. **Authentication → Sign In / Providers → Google**: turn it on, paste the **Client ID** and **Client secret**, and save.
 2. **Authentication → URL Configuration**:
-   - **Site URL:** your site, for example `https://personal-os-xxxx.vercel.app`
-   - **Redirect URLs:** add `https://personal-os-xxxx.vercel.app/**` (with the two stars, so password-reset links work too). Also add `http://localhost:3000/**` if you run the app on your computer.
+   - **Site URL:** your site, for example `https://selfstacker.com`
+   - **Redirect URLs:** add `https://selfstacker.com/**` (with the two stars, so password-reset links work too). Also add `http://localhost:3000/**` if you run the app on your computer.
 
 ## 3. Vercel
 

@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     // Never change the id: it's how a phone knows an update is the same installed app.
     id: "/",
-    name: "Personal OS",
-    short_name: "Personal OS",
+    name: "Selfstacker",
+    short_name: "Selfstacker",
     description: "Track your days, money, mood and progress in a minute a day.",
     start_url: "/",
     scope: "/",

@@ -10,7 +10,7 @@ import { isPro } from "@/lib/pro";
 import { PageHeader } from "@/components/ui";
 import { ChallengeCard } from "@/features/habits/challenge-bits";
 
-export const metadata = { title: "Challenges · Personal OS" };
+export const metadata = { title: "Challenges · Selfstacker" };
 
 export default async function ChallengesPage() {
   const { supabase, user } = await requireUser();

@@ -11,7 +11,7 @@ import { loadMonthReport } from "@/lib/report-data";
 import { Card, CardTitle, PageHeader, Stat, cn } from "@/components/ui";
 import { PrintButton } from "@/features/report/print-button";
 
-export const metadata = { title: "Monthly report · Personal OS" };
+export const metadata = { title: "Monthly report · Selfstacker" };
 
 const ymOf = (d: string) => d.slice(0, 7);
 const shiftYm = (ym: string, n: number) => {

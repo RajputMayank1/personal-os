@@ -9,7 +9,7 @@ import { Card, CardTitle, PageHeader, cn } from "@/components/ui";
 import { AddSection } from "@/features/life/add-section";
 import { PlaceForm, PlaceList, TripForm } from "@/features/travel/travel-client";
 
-export const metadata = { title: "Travel · Personal OS" };
+export const metadata = { title: "Travel · Selfstacker" };
 
 export default async function TravelPage() {
   const { supabase, user } = await requireUser();

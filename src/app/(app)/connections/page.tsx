@@ -12,7 +12,7 @@ import { Card, CardTitle, EmptyState, PageHeader } from "@/components/ui";
 import { DisconnectButton, SyncButton, WaitForFirstSync } from "@/features/connections/connections-client";
 import { SYNCED_WORKOUT_COLS, SyncedWorkoutList, type SyncedWorkoutRow } from "@/features/connections/synced-workouts";
 
-export const metadata = { title: "Connected apps · Personal OS" };
+export const metadata = { title: "Connected apps · Selfstacker" };
 
 const ICONS = { strava: Activity, fitbit: Watch } as const;
 

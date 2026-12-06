@@ -22,7 +22,7 @@ import { loadPatterns } from "@/lib/patterns-data";
 import { PatternsCard } from "@/features/patterns/patterns-card";
 import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
-export const metadata = { title: "Insights · Personal OS" };
+export const metadata = { title: "Insights · Selfstacker" };
 
 export default async function InsightsPage({
   searchParams,

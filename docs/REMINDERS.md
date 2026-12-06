@@ -41,7 +41,7 @@ create extension if not exists pg_net;
 select vault.create_secret('<CRON_SECRET>', 'reminders_cron_secret');
 select cron.schedule('send-reminders', '*/10 * * * *', $$
   select net.http_get(
-    url := 'https://<your-app-domain>/api/cron/reminders',
+    url := 'https://selfstacker.com/api/cron/reminders',
     headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'reminders_cron_secret')),
     timeout_milliseconds := 30000
   );
@@ -62,4 +62,4 @@ To stop it: `select cron.unschedule('send-reminders');`
 
 1. Settings › Reminders › Turn on notifications, then **Send a test**.
 2. Set the check-in reminder a few minutes ahead, wait for the next run, and the notification arrives.
-3. `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-app-domain>/api/cron/reminders` returns `{"users":…,"sent":…,"removed":…}`.
+3. `curl -H "Authorization: Bearer $CRON_SECRET" https://selfstacker.com/api/cron/reminders` returns `{"users":…,"sent":…,"removed":…}`.

@@ -1,4 +1,4 @@
-# Personal OS Pro (paid plan)
+# Selfstacker Pro (paid plan)
 
 Pro is sold on the website through **Razorpay** (UPI Autopay, cards, net banking). The Google Play app never shows a buy button (Play only allows Play Billing for in-app subscriptions), but anyone who bought Pro on the website gets it in the app automatically, because Pro belongs to the account.
 
@@ -26,8 +26,8 @@ Razorpay dashboard → **Subscriptions → Plans → Create plan**:
 
 | Plan name | Billing frequency | Amount |
 | --- | --- | --- |
-| Personal OS Pro Monthly | Every 1 month | ₹99 |
-| Personal OS Pro Yearly | Every 1 year | ₹799 |
+| Selfstacker Pro Monthly | Every 1 month | ₹99 |
+| Selfstacker Pro Yearly | Every 1 year | ₹799 |
 
 Copy each **Plan ID** (`plan_...`). If you change a price later, make a new plan and update the ID and `src/lib/pro-plan.ts`.
 
@@ -37,7 +37,7 @@ If Subscriptions isn't on your account yet, ask Razorpay support to enable it (a
 
 1. **Settings → API Keys → Generate key.** Copy the Key ID (`rzp_test_...` or `rzp_live_...`) and the Key Secret.
 2. **Settings → Webhooks → Add new webhook:**
-   - URL: `https://YOUR-DOMAIN/api/razorpay/webhook`
+   - URL: `https://selfstacker.com/api/razorpay/webhook`
    - Secret: any long random string (save it; it's `RAZORPAY_WEBHOOK_SECRET`)
    - Events: tick every `subscription.*` event (activated, charged, pending, halted, cancelled, completed, paused, resumed, updated, authenticated)
 

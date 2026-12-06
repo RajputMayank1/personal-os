@@ -4,7 +4,7 @@ import { getPinStatus, isUnlocked } from "@/lib/pin-lock";
 import { PinLockScreen } from "@/features/pin/pin-lock";
 import { Toaster } from "@/components/toast";
 
-export const metadata = { title: "Locked · Personal OS" };
+export const metadata = { title: "Locked · Selfstacker" };
 
 /** Only paths inside the app, never another site. */
 const safeNext = (n: string | undefined) => (n && n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : "/");

@@ -12,7 +12,7 @@ import { MiniBars } from "@/components/mini-bars";
 import { AddSection } from "@/features/life/add-section";
 import { AddExam, GradientRing, StartStudy } from "@/features/study/study-client";
 
-export const metadata = { title: "Study · Personal OS" };
+export const metadata = { title: "Study · Selfstacker" };
 
 export default async function StudyPage({ searchParams }: { searchParams: Promise<{ chapter?: string }> }) {
   const { chapter: preset } = await searchParams;
