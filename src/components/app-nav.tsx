@@ -24,7 +24,7 @@ function isActive(path: string, href: string) {
 /** The area you're in, for the phone's top bar once the page title scrolls away. */
 function sectionLabel(path: string) {
   const hit = [...NAV, MORE].filter((n) => isActive(path, n.href)).sort((a, b) => b.href.length - a.href.length)[0];
-  return hit?.label ?? "Selfstacker";
+  return hit?.label ?? "SelfStacker";
 }
 
 export function AppNav({
@@ -79,7 +79,7 @@ export function AppNav({
         <Link href="/" className="flex items-center gap-2.5 px-2 pb-6">
           <Logo className="size-8" />
           <span className="min-w-0">
-            <span className="block text-base font-semibold leading-tight tracking-tight">Selfstacker</span>
+            <span className="block text-base font-semibold leading-tight tracking-tight">SelfStacker</span>
             <span className="block truncate text-xs text-muted">{name}</span>
           </span>
         </Link>
@@ -120,7 +120,7 @@ export function AppNav({
           <Link href="/" onClick={onNav("/")} className="flex min-w-0 items-center gap-2">
             <Logo className="size-7" />
             <span key={scrolled ? path : "brand"} className="truncate text-sm font-semibold tracking-tight animate-[step-in_200ms_ease-out]">
-              {scrolled ? sectionLabel(path) : "Selfstacker"}
+              {scrolled ? sectionLabel(path) : "SelfStacker"}
             </span>
           </Link>
           <div className="flex shrink-0 gap-0.5">

@@ -6,7 +6,7 @@ import { getFamily } from "@/lib/family-data";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { HouseholdPanel, RefreshOnFocus, SetupHousehold, SharedList } from "@/features/family/family-client";
 
-export const metadata = { title: "Family · Selfstacker" };
+export const metadata = { title: "Family · SelfStacker" };
 
 export default async function FamilyPage({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
   const { code } = await searchParams;

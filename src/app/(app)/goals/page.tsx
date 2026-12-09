@@ -12,7 +12,7 @@ import { projectProgress } from "@/lib/calc/projects";
 import { getHabits } from "@/lib/habits-data";
 import { habitStats } from "@/lib/calc/habits";
 
-export const metadata = { title: "Goals · Selfstacker" };
+export const metadata = { title: "Goals · SelfStacker" };
 
 export default async function GoalsPage() {
   const { supabase, user } = await requireUser();

@@ -10,7 +10,7 @@ import { PeopleList, PersonForm } from "@/features/life/people";
 import { LifeAlerts } from "@/features/life/alerts";
 import { AddSection } from "@/features/life/add-section";
 
-export const metadata = { title: "Life · Selfstacker" };
+export const metadata = { title: "Life · SelfStacker" };
 
 export default async function LifePage() {
   const { supabase, user } = await requireUser();

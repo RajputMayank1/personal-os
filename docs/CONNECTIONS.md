@@ -8,7 +8,7 @@ You need `NEXT_PUBLIC_SITE_URL` set to your live address (for example `https://s
 
 1. Sign in at [strava.com](https://www.strava.com) and open **[strava.com/settings/api](https://www.strava.com/settings/api)**.
 2. Create an app:
-   - **Application name:** Selfstacker (anything you like)
+   - **Application name:** SelfStacker (anything you like)
    - **Category:** Health / Fitness (any is fine)
    - **Website:** your live address
    - **Authorization Callback Domain:** `selfstacker.com` (just the domain, no `https://` and no path). For local testing use `localhost`.
@@ -22,7 +22,7 @@ Google switched off the old Fitbit Web API on 2 November 2026. Fitbit data is no
 
 1. Open [Google Cloud console](https://console.cloud.google.com/) and create a project (or reuse the one you made for Google sign-in).
 2. **Enable the API:** [APIs & Services → Library → Google Health API](https://console.developers.google.com/apis/library/health.googleapis.com) → **Enable**.
-3. **Consent screen:** Google Auth Platform → **Branding**. App name "Selfstacker", your support email, your live address as the home page and `https://selfstacker.com/privacy` as the privacy policy. User type **External**.
+3. **Consent screen:** Google Auth Platform → **Branding**. App name "SelfStacker", your support email, your live address as the home page and `https://selfstacker.com/privacy` as the privacy policy. User type **External**.
 4. **Scopes:** [Google Auth Platform → Data access](https://console.developers.google.com/auth/scopes) → **Add or remove scopes**, search "Google Health API" and tick these three:
    - `.../auth/googlehealth.activity_and_fitness.readonly` (steps and workouts)
    - `.../auth/googlehealth.sleep.readonly` (sleep)

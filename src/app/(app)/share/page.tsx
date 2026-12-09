@@ -7,7 +7,7 @@ import type { ShareInput } from "@/lib/calc/share";
 import { PageHeader } from "@/components/ui";
 import { ShareStudio } from "@/features/share/share-studio";
 
-export const metadata = { title: "Share your progress · Selfstacker" };
+export const metadata = { title: "Share your progress · SelfStacker" };
 
 const ymOf = (d: string) => d.slice(0, 7);
 const shiftYm = (ym: string, n: number) => {

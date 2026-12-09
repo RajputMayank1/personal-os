@@ -105,7 +105,7 @@ export async function lookupBarcode(raw: string, format?: string): Promise<{ ok:
   try {
     for (const code of codes) {
       const res = await fetch(`${process.env.OPEN_FOOD_FACTS_URL ?? "https://world.openfoodfacts.org"}/api/v2/product/${code}.json?fields=product_name,product_name_en,generic_name,brands,quantity,serving_size,serving_quantity,nutriments,nutrition_data_per`, {
-        headers: { "User-Agent": "Selfstacker/1.0 (personal tracker)" },
+        headers: { "User-Agent": "SelfStacker/1.0 (personal tracker)" },
         signal: AbortSignal.timeout(8000),
         next: { revalidate: 86400 },
       });

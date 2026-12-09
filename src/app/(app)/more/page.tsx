@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { getHiddenModules } from "@/lib/modules-data";
 import { visibleHrefs } from "@/lib/modules";
 
-export const metadata = { title: "More · Selfstacker" };
+export const metadata = { title: "More · SelfStacker" };
 
 // Full class names so Tailwind keeps them. 500 shades read well in light and dark.
 const GROUPS = [
@@ -27,7 +27,7 @@ export default async function MorePage() {
   const rest = nav.filter((n) => !grouped.has(n.href));
   return (
     <div className="space-y-6">
-      <PageHeader title="Everything" sub="Every part of Selfstacker" />
+      <PageHeader title="Everything" sub="Every part of SelfStacker" />
       {groups.map((g) => (
         <section key={g.title}>
           <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted">{g.title}</h2>

@@ -9,7 +9,7 @@ import { firstYear, loadWrapped } from "@/lib/wrapped-data";
 import { Card, PageHeader } from "@/components/ui";
 import { WrappedStory } from "@/features/wrapped/wrapped-story";
 
-export const metadata = { title: "Year Wrapped · Selfstacker" };
+export const metadata = { title: "Year Wrapped · SelfStacker" };
 
 export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ y?: string }> }) {
   const { supabase, user } = await requireUser();

@@ -1,7 +1,7 @@
 import { LoginForm } from "./login-form";
 import { PlayAppFlag } from "@/features/pro/play-app";
 
-export const metadata = { title: "Sign in · Selfstacker" };
+export const metadata = { title: "Sign in · SelfStacker" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; reason?: string; deleted?: string }> }) {
   const { error, reason, deleted } = await searchParams;
@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       {/* The first screen of a new install: note that we're in the Play app before signing in. */}
       <PlayAppFlag />
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">Selfstacker</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">SelfStacker</h1>
         <p className="mt-1 text-sm text-muted">A minute a day to see where your time, money and mood go.</p>
         {deleted && <p className="mt-4 rounded-lg bg-surface-2 p-3 text-sm">Your account and data were deleted.</p>}
         {error && (

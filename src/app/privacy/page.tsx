@@ -1,13 +1,13 @@
 import { LegalPage, SupportContact } from "@/components/legal-page";
 import { aiProvider } from "@/lib/ai/provider";
 
-export const metadata = { title: "Privacy policy · Selfstacker" };
+export const metadata = { title: "Privacy policy · SelfStacker" };
 
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy" updated="29 November 2026">
       <p>
-        Selfstacker is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
+        SelfStacker is a personal tracker. You record your own check-ins, tasks and money so you can see your patterns.
         This page explains what is stored, why, and the control you have over it.
       </p>
 

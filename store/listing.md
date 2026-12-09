@@ -5,10 +5,10 @@ Copy each box into Play Console → **Grow users → Store presence → Main sto
 ## App name (max 30)
 
 ```
-Selfstacker: Life Tracker
+SelfStacker: Life Tracker
 ```
 
-(25 characters. Use plain `Selfstacker` if you prefer; the name under the icon on the phone stays "Selfstacker" either way.)
+(25 characters. Use plain `SelfStacker` if you prefer; the name under the icon on the phone stays "SelfStacker" either way.)
 
 ## Short description (max 80)
 
@@ -21,7 +21,7 @@ Track mood, money, habits, sleep and goals in one minute a day.
 ## Full description (max 4000)
 
 ```
-Selfstacker is one place for your whole day: how you feel, where your money went, the habits you're building and the goals you're working towards. A check-in takes about a minute, and over time it shows you what actually makes your days better.
+SelfStacker is one place for your whole day: how you feel, where your money went, the habits you're building and the goals you're working towards. A check-in takes about a minute, and over time it shows you what actually makes your days better.
 
 A MINUTE A DAY
 • Evening check-in: mood, energy and stress, sleep, and a few lines on what went well
@@ -65,9 +65,9 @@ YOUR DATA STAYS YOURS
 • Export everything as CSV or JSON at any time
 • Delete your account and all its data from Settings
 
-Some extras, such as Patterns, Coach, Experiments, the monthly report and Year Wrapped, are part of Selfstacker Pro.
+Some extras, such as Patterns, Coach, Experiments, the monthly report and Year Wrapped, are part of SelfStacker Pro.
 
-Selfstacker is a personal tracker. It is not a medical device and does not give medical or financial advice.
+SelfStacker is a personal tracker. It is not a medical device and does not give medical or financial advice.
 ```
 
 ## Other fields

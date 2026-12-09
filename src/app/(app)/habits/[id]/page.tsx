@@ -14,7 +14,7 @@ import { formatMoney } from "@/lib/calc/finance";
 
 const fmtMoney0 = (n: number, c: string) => formatMoney(Math.round(n), c);
 
-export const metadata = { title: "Habit · Selfstacker" };
+export const metadata = { title: "Habit · SelfStacker" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

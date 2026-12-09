@@ -1,8 +1,8 @@
 {
   "packageId": "com.selfstacker.app",
   "host": "YOUR-DOMAIN",
-  "name": "Selfstacker",
-  "launcherName": "Selfstacker",
+  "name": "SelfStacker",
+  "launcherName": "SelfStacker",
   "display": "standalone",
   "orientation": "portrait",
   "themeColor": "#f7f7f5",

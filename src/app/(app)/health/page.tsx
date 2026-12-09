@@ -20,7 +20,7 @@ import { syncDue } from "@/lib/connect/sync";
 import { SYNCED_WORKOUT_COLS, SyncedWorkoutList, type SyncedWorkoutRow } from "@/features/connections/synced-workouts";
 import type { DailyEntry } from "@/lib/types";
 
-export const metadata = { title: "Health · Selfstacker" };
+export const metadata = { title: "Health · SelfStacker" };
 
 const RANGES = [7, 30, 90] as const;
 

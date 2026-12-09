@@ -206,7 +206,7 @@ function InviteCode({ code, owner }: { code: string; owner: boolean }) {
   const share = async () => {
     if (!navigator.share) return copy();
     try {
-      await navigator.share({ title: "Join our household", text: `Join our household on Selfstacker. Code: ${code}`, url: link() });
+      await navigator.share({ title: "Join our household", text: `Join our household on SelfStacker. Code: ${code}`, url: link() });
     } catch {
       /* closed the share sheet */
     }
@@ -230,7 +230,7 @@ function InviteCode({ code, owner }: { code: string; owner: boolean }) {
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted">Anyone with this code can join. Each person needs their own Selfstacker account. Only the shared grocery list and to-dos are visible to them.</p>
+      <p className="text-xs text-muted">Anyone with this code can join. Each person needs their own SelfStacker account. Only the shared grocery list and to-dos are visible to them.</p>
     </div>
   );
 }

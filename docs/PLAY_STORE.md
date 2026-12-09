@@ -1,10 +1,10 @@
-# Publishing Selfstacker on Google Play
+# Publishing SelfStacker on Google Play
 
 The Android app is a **Trusted Web Activity (TWA)**: a small Android app that opens your live site full screen in Chrome, with no browser bar. That means:
 
 - **Every Vercel deploy updates the app straight away.** You only build and upload a new Android file when the app's name, icon or domain changes.
 - **Google sign-in works with no extra setup**, because it runs in Chrome (Google blocks its sign-in inside the in-app browsers that other wrappers use).
-- **Reminders work as real Android notifications**, under the Selfstacker name and icon. Android 13 and newer ask "Allow notifications?" the first time you turn reminders on.
+- **Reminders work as real Android notifications**, under the SelfStacker name and icon. Android 13 and newer ask "Allow notifications?" the first time you turn reminders on.
 - **Email sign-in links open in the app** once step 5 is done.
 
 You don't need Android Studio. The Android file is built on GitHub (Actions), from `android/twa-manifest.json`.
@@ -44,7 +44,7 @@ For later updates, run it again with a higher version (1.0.1, 1.0.2 …). The ve
 
 ## Step 4: Create the app in Play Console
 
-1. [Play Console](https://play.google.com/console) → **Create app**. App name: `Selfstacker`. Default language: English. App. Free. Tick the declarations → **Create app**.
+1. [Play Console](https://play.google.com/console) → **Create app**. App name: `SelfStacker`. Default language: English. App. Free. Tick the declarations → **Create app**.
 2. Left menu → **Test and release → Testing → Internal testing** → **Create new release**.
 3. If asked about app signing, choose **Use Google-generated key** (the recommended option).
 4. Upload the `.aab` from step 3. Release name fills itself in. **Next → Save and publish**.
@@ -137,7 +137,7 @@ Nothing is used for ads, analytics or personalisation outside the app.
 | Play says "You uploaded an APK or Android App Bundle that was signed with a different key" | You uploaded with a different upload key than the first time. Use the original key, or ask for an upload key reset in App integrity. |
 | Play says the version code has already been used | Run the build again; each run gets a higher code. |
 | A bar with the address shows at the top of the app | Step 5 isn't finished, or the fingerprints don't match. Check the assetlinks page shows both. |
-| Notifications don't arrive | On the phone: Settings → Apps → Selfstacker → Notifications → on. Then in the app: Settings → Reminders. |
+| Notifications don't arrive | On the phone: Settings → Apps → SelfStacker → Notifications → on. Then in the app: Settings → Reminders. |
 | Google sign-in returns to the website in Chrome instead of the app | Add your domain to Supabase → Authentication → URL Configuration (see [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md)) and finish step 5. |
 
 ## Technical notes

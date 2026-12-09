@@ -10,7 +10,7 @@ import { ConfirmDueButtons, RecurringForm, RecurringRowActions } from "@/feature
 import { SubscriptionToggle } from "@/features/money/wealth-client";
 import type { Account, RecurringRule } from "@/lib/types";
 
-export const metadata = { title: "Recurring · Selfstacker" };
+export const metadata = { title: "Recurring · SelfStacker" };
 
 const FREQ = { weekly: "Weekly", monthly: "Monthly", yearly: "Yearly" } as const;
 

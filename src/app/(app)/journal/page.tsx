@@ -5,7 +5,7 @@ import { formatLongDate, localToday } from "@/lib/calc/dates";
 import { Card, EmptyState, PageHeader, inputClass } from "@/components/ui";
 import type { DailyEntry } from "@/lib/types";
 
-export const metadata = { title: "Journal · Selfstacker" };
+export const metadata = { title: "Journal · SelfStacker" };
 
 const FIELDS = [
   ["went_well", "🏆 Wins"],

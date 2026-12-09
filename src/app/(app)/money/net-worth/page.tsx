@@ -9,7 +9,7 @@ import { MoneyTabs } from "@/features/money/money-tabs";
 import { AddSection } from "@/features/life/add-section";
 import { AssetForm, AssetRow } from "@/features/money/wealth-client";
 
-export const metadata = { title: "Net worth · Selfstacker" };
+export const metadata = { title: "Net worth · SelfStacker" };
 
 export default async function NetWorthPage() {
   const { supabase, user } = await requireUser();
