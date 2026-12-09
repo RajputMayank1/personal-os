@@ -8,6 +8,8 @@ import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
 import 'money_store.dart';
+import 'plan_screen.dart';
+import 'wealth_screen.dart';
 import 'transaction_sheet.dart';
 
 class MoneyScreen extends StatelessWidget {
@@ -49,6 +51,12 @@ class MoneyScreen extends StatelessWidget {
                 Expanded(child: FilledButton.icon(onPressed: () => _add(context, 'expense'), icon: const Icon(Icons.remove), label: const Text('Money out'))),
                 const SizedBox(width: 10),
                 Expanded(child: OutlinedButton.icon(onPressed: () => _add(context, 'income'), icon: const Icon(Icons.add), label: const Text('Money in'))),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _Jump(emoji: '🔁', label: 'Bills & subscriptions', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PlanScreen(currency: store.currency))).then((_) => store.load()))),
+                const SizedBox(width: 10),
+                Expanded(child: _Jump(emoji: '🏦', label: 'Savings & net worth', onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WealthScreen(currency: store.currency))))),
               ]),
               const SizedBox(height: 12),
               _Budgets(store: store),
@@ -249,4 +257,22 @@ class _Budgets extends StatelessWidget {
       if (context.mounted) toast(context, friendlyError(e));
     }
   }
+}
+
+class _Jump extends StatelessWidget {
+  const _Jump({required this.emoji, required this.label, required this.onTap});
+  final String emoji;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Text(emoji, style: const TextStyle(fontSize: 20)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, style: TextStyle(color: context.pal.text, fontWeight: FontWeight.w600, fontSize: 13))),
+        ]),
+      );
 }

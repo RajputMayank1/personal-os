@@ -43,3 +43,16 @@ abstract class Api {
   Future<void> addTopTask(String title, String date);
   Future<void> setTaskDone(String id, bool done);
 }
+
+/// Generic table access for the simpler areas (goals, life, learn, travel…).
+/// Every call is scoped to the signed-in user, as row-level security requires.
+/// A null in [eq] matches SQL null.
+abstract class Rows {
+  static late Rows instance;
+
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, String? gteColumn, String? gteValue});
+  Future<Map<String, dynamic>> insert(String table, Map<String, dynamic> row);
+  Future<void> update(String table, Map<String, Object?> match, Map<String, dynamic> values);
+  Future<void> delete(String table, Map<String, Object?> match);
+  Future<dynamic> rpc(String fn, [Map<String, dynamic>? params]);
+}
