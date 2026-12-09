@@ -62,5 +62,5 @@ const modules = <(String, String, String, String)>[
   ('travel', '✈️', 'Travel', 'Trips, packing and places'),
   ('stuff', '📦', 'Things', 'What you own and cost per use'),
   ('family', '🏡', 'Family', 'Shared lists with your household'),
-  ('insights', '💡', 'Insights', 'Trends and what goes with a better day'),
+  ('insights', '💡', 'Insights and reviews', 'Coach, weekly review, monthly report and patterns'),
 ];

@@ -30,6 +30,8 @@ import '../settings/settings_screen.dart';
 import '../stuff/stuff_screen.dart';
 import '../study/study_screen.dart';
 import '../family/family_screen.dart';
+import '../coach/coach_screen.dart';
+import '../review/review_screen.dart';
 import '../trackers/trackers_screen.dart';
 import '../travel/travel_screen.dart';
 import '../tasks/tasks_screen.dart';
@@ -151,6 +153,8 @@ class _MoreScreen extends StatelessWidget {
           _Area('journal', '📖', 'Journal', 'Wins and reflections', _violet, () => const JournalScreen()),
           _Area('notes', '📝', 'Notes', 'Notes and checklists', _amber, () => const NotesScreen()),
           _Area('study', '🎓', 'Study', 'Exams, chapters, sessions', _rose, () => const StudyScreen()),
+          _Area('insights', '🧭', 'Coach', 'Life score and next steps', _indigo, () => const CoachScreen()),
+          _Area('insights', '🗓️', 'Review', 'Your week and month', _violet, () => const ReviewScreen()),
           _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
           _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
         ]),
