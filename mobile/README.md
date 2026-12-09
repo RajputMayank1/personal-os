@@ -39,6 +39,12 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Travel | Trips with countdown, budget against trip spending, packing list, places; bucket list | `trips`, `packing_items`, `places`, `transactions` |
 | Things | What you own by collection, uses and cost per use, sold or gone | `possessions` |
 | Settings | Name, currency and time zone; theme saved to your account; daily goals; switch areas off (same list as the web); export, privacy and delete account links; sign out | `profiles`, `user_settings` |
+| Study | Exams with subjects and chapters (one line per subject), tap a chapter through to do → studied → practised → revised, weak chapters, pace to exam day, timed study sessions | `exams`, `exam_subjects`, `exam_chapters`, `study_sessions`, `create_exam` |
+| Family | Start or join a household with a code, shared groceries and to-dos, who added and who ticked, assign and date to-dos, leave | `households`, `household_members`, `household_items`, `create_household`, `join_household`, `leave_household` |
+| Review | Week, month or year against the one before: one-line summary, mood, habits, sleep, steps, deep work, spending, best and toughest day, wins, habit rates, where the money went, your own notes on the week | `daily_entries`, `habit_logs`, `transactions`, `time_entries`, `weekly_reviews` |
+| Coach | Life score (port of `life-score.ts`) across mind, sleep, body, habits, focus and money, five-week trend, a tip for the weakest areas | the above, `budgets`, `user_settings` |
+| Habit ideas | The web app's 49 ready-made habits in 9 groups; tap to add, set up as they suggest | `habits` |
+| Streak freezes | Long-press any day of a habit: done, skip, use a freeze (2 a month, the database enforces it) or clear | `habit_logs` |
 | More | A hub of every area, grouped, hiding the ones you switched off | |
 
 ## Run it
@@ -76,7 +82,7 @@ lib/
     demo_api.dart           sample data in memory
     models.dart             table rows
   features/<area>/          one folder per area: screens, a store, helpers
-test/parse_test.dart        quick-log parser tests (mirrors parse.test.ts)
+test/                       quick-log parser, tasks, habits, review, study and coach tests
 ```
 
 To add an area: read and write its tables through `Rows`, make `features/<area>/`,
@@ -85,11 +91,12 @@ seed some demo rows in `demo_rows.dart`, then add a tile to the More hub (and to
 
 ## Not in this version yet
 
-Study mode, Family, Coach, Experiments, Weekly review and Monthly report, Share
-cards and Year Wrapped, habit sheet, ideas, templates and challenges, streak
-freezes, task tags, Capture, Connected apps, Pro, privacy PIN, the AI parts,
-reminders (needs push via FCM), and using the profile's time zone for dates
-(dates follow the phone's clock). Export and account deletion open the website.
+Experiments, share cards and the animated Wrapped story, habit challenges and
+templates you share, task tags, Capture, connected health apps, Pro and
+payments, privacy PIN, the AI parts (AI quick log, AI review and AI coach plan;
+the app's own versions work offline), push reminders (needs FCM), and the
+profile's time zone for dates (dates follow the phone's clock). Export and
+account deletion open the website.
 
 Before replacing the TWA on Play: a signed release build workflow using the same
 upload key, and an app icon and splash.

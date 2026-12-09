@@ -124,7 +124,7 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(6),
                       gradient: w == now ? LinearGradient(colors: [p.accent2, p.accent], begin: Alignment.topCenter, end: Alignment.bottomCenter) : null,
-                      color: w == now ? null : p.surface2,
+                      color: w == now ? null : p.accent.withValues(alpha: 0.22),
                     ),
                   ),
                   const SizedBox(height: 4),

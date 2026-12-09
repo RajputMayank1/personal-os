@@ -60,6 +60,16 @@ class _HomeShellState extends State<HomeShell> {
     _habits.load();
     _money.load();
     Prefs.load(widget.themeMode);
+    // Demo builds can open an area straight away (?open=Study), for screenshots.
+    final open = Config.demo ? Uri.base.queryParameters['open'] : null;
+    if (open != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final page = open == 'Settings'
+            ? SettingsScreen(onSignOut: widget.onSignOut)
+            : _MoreScreen(money: _money).sections().expand((s) => s.$2).where((a) => a.title == open).firstOrNull?.page();
+        if (page != null && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+      });
+    }
   }
 
   @override
@@ -140,7 +150,7 @@ class _MoreScreen extends StatelessWidget {
   static const _violet = [Color(0xFF7048E8), Color(0xFFDA77F2)];
   static const _slate = [Color(0xFF495057), Color(0xFF868E96)];
 
-  List<(String, List<_Area>)> _sections() => [
+  List<(String, List<_Area>)> sections() => [
         ('Body and mind', [
           _Area('health', '❤️', 'Health', 'Water, steps, sleep, weight', _rose, () => const HealthScreen()),
           _Area('food', '🥗', 'Food', 'Meals, caffeine, fasting', _green, () => const FoodScreen()),
@@ -189,7 +199,7 @@ class _MoreScreen extends StatelessWidget {
             icon: const Icon(Icons.settings_outlined),
           ),
         ),
-        for (final (title, areas) in _sections())
+        for (final (title, areas) in sections())
           if (areas.any((a) => a.id == null || !hidden.contains(a.id))) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
@@ -199,7 +209,9 @@ class _MoreScreen extends StatelessWidget {
               final shown = areas.where((a) => a.id == null || !hidden.contains(a.id)).toList();
               final w = (c.maxWidth - 10) / 2;
               return Wrap(spacing: 10, runSpacing: 10, children: [
-                for (final a in shown) SizedBox(width: w, child: _Tile(area: a, onTap: () => open(a.page()))),
+                for (var i = 0; i < shown.length; i++)
+                  // An odd one out spans the row, so the grid never ends on a gap.
+                  SizedBox(width: shown.length.isOdd && i == shown.length - 1 ? c.maxWidth : w, child: _Tile(area: shown[i], onTap: () => open(shown[i].page()))),
               ]);
             }),
             const SizedBox(height: 14),

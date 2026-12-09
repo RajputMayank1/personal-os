@@ -57,7 +57,7 @@ class HabitsScreen extends StatelessWidget {
               if (store.habits.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('Tap a day to tick it, long-press today to skip.', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
+                  child: Text('Tap a day to tick it, long-press a day to skip it or use a streak freeze 🧊.', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
                 ),
             ],
           ),
