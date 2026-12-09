@@ -72,7 +72,27 @@ class DemoRows implements Rows {
     }
 
     add('profiles', [{'display_name': 'Mayank', 'currency': 'INR', 'timezone': 'Asia/Kolkata', 'week_start': 1, 'monthly_savings_target': 20000}]);
-    add('user_settings', [{'hidden_modules': <String>[], 'theme': 'system', 'calorie_goal': 2200, 'protein_goal_g': 110, 'caffeine_limit_mg': 400}]);
+    add('user_settings', [{'hidden_modules': <String>[], 'theme': 'system', 'calorie_goal': 2200, 'protein_goal_g': 110, 'caffeine_limit_mg': 400, 'water_goal_ml': 2500, 'steps_goal': 8000, 'sleep_goal_min': 450, 'deep_work_goal_min': 120, 'weight_goal_kg': 72}]);
+    add('projects', [
+      {'id': 'pj1', 'name': 'Ship SelfStacker 2.0', 'emoji': '🚀', 'color': 'purple', 'status': 'active', 'description': 'The native app on the Play Store, replacing the web wrapper.', 'due_date': addDays(t, 24)},
+      {'id': 'pj2', 'name': 'Move to the new flat', 'emoji': '🏠', 'color': 'teal', 'status': 'planning', 'due_date': addDays(t, 52)},
+      {'id': 'pj3', 'name': 'Tax filing', 'emoji': '🧾', 'color': 'orange', 'status': 'done'},
+    ]);
+    var so = 0;
+    add('tasks', [
+      for (final (pj, title, done) in [
+        ('pj1', 'Port the core screens to Flutter', true),
+        ('pj1', 'Every area on the phone', true),
+        ('pj1', 'Screenshots for the store listing', false),
+        ('pj1', 'Roll out to 20% of users', false),
+        ('pj2', 'Book the movers', false),
+        ('pj2', 'Change address at the bank', false),
+        ('pj2', 'Pack the books', false),
+        ('pj3', 'Collect Form 16', true),
+        ('pj3', 'File ITR', true),
+      ])
+        {'project_id': pj, 'title': title, 'status': done ? 'completed' : 'not_started', 'priority': 2, 'sort_order': so++},
+    ]);
     add('accounts', [
       {'id': 'a1', 'name': 'HDFC Savings', 'type': 'bank', 'opening_balance': 42000, 'archived': false},
       {'id': 'a2', 'name': 'Cash', 'type': 'cash', 'opening_balance': 3000, 'archived': false},
