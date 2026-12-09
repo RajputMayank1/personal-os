@@ -12,15 +12,17 @@ import 'review_calc.dart';
 /// Weekly review and monthly report: how the period went against the one
 /// before, best and toughest days, wins, habits, spending, and your own notes.
 class ReviewScreen extends StatefulWidget {
-  const ReviewScreen({super.key, this.monthly = false});
-  final bool monthly;
+  const ReviewScreen({super.key, this.mode = 'week'});
+  final String mode; // week | month | year
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  late bool _monthly = widget.monthly;
+  late String _mode = widget.mode;
+  bool get _monthly => _mode != 'week';
+  bool get _yearly => _mode == 'year';
   late String _end = todayIso();
   bool _loading = true;
   PeriodStats? _now, _before;
@@ -43,14 +45,23 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   (String, String) get _range {
     if (!_monthly) return (addDays(_end, -6), _end);
+    if (_yearly) {
+      final y = _end.substring(0, 4);
+      final last = '$y-12-31';
+      return ('$y-01-01', last.compareTo(todayIso()) > 0 ? todayIso() : last);
+    }
     final from = monthStart(_end);
     final last = addDays(nextMonthStart(_end), -1);
     return (from, last.compareTo(todayIso()) > 0 ? todayIso() : last);
   }
 
   (String, String) get _prev {
-    final (from, _) = _range;
+    final (from, to) = _range;
     if (!_monthly) return (addDays(from, -7), addDays(from, -1));
+    if (_yearly) {
+      final y = int.parse(from.substring(0, 4)) - 1;
+      return ('$y-01-01', '$y${to.substring(4)}');
+    }
     final pEnd = addDays(from, -1);
     return (monthStart(pEnd), pEnd);
   }
@@ -93,7 +104,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   void _move(int dir) {
-    if (_monthly) {
+    if (_yearly) {
+      final y = int.parse(_end.substring(0, 4)) + dir;
+      _end = '$y-12-31';
+    } else if (_monthly) {
       final s = monthStart(_end);
       _end = dir < 0 ? addDays(s, -1) : addDays(nextMonthStart(nextMonthStart(s)), -1);
     } else {
@@ -121,19 +135,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
   Widget build(BuildContext context) {
     final p = context.pal;
     final (from, to) = _range;
-    final atLatest = _monthly ? monthStart(_end) == monthStart(todayIso()) : _end == todayIso();
-    final title = _monthly ? monthLabel(from) : '${_short(from)} – ${_short(to)}';
+    final atLatest = _yearly ? _end.substring(0, 4) == todayIso().substring(0, 4) : _monthly ? monthStart(_end) == monthStart(todayIso()) : _end == todayIso();
+    final title = _yearly ? from.substring(0, 4) : _monthly ? monthLabel(from) : '${_short(from)} – ${_short(to)}';
     return AreaPage(
-      title: _monthly ? 'Monthly report' : 'Weekly review',
+      title: _yearly ? 'Year in review' : _monthly ? 'Monthly report' : 'Weekly review',
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(52),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: SegmentedButton<bool>(
-            segments: const [ButtonSegment(value: false, label: Text('Week')), ButtonSegment(value: true, label: Text('Month'))],
-            selected: {_monthly},
+          child: SegmentedButton<String>(
+            segments: const [ButtonSegment(value: 'week', label: Text('Week')), ButtonSegment(value: 'month', label: Text('Month')), ButtonSegment(value: 'year', label: Text('Year'))],
+            selected: {_mode},
             onSelectionChanged: (s) {
-              _monthly = s.first;
+              _mode = s.first;
               _end = todayIso();
               _load();
             },
@@ -208,11 +222,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
             border: Border.all(color: p.accent.withValues(alpha: 0.3)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_monthly ? 'Your month in one line' : 'Your week in one line', style: TextStyle(color: p.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text('Your ${_yearly ? 'year' : _monthly ? 'month' : 'week'} in one line', style: TextStyle(color: p.accent, fontSize: 12, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(line, style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 15)),
             const SizedBox(height: 4),
-            Text('${n.checkins} of ${n.days} days checked in · compared with the ${_monthly ? 'month' : 'week'} before', style: TextStyle(color: p.muted, fontSize: 12)),
+            Text('${n.checkins} of ${n.days} days checked in · compared with the ${_yearly ? 'same stretch last year' : _monthly ? 'month before' : 'week before'}', style: TextStyle(color: p.muted, fontSize: 12)),
           ]),
         ),
       const SizedBox(height: 12),
@@ -235,7 +249,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const CardTitle('🎉 What went well'),
-            for (final (d, w) in n.wins.take(_monthly ? 10 : 7))
+            for (final (d, w) in n.wins.take(_yearly ? 15 : _monthly ? 10 : 7))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

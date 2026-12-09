@@ -154,7 +154,7 @@ class _MoreScreen extends StatelessWidget {
           _Area('notes', '📝', 'Notes', 'Notes and checklists', _amber, () => const NotesScreen()),
           _Area('study', '🎓', 'Study', 'Exams, chapters, sessions', _rose, () => const StudyScreen()),
           _Area('insights', '🧭', 'Coach', 'Life score and next steps', _indigo, () => const CoachScreen()),
-          _Area('insights', '🗓️', 'Review', 'Your week and month', _violet, () => const ReviewScreen()),
+          _Area('insights', '🗓️', 'Review', 'Your week, month, year', _violet, () => const ReviewScreen()),
           _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
           _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
         ]),

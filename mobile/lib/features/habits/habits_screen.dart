@@ -9,6 +9,8 @@ import 'habit_calc.dart';
 import 'habit_colors.dart';
 import 'habit_tile.dart';
 import 'habits_store.dart';
+import 'habit_ideas.dart';
+import 'habit_ideas_screen.dart';
 
 class HabitsScreen extends StatelessWidget {
   const HabitsScreen({super.key, required this.store});
@@ -31,7 +33,11 @@ class HabitsScreen extends StatelessWidget {
               PageHeader(
                 title: 'Habits',
                 subtitle: due.isEmpty ? 'Nothing due today' : '$done of ${due.length} done today',
-                trailing: FilledButton.icon(onPressed: () => showAddHabit(context, store), icon: const Icon(Icons.add), label: const Text('New')),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton.filledTonal(tooltip: 'Habit ideas', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HabitIdeasScreen(store: store))), icon: const Icon(Icons.auto_awesome_outlined)),
+                  const SizedBox(width: 6),
+                  FilledButton.icon(onPressed: () => showAddHabit(context, store), icon: const Icon(Icons.add), label: const Text('New')),
+                ]),
               ),
               if (store.loading) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
               if (!store.loading && store.habits.isEmpty)
@@ -65,6 +71,40 @@ class _HabitRow extends StatelessWidget {
   const _HabitRow({required this.habit, required this.store});
   final Habit habit;
   final HabitsStore store;
+
+  /// Long-press a day: mark it done, skip it, or spend a streak freeze on a
+  /// day you missed (two a month per habit; the database keeps count).
+  Future<void> _dayMenu(BuildContext context, String d) async {
+    final p = context.pal;
+    final current = store.logFor(habit.id, d)?.status;
+    final usedThisMonth = store.logs[habit.id]?.values.where((l) => l.status == 'freeze' && l.date.substring(0, 7) == d.substring(0, 7)).length ?? 0;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text('${habit.emoji ?? ''} ${habit.name}', style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text(longDate(d))),
+          ListTile(leading: Icon(Icons.check_circle, color: p.good), title: const Text('Done'), onTap: () => Navigator.pop(context, 'done')),
+          if (d != store.today)
+            ListTile(
+              leading: const Text('🧊', style: TextStyle(fontSize: 22)),
+              title: const Text('Use a streak freeze'),
+              subtitle: Text('${(2 - usedThisMonth).clamp(0, 2)} of 2 left this month. Keeps your streak without counting as done.'),
+              enabled: usedThisMonth < 2 || current == 'freeze',
+              onTap: () => Navigator.pop(context, 'freeze'),
+            ),
+          ListTile(leading: Icon(Icons.redo, color: p.muted), title: const Text('Skip'), subtitle: const Text('Breaks the streak, but honestly'), onTap: () => Navigator.pop(context, 'skip')),
+          if (current != null) ListTile(leading: Icon(Icons.clear, color: p.muted), title: const Text('Clear'), onTap: () => Navigator.pop(context, 'clear')),
+        ]),
+      ),
+    );
+    if (choice == null) return;
+    try {
+      await store.setStatus(habit, d, choice == 'clear' ? null : choice);
+      if (choice == 'freeze' && context.mounted) toast(context, 'Streak frozen for ${longDate(d)} 🧊');
+    } catch (e) {
+      if (context.mounted) toast(context, friendlyError(e));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +160,7 @@ class _HabitRow extends StatelessWidget {
                     if (context.mounted) toast(context, friendlyError(e));
                   }
                 },
-                onLongPress: d == store.today ? () => store.setStatus(habit, d, 'skip').catchError((_) {}) : null,
+                onLongPress: habit.isDue(d, weekdayBit(d)) ? () => _dayMenu(context, d) : null,
               ),
             const SizedBox(width: 8),
           ],
@@ -199,6 +239,7 @@ class TodayHabits extends StatelessWidget {
                 Row(children: [
                   Expanded(child: Text(store.habits.isEmpty ? 'No habits yet.' : 'Nothing due today.', style: TextStyle(color: p.muted))),
                   TextButton(onPressed: () => showAddHabit(context, store), child: const Text('Add a habit')),
+                  TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HabitIdeasScreen(store: store))), child: const Text('Browse 49 ideas')),
                 ]),
               for (final group in timeOfDayOrder)
                 if (due.any((h) => h.timeOfDay == group)) ...[
@@ -218,13 +259,15 @@ class TodayHabits extends StatelessWidget {
 
 const _emojis = ['💧', '🚶', '🏃', '📖', '🧘', '💪', '🥗', '😴', '✍️', '🧹', '💰', '🚭', '🍬', '📵', '🎯', '🌱'];
 
-Future<void> showAddHabit(BuildContext context, HabitsStore store) {
-  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => _AddHabitSheet(store: store));
+Future<void> showAddHabit(BuildContext context, HabitsStore store, {HabitIdea? idea, String? color}) {
+  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => _AddHabitSheet(store: store, idea: idea, color: color));
 }
 
 class _AddHabitSheet extends StatefulWidget {
-  const _AddHabitSheet({required this.store});
+  const _AddHabitSheet({required this.store, this.idea, this.color});
   final HabitsStore store;
+  final HabitIdea? idea;
+  final String? color;
   @override
   State<_AddHabitSheet> createState() => _AddHabitSheetState();
 }
@@ -239,6 +282,21 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
   String _color = 'blue';
   int _days = 127;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final i = widget.idea;
+    if (i == null) return;
+    _name.text = i.name;
+    _emoji = i.emoji;
+    _kind = i.kind;
+    _time = i.time;
+    _days = i.days;
+    if (i.goalValue != null) _goal.text = '${i.goalValue}';
+    if (i.goalUnit != null) _unit.text = i.goalUnit!;
+    if (habitColorNames.contains(widget.color)) _color = widget.color!;
+  }
 
   Future<void> _save() async {
     final name = _name.text.trim();
