@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+
+import '../../core/dates.dart';
+import '../../core/glass.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../data/supabase_api.dart';
+import 'habit_calc.dart';
+import 'habit_colors.dart';
+import 'habit_tile.dart';
+import 'habits_store.dart';
+
+class HabitsScreen extends StatelessWidget {
+  const HabitsScreen({super.key, required this.store});
+  final HabitsStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final p = context.pal;
+        final t = store.today;
+        final due = store.dueOn(t);
+        final done = due.where((h) => store.logFor(h.id, t)?.status == 'done').length;
+        return RefreshIndicator(
+          onRefresh: store.load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+            children: [
+              PageHeader(
+                title: 'Habits',
+                subtitle: due.isEmpty ? 'Nothing due today' : '$done of ${due.length} done today',
+                trailing: FilledButton.icon(onPressed: () => showAddHabit(context, store), icon: const Icon(Icons.add), label: const Text('New')),
+              ),
+              if (store.loading) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
+              if (!store.loading && store.habits.isEmpty)
+                GlassCard(
+                  child: Column(children: [
+                    const Text('🌱', style: TextStyle(fontSize: 36)),
+                    const SizedBox(height: 8),
+                    Text('Start with one small habit', style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
+                    const SizedBox(height: 4),
+                    Text('Tick it off each day and watch the streak grow.', style: TextStyle(color: p.muted), textAlign: TextAlign.center),
+                  ]),
+                ),
+              for (final h in store.habits) ...[
+                _HabitRow(habit: h, store: store),
+                const SizedBox(height: 10),
+              ],
+              if (store.habits.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Tap a day to tick it, long-press today to skip.', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HabitRow extends StatelessWidget {
+  const _HabitRow({required this.habit, required this.store});
+  final Habit habit;
+  final HabitsStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final color = habitColor(habit.color, p.accent);
+    final days = [for (var i = 6; i >= 0; i--) addDays(store.today, -i)];
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(habit.emoji ?? '•', style: const TextStyle(fontSize: 22)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(habit.name, style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
+              Text(
+                [describeDays(habit.days), timeOfDayLabels[habit.timeOfDay]!, if (store.streak(habit) > 0) '🔥 ${store.streak(habit)} day streak'].join(' · '),
+                style: TextStyle(fontSize: 12, color: p.muted),
+              ),
+            ]),
+          ),
+          PopupMenuButton<String>(
+            icon: Icon(Icons.more_vert, color: p.muted),
+            onSelected: (v) async {
+              if (v == 'archive') {
+                try {
+                  await store.archive(habit);
+                  if (context.mounted) toast(context, 'Archived. Its history is kept.');
+                } catch (e) {
+                  if (context.mounted) toast(context, friendlyError(e));
+                }
+              }
+            },
+            itemBuilder: (_) => const [PopupMenuItem(value: 'archive', child: Text('Archive'))],
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final d in days)
+              _DayDot(
+                date: d,
+                due: habit.isDue(d, weekdayBit(d)),
+                status: store.logFor(habit.id, d)?.status,
+                color: color,
+                isToday: d == store.today,
+                onTap: () async {
+                  final s = store.logFor(habit.id, d)?.status;
+                  try {
+                    await store.setStatus(habit, d, s == 'done' ? null : 'done');
+                  } catch (e) {
+                    if (context.mounted) toast(context, friendlyError(e));
+                  }
+                },
+                onLongPress: d == store.today ? () => store.setStatus(habit, d, 'skip').catchError((_) {}) : null,
+              ),
+            const SizedBox(width: 8),
+          ],
+        ),
+      ]),
+    );
+  }
+}
+
+class _DayDot extends StatelessWidget {
+  const _DayDot({required this.date, required this.due, required this.status, required this.color, required this.isToday, required this.onTap, this.onLongPress});
+  final String date;
+  final bool due;
+  final String? status;
+  final Color color;
+  final bool isToday;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final done = status == 'done';
+    final kept = status == 'freeze' || status == 'pause';
+    return GestureDetector(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Column(children: [
+        Text(weekdayShort[weekdayBit(date)].substring(0, 1), style: TextStyle(fontSize: 11, color: isToday ? p.accent : p.muted, fontWeight: isToday ? FontWeight.w700 : null)),
+        const SizedBox(height: 4),
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done ? color : kept ? color.withValues(alpha: 0.25) : Colors.transparent,
+            border: Border.all(color: done ? color : (due ? p.border : p.border.withValues(alpha: 0.4)), width: isToday ? 2 : 1),
+          ),
+          child: done
+              ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+              : status == 'skip'
+                  ? Icon(Icons.remove, size: 14, color: p.muted)
+                  : Text('${parseIso(date).day}', style: TextStyle(fontSize: 11, color: due ? p.text : p.muted)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Today's due habits, grouped by time of day. Used on Today.
+class TodayHabits extends StatelessWidget {
+  const TodayHabits({super.key, required this.store});
+  final HabitsStore store;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final p = context.pal;
+          final due = store.dueOn(store.today);
+          final done = due.where((h) => store.logFor(h.id, store.today)?.status == 'done').length;
+          return GlassCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CardTitle('Habits', trailing: due.isEmpty ? null : Text('$done/${due.length}', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600))),
+              if (due.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(value: done / due.length, minHeight: 6, backgroundColor: p.surface2, color: p.good),
+                  ),
+                ),
+              if (store.loading) const LinearProgressIndicator(),
+              if (!store.loading && due.isEmpty)
+                Row(children: [
+                  Expanded(child: Text(store.habits.isEmpty ? 'No habits yet.' : 'Nothing due today.', style: TextStyle(color: p.muted))),
+                  TextButton(onPressed: () => showAddHabit(context, store), child: const Text('Add a habit')),
+                ]),
+              for (final group in timeOfDayOrder)
+                if (due.any((h) => h.timeOfDay == group)) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 2),
+                    child: Text(timeOfDayLabels[group]!.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 0.8, color: p.muted, fontWeight: FontWeight.w600)),
+                  ),
+                  for (final h in due.where((h) => h.timeOfDay == group)) HabitTile(habit: h, store: store, date: store.today),
+                ],
+              if (due.isNotEmpty && done == due.length)
+                Padding(padding: const EdgeInsets.only(top: 8), child: Text('🎉 All done for today', style: TextStyle(color: p.good, fontWeight: FontWeight.w600))),
+            ]),
+          );
+        },
+      );
+}
+
+const _emojis = ['💧', '🚶', '🏃', '📖', '🧘', '💪', '🥗', '😴', '✍️', '🧹', '💰', '🚭', '🍬', '📵', '🎯', '🌱'];
+
+Future<void> showAddHabit(BuildContext context, HabitsStore store) {
+  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => _AddHabitSheet(store: store));
+}
+
+class _AddHabitSheet extends StatefulWidget {
+  const _AddHabitSheet({required this.store});
+  final HabitsStore store;
+  @override
+  State<_AddHabitSheet> createState() => _AddHabitSheetState();
+}
+
+class _AddHabitSheetState extends State<_AddHabitSheet> {
+  final _name = TextEditingController();
+  final _goal = TextEditingController();
+  final _unit = TextEditingController();
+  String _emoji = '🌱';
+  String _kind = 'build';
+  String _time = 'any';
+  String _color = 'blue';
+  int _days = 127;
+  bool _busy = false;
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) return toast(context, 'Give the habit a name');
+    if (_days == 0) return toast(context, 'Pick at least one day');
+    final goal = num.tryParse(_goal.text.trim());
+    setState(() => _busy = true);
+    try {
+      await widget.store.add(Habit(
+        id: '',
+        name: name.length > 60 ? name.substring(0, 60) : name,
+        emoji: _emoji,
+        kind: _kind,
+        days: _days,
+        startDate: todayIso(),
+        color: _color,
+        timeOfDay: _time,
+        goalValue: goal != null && goal > 0 ? goal : null,
+        goalUnit: goal != null && goal > 0 && _unit.text.trim().isNotEmpty ? _unit.text.trim() : null,
+      ));
+      if (mounted) {
+        Navigator.pop(context);
+        toast(context, 'Added “$name”');
+      }
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Text('New habit', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.text)),
+          const SizedBox(height: 14),
+          TextField(controller: _name, autofocus: true, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name', hintText: 'Read 10 pages')),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 44,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final e in _emojis)
+                GestureDetector(
+                  onTap: () => setState(() => _emoji = e),
+                  child: Container(
+                    width: 44,
+                    margin: const EdgeInsets.only(right: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: e == _emoji ? p.accentSoft : p.surface2),
+                    child: Text(e, style: const TextStyle(fontSize: 20)),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<String>(
+            segments: const [ButtonSegment(value: 'build', label: Text('Build')), ButtonSegment(value: 'quit', label: Text('Quit'))],
+            selected: {_kind},
+            onSelectionChanged: (s) => setState(() => _kind = s.first),
+          ),
+          const SizedBox(height: 12),
+          Text('Days', style: TextStyle(color: p.muted, fontSize: 12)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, children: [
+            for (final d in [1, 2, 3, 4, 5, 6, 0])
+              FilterChip(
+                label: Text(weekdayShort[d]),
+                selected: _days & (1 << d) != 0,
+                onSelected: (_) => setState(() => _days ^= (1 << d)),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Text('Time of day', style: TextStyle(color: p.muted, fontSize: 12)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, children: [
+            for (final t in timeOfDayOrder) ChoiceChip(label: Text(timeOfDayLabels[t]!), selected: _time == t, onSelected: (_) => setState(() => _time = t)),
+          ]),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, children: [
+            for (final c in habitColorNames)
+              GestureDetector(
+                onTap: () => setState(() => _color = c),
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: habitColor(c, p.accent), border: Border.all(color: c == _color ? p.text : Colors.transparent, width: 2)),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: TextField(controller: _goal, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Daily goal (optional)', hintText: '30'))),
+            const SizedBox(width: 10),
+            Expanded(child: TextField(controller: _unit, decoration: const InputDecoration(labelText: 'Unit', hintText: 'min'))),
+          ]),
+          const SizedBox(height: 18),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Adding…' : 'Add habit')),
+        ]),
+      ),
+    );
+  }
+}

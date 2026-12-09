@@ -1,0 +1,32 @@
+import 'models.dart';
+
+/// Everything the app reads and writes. [SupabaseApi] talks to the same
+/// database as selfstacker.com; [DemoApi] keeps sample data in memory.
+abstract class Api {
+  static late Api instance;
+
+  Future<Profile> profile();
+
+  Future<DailyEntry> entry(String date);
+  Future<void> saveEntry(String date, Map<String, dynamic> fields);
+  Future<int> addWater(String date, int ml);
+
+  Future<List<Habit>> habits();
+  Future<List<HabitLog>> habitLogs(String from, String to);
+  Future<void> setHabitLog(String habitId, String date, String? status, {num? value});
+  Future<void> addHabit(Habit habit);
+  Future<void> archiveHabit(String id);
+
+  Future<List<Account>> accounts();
+  Future<Account> addAccount(String name, String type);
+  Future<List<Txn>> transactions(String from, String to);
+  Future<void> addTransaction({required String type, required num amount, required String date, required String accountId, String? category, String? description});
+  Future<void> deleteTransaction(String id);
+  Future<List<Budget>> budgets();
+  Future<void> setBudget(String? category, num limit);
+  Future<void> deleteBudget(String id);
+
+  Future<List<Task>> topTasks(String date);
+  Future<void> addTopTask(String title, String date);
+  Future<void> setTaskDone(String id, bool done);
+}
