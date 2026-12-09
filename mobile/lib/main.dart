@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/config.dart';
+import 'core/glass.dart';
+import 'core/theme.dart';
+import 'data/api.dart';
+import 'data/demo_api.dart';
+import 'data/supabase_api.dart';
+import 'features/auth/login_screen.dart';
+import 'features/shell/home_shell.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (!Config.demo && Config.hasBackend) {
+    await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseAnonKey);
+    Api.instance = SupabaseApi();
+  } else {
+    Api.instance = DemoApi();
+  }
+  runApp(const SelfStackerApp());
+}
+
+class SelfStackerApp extends StatefulWidget {
+  const SelfStackerApp({super.key});
+  @override
+  State<SelfStackerApp> createState() => _SelfStackerAppState();
+}
+
+class _SelfStackerAppState extends State<SelfStackerApp> {
+  final _themeMode = ValueNotifier(ThemeMode.system);
+  StreamSubscription<AuthState>? _sub;
+  bool _signedIn = false;
+  bool _demoIn = false;
+
+  bool get _live => !Config.demo && Config.hasBackend;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_live) {
+      final auth = Supabase.instance.client.auth;
+      _signedIn = auth.currentSession != null;
+      _sub = auth.onAuthStateChange.listen((s) => setState(() => _signedIn = s.session != null));
+    }
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: _themeMode,
+        builder: (context, mode, _) => MaterialApp(
+          title: 'SelfStacker',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          themeMode: mode,
+          home: _home(),
+        ),
+      );
+
+  Widget _home() {
+    if (!_live) {
+      // Demo mode, or a build without backend settings: sample data only.
+      if (!_demoIn && !Config.demo) return const _MissingConfig();
+      if (!_demoIn) return LoginScreen(onDemo: () => setState(() => _demoIn = true));
+      return HomeShell(themeMode: _themeMode, onSignOut: () => setState(() => _demoIn = false));
+    }
+    if (!_signedIn) return const LoginScreen();
+    return HomeShell(themeMode: _themeMode, onSignOut: () => Supabase.instance.client.auth.signOut());
+  }
+}
+
+class _MissingConfig extends StatelessWidget {
+  const _MissingConfig();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Aurora(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: GlassCard(
+                child: Text(
+                  'This build has no backend settings. Run with --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_ANON_KEY=…, or --dart-define=DEMO=true for sample data. See mobile/README.md.',
+                  style: TextStyle(color: context.pal.text),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
