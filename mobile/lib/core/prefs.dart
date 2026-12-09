@@ -54,11 +54,13 @@ const modules = <(String, String, String, String)>[
   ('goals', '🎯', 'Goals', 'Goals and key results'),
   ('notes', '📝', 'Notes', 'Notes and checklists'),
   ('journal', '📖', 'Journal', 'Wins, gratitude and reflections'),
+  ('study', '🎓', 'Study', 'Exams, chapters and study sessions'),
   ('learn', '📚', 'Learn', 'Books, courses and skills'),
   ('media', '🎬', 'Watchlist', 'Movies, shows, games and podcasts'),
   ('trackers', '📊', 'Trackers', 'Your own daily trackers'),
   ('life', '🗂️', 'Life admin', 'Renewals and people'),
   ('travel', '✈️', 'Travel', 'Trips, packing and places'),
   ('stuff', '📦', 'Things', 'What you own and cost per use'),
+  ('family', '🏡', 'Family', 'Shared lists with your household'),
   ('insights', '💡', 'Insights', 'Trends and what goes with a better day'),
 ];

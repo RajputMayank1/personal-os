@@ -28,6 +28,8 @@ import '../notes/notes_screen.dart';
 import '../projects/projects_screen.dart';
 import '../settings/settings_screen.dart';
 import '../stuff/stuff_screen.dart';
+import '../study/study_screen.dart';
+import '../family/family_screen.dart';
 import '../trackers/trackers_screen.dart';
 import '../travel/travel_screen.dart';
 import '../tasks/tasks_screen.dart';
@@ -148,6 +150,7 @@ class _MoreScreen extends StatelessWidget {
           _Area('projects', '🗂️', 'Projects', 'Bigger work, step by step', _indigo, () => const ProjectsScreen()),
           _Area('journal', '📖', 'Journal', 'Wins and reflections', _violet, () => const JournalScreen()),
           _Area('notes', '📝', 'Notes', 'Notes and checklists', _amber, () => const NotesScreen()),
+          _Area('study', '🎓', 'Study', 'Exams, chapters, sessions', _rose, () => const StudyScreen()),
           _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
           _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
         ]),
@@ -161,6 +164,7 @@ class _MoreScreen extends StatelessWidget {
           _Area('media', '🎬', 'Watchlist', 'Movies, shows, games', _violet, () => const MediaScreen()),
           _Area('travel', '✈️', 'Travel', 'Trips and bucket list', _teal, () => const TravelScreen()),
           _Area('stuff', '📦', 'Things', 'What you own, cost per use', _slate, () => const StuffScreen()),
+          _Area('family', '🏡', 'Family', 'Shared lists at home', _green, () => const FamilyScreen()),
         ]),
       ];
 

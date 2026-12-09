@@ -50,6 +50,9 @@ abstract class Api {
 abstract class Rows {
   static late Rows instance;
 
+  /// The signed-in user's id (for shared household rows).
+  String get uid;
+
   Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, String? gteColumn, String? gteValue});
   Future<Map<String, dynamic>> insert(String table, Map<String, dynamic> row);
   Future<void> update(String table, Map<String, Object?> match, Map<String, dynamic> values);

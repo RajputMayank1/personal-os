@@ -7,6 +7,9 @@ class DemoRows implements Rows {
     _seed();
   }
 
+  @override
+  String get uid => 'me';
+
   final _tables = <String, List<Map<String, dynamic>>>{};
   var _id = 0;
   String _next() => 'row${_id++}';
@@ -52,6 +55,24 @@ class DemoRows implements Rows {
 
   @override
   Future<dynamic> rpc(String fn, [Map<String, dynamic>? params]) async {
+    if (fn == 'create_household' || fn == 'join_household') {
+      final hid = _next();
+      _t('households').add({'id': hid, 'name': fn == 'create_household' ? params!['p_name'] : 'Home', 'invite_code': 'K7Q2M9XR4D'});
+      _t('household_members').add({'household_id': hid, 'user_id': 'me', 'display_name': params!['p_display_name'], 'role': 'owner', 'joined_at': DateTime.now().toUtc().toIso8601String()});
+      return hid;
+    }
+    if (fn == 'leave_household') {
+      _t('household_members').removeWhere((m) => m['user_id'] == 'me');
+      return null;
+    }
+    if (fn == 'reset_household_code') {
+      final code = 'N${DateTime.now().millisecondsSinceEpoch % 100000000}X';
+      for (final h in _t('households')) {
+        h['invite_code'] = code;
+      }
+      return code;
+    }
+    if (fn == 'create_exam') return _createExam(params!['p_name'] as String, params['p_date'] as String?, (params['p_subjects'] as List).cast<Map<String, dynamic>>());
     if (fn == 'confirm_recurring' || fn == 'skip_recurring') {
       final r = _t('recurring_rules').firstWhere((r) => r['id'] == params!['p_rule']);
       if (fn == 'confirm_recurring') {
@@ -61,6 +82,20 @@ class DemoRows implements Rows {
       r['next_due'] = isoDate(switch (r['frequency']) { 'weekly' => d.add(const Duration(days: 7)), 'yearly' => DateTime.utc(d.year + 1, d.month, d.day), _ => DateTime.utc(d.year, d.month + 1, d.day) });
     }
     return null;
+  }
+
+  String _createExam(String name, String? date, List<Map<String, dynamic>> subjects) {
+    final ex = _next();
+    _t('exams').add({'id': ex, 'name': name, 'exam_date': date, 'archived': false, 'created_at': DateTime.now().toUtc().toIso8601String()});
+    for (var si = 0; si < subjects.length; si++) {
+      final sub = _next();
+      _t('exam_subjects').add({'id': sub, 'exam_id': ex, 'name': subjects[si]['name'], 'sort_order': si});
+      final ch = (subjects[si]['chapters'] as List).cast<String>();
+      for (var ci = 0; ci < ch.length; ci++) {
+        _t('exam_chapters').add({'id': _next(), 'exam_id': ex, 'subject_id': sub, 'name': ch[ci], 'sort_order': ci, 'stage': 0, 'revisions': 0, 'weak': false});
+      }
+    }
+    return ex;
   }
 
   void _seed() {
@@ -73,6 +108,36 @@ class DemoRows implements Rows {
 
     add('profiles', [{'display_name': 'Mayank', 'currency': 'INR', 'timezone': 'Asia/Kolkata', 'week_start': 1, 'monthly_savings_target': 20000}]);
     add('user_settings', [{'hidden_modules': <String>[], 'theme': 'system', 'calorie_goal': 2200, 'protein_goal_g': 110, 'caffeine_limit_mg': 400, 'water_goal_ml': 2500, 'steps_goal': 8000, 'sleep_goal_min': 450, 'deep_work_goal_min': 120, 'weight_goal_kg': 72}]);
+    final exam = _createExam('Semester finals', addDays(t, 26), [
+      {'name': 'Data structures', 'chapters': ['Arrays', 'Linked lists', 'Trees', 'Graphs', 'Heaps', 'Hashing']},
+      {'name': 'Operating systems', 'chapters': ['Processes', 'Scheduling', 'Memory', 'File systems', 'Deadlocks']},
+      {'name': 'Maths', 'chapters': ['Probability', 'Linear algebra', 'Calculus']},
+    ]);
+    var k = 0;
+    for (final c in _t('exam_chapters').where((c) => c['exam_id'] == exam)) {
+      c['stage'] = const [3, 3, 2, 1, 0, 1, 3, 2, 1, 0, 0, 2, 3, 1][k++ % 14];
+      if (k == 5 || k == 10) c['weak'] = true;
+      if (k == 1) c['revisions'] = 1;
+    }
+    add('study_sessions', [
+      for (var i = 1; i <= 5; i++)
+        {'started_at': DateTime.now().toUtc().subtract(Duration(days: i, hours: 3)).toIso8601String(), 'planned_min': 50, 'status': 'done', 'focus_min': 40 + i * 7, 'intent': 'Revision'},
+    ]);
+    add('households', [{'id': 'h1', 'name': 'Sharma home', 'invite_code': 'K7Q2M9XR4D'}]);
+    _t('household_members').addAll([
+      {'household_id': 'h1', 'user_id': 'me', 'display_name': 'Mayank', 'role': 'owner', 'joined_at': '2026-11-01T10:00:00Z'},
+      {'household_id': 'h1', 'user_id': 'u2', 'display_name': 'Priya', 'role': 'member', 'joined_at': '2026-11-02T10:00:00Z'},
+      {'household_id': 'h1', 'user_id': 'u3', 'display_name': 'Mom', 'role': 'member', 'joined_at': '2026-11-03T10:00:00Z'},
+    ]);
+    add('household_items', [
+      {'household_id': 'h1', 'kind': 'grocery', 'title': 'Milk', 'quantity': '2 L', 'created_by': 'u3'},
+      {'household_id': 'h1', 'kind': 'grocery', 'title': 'Atta', 'quantity': '5 kg', 'created_by': 'me'},
+      {'household_id': 'h1', 'kind': 'grocery', 'title': 'Bananas', 'quantity': '1 dozen', 'created_by': 'u2'},
+      {'household_id': 'h1', 'kind': 'grocery', 'title': 'Dish soap', 'created_by': 'u2', 'done_at': '2026-12-08T10:00:00Z', 'done_by': 'me'},
+      {'household_id': 'h1', 'kind': 'todo', 'title': 'Pay the electricity bill', 'due_on': addDays(t, 2), 'assigned_to': 'me', 'created_by': 'u3'},
+      {'household_id': 'h1', 'kind': 'todo', 'title': 'Book the AC service', 'assigned_to': 'u2', 'created_by': 'me'},
+      {'household_id': 'h1', 'kind': 'todo', 'title': 'Water the plants', 'due_on': t, 'created_by': 'u3'},
+    ]);
     add('projects', [
       {'id': 'pj1', 'name': 'Ship SelfStacker 2.0', 'emoji': '🚀', 'color': 'purple', 'status': 'active', 'description': 'The native app on the Play Store, replacing the web wrapper.', 'due_date': addDays(t, 24)},
       {'id': 'pj2', 'name': 'Move to the new flat', 'emoji': '🏠', 'color': 'teal', 'status': 'planning', 'due_date': addDays(t, 52)},
