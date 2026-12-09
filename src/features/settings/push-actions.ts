@@ -46,7 +46,7 @@ export async function sendTestPush(): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
   const { data } = await supabase.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("user_id", user.id);
   if (!data?.length) return { ok: false, error: "Turn notifications on for this device first." };
-  const results = await Promise.all(data.map((t) => sendPush(t, { title: "Selfstacker", body: "Notifications work. You'll get your reminders here.", url: "/settings", tag: "test" })));
+  const results = await Promise.all(data.map((t) => sendPush(t, { title: "SelfStacker", body: "Notifications work. You'll get your reminders here.", url: "/settings", tag: "test" })));
   const gone = data.filter((_, i) => results[i] === "gone").map((t) => t.id);
   if (gone.length) await supabase.from("push_subscriptions").delete().in("id", gone);
   const ok = results.filter((r) => r === "ok").length;

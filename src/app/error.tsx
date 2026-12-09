@@ -19,7 +19,7 @@ export default function RootError({ error }: { error: Error }) {
       <span className="flex size-12 items-center justify-center rounded-full bg-warn/15 text-warn">
         <CloudOff className="size-6" />
       </span>
-      <p className="mt-3 font-semibold">Selfstacker couldn&apos;t open just now.</p>
+      <p className="mt-3 font-semibold">SelfStacker couldn&apos;t open just now.</p>
       <p className="mt-1 max-w-sm text-sm text-muted">
         Your data is safe. This usually means a slow or dropped connection. Try again in a moment.
       </p>

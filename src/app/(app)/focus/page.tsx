@@ -10,7 +10,7 @@ import { AddSection } from "@/features/life/add-section";
 import { FocusTimer, type FocusTargets } from "@/features/focus/timer";
 import { DeepGoalForm, EntryList, ManualTimeForm } from "@/features/focus/entries";
 
-export const metadata = { title: "Focus · Selfstacker" };
+export const metadata = { title: "Focus · SelfStacker" };
 
 export default async function FocusPage({ searchParams }: { searchParams: Promise<{ project?: string; task?: string }> }) {
   const sp = await searchParams;

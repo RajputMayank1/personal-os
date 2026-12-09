@@ -13,7 +13,7 @@ import { ExperimentForm } from "@/features/experiments/experiment-form";
 import { ExperimentTracker } from "@/features/experiments/tracker";
 import { VerdictBadge } from "@/features/experiments/results";
 
-export const metadata = { title: "Experiments · Selfstacker" };
+export const metadata = { title: "Experiments · SelfStacker" };
 
 export default async function ExperimentsPage({ searchParams }: { searchParams: Promise<{ title?: string; change?: string; metric?: string }> }) {
   const sp = await searchParams;

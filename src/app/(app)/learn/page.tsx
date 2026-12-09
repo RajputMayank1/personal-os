@@ -8,7 +8,7 @@ import { MiniBars } from "@/components/mini-bars";
 import { AddSection } from "@/features/life/add-section";
 import { BookForm, BookRow, CourseForm, CourseRow, SkillForm, SkillRow } from "@/features/learn/learn-client";
 
-export const metadata = { title: "Learn · Selfstacker" };
+export const metadata = { title: "Learn · SelfStacker" };
 
 export default async function LearnPage() {
   const { supabase, user } = await requireUser();

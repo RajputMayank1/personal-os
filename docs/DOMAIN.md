@@ -38,7 +38,7 @@ Sign-in emails now link to `selfstacker.com`.
 [Google Cloud console](https://console.cloud.google.com/) → your project:
 1. **Google Auth Platform → Clients** → your web client → **Authorised JavaScript origins → Add URI** `https://selfstacker.com` → **Save**. (The redirect URI stays the Supabase one; don't change it.)
 2. **Google Auth Platform → Branding**:
-   - App name: `Selfstacker`
+   - App name: `SelfStacker`
    - Application home page: `https://selfstacker.com`
    - Privacy policy: `https://selfstacker.com/privacy`
    - Authorised domains → **Add domain** `selfstacker.com` → **Save**.

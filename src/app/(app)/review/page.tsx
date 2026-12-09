@@ -7,7 +7,7 @@ import { aiAllowed } from "@/lib/pro";
 import { Card, CardTitle, EmptyState, PageHeader, cn } from "@/components/ui";
 import { AiReview } from "@/features/quicklog/ai-review";
 
-export const metadata = { title: "Weekly review · Selfstacker" };
+export const metadata = { title: "Weekly review · SelfStacker" };
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ end?: string }> }) {
   const { end: e } = await searchParams;

@@ -6,7 +6,7 @@ import { PRO_FEATURES } from "@/lib/pro-plan";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
 import { BuyPro, CancelPro } from "@/features/pro/pro-client";
 
-export const metadata = { title: "Pro · Selfstacker" };
+export const metadata = { title: "Pro · SelfStacker" };
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
@@ -30,7 +30,7 @@ export default async function ProPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Selfstacker Pro" sub={status} />
+      <PageHeader title="SelfStacker Pro" sub={status} />
 
       <Card>
         <CardTitle>

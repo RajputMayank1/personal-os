@@ -8,9 +8,9 @@ You need:
 
 ## 1. Google Cloud (console.cloud.google.com)
 
-1. Sign in with the Google account you want to own the app, then **create a project** (top bar → project picker → New project). Name it "Selfstacker".
+1. Sign in with the Google account you want to own the app, then **create a project** (top bar → project picker → New project). Name it "SelfStacker".
 2. Open **Google Auth Platform** (search for it in the top bar). If it asks you to get started, fill in:
-   - **App name:** Selfstacker
+   - **App name:** SelfStacker
    - **User support email:** your email
    - **Audience:** External
    - **Contact email:** your email
@@ -21,7 +21,7 @@ You need:
 5. **Audience** (left menu): click **Publish app** so it's "In production". While it says "Testing", only test users you list can sign in.
 6. **Clients** (left menu) → **Create client**:
    - **Application type:** Web application
-   - **Name:** Selfstacker web
+   - **Name:** SelfStacker web
    - **Authorised JavaScript origins:** your site, for example `https://selfstacker.com`
    - **Authorised redirect URIs:** the Supabase callback URL from above
    - Click **Create**, then copy the **Client ID** and **Client secret**.

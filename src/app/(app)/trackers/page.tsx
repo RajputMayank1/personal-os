@@ -9,7 +9,7 @@ import { TrackerDay } from "@/features/trackers/tracker-day";
 import { TrackerForm } from "@/features/trackers/tracker-form";
 import { RestoreTracker } from "@/features/trackers/manage";
 
-export const metadata = { title: "Trackers · Selfstacker" };
+export const metadata = { title: "Trackers · SelfStacker" };
 
 export default async function TrackersPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { supabase, user } = await requireUser();

@@ -12,7 +12,7 @@ import { TransactionForm } from "@/features/money/transaction-form";
 import { AddAccountForm, ArchiveAccountButton, DeleteTransactionButton } from "@/features/money/money-client";
 import type { Account, Transaction } from "@/lib/types";
 
-export const metadata = { title: "Money · Selfstacker" };
+export const metadata = { title: "Money · SelfStacker" };
 
 function monthEnd(start: string) {
   const [y, m] = start.split("-").map(Number);

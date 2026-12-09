@@ -10,7 +10,7 @@ import { BarsChart } from "@/features/insights/charts";
 import { TrackerDay } from "@/features/trackers/tracker-day";
 import { ManageTracker } from "@/features/trackers/manage";
 
-export const metadata = { title: "Tracker · Selfstacker" };
+export const metadata = { title: "Tracker · SelfStacker" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

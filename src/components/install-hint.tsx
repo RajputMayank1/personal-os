@@ -10,7 +10,7 @@ type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 const KEY = "install-hint-hidden-until";
 
 /**
- * On a phone, when Selfstacker is open in a browser tab rather than as the
+ * On a phone, when SelfStacker is open in a browser tab rather than as the
  * installed app (for example after tapping a sign-in link in an email), offer
  * to install it so it opens full screen with its own icon.
  */
@@ -57,7 +57,7 @@ export function InstallHint() {
     <div role="note" className="mb-5 flex items-start gap-3 rounded-2xl border border-accent/30 bg-accent-soft p-3 text-sm">
       <Logo className="size-10" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Open Selfstacker as an app</p>
+        <p className="font-semibold">Open SelfStacker as an app</p>
         <p className="mt-0.5 text-xs text-muted">
           {prompt
             ? "Install it for full screen, its own icon, and quicker opening."

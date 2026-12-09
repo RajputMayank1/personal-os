@@ -17,7 +17,7 @@ import { CalorieBars, FoodTotals } from "@/features/food/summary";
 import { getWeightGoalView } from "@/lib/weight-goal-data";
 import { WeightGoalPanel } from "@/features/weight/weight-goal";
 
-export const metadata = { title: "Food · Selfstacker" };
+export const metadata = { title: "Food · SelfStacker" };
 
 export default async function FoodPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { supabase, user } = await requireUser();

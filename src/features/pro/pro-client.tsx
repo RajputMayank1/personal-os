@@ -55,7 +55,7 @@ export function BuyPro({ canTrial, paymentsReady, renewing }: { canTrial: boolea
       const rzp = new window.Razorpay({
         key: res.keyId,
         subscription_id: res.subscriptionId,
-        name: "Selfstacker",
+        name: "SelfStacker",
         description: plan === "year" ? "Pro, yearly" : "Pro, monthly",
         prefill: res.email ? { email: res.email } : undefined,
         theme: { color: "#3b5bdb" },

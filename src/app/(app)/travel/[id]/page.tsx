@@ -11,7 +11,7 @@ import { DeleteTransactionButton } from "@/features/money/money-client";
 import { PackingList, PlaceForm, PlaceList, TripActions, TripExpenseForm } from "@/features/travel/travel-client";
 import type { Account, Transaction } from "@/lib/types";
 
-export const metadata = { title: "Trip · Selfstacker" };
+export const metadata = { title: "Trip · SelfStacker" };
 
 export default async function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

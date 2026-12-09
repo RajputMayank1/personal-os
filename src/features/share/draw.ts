@@ -109,11 +109,11 @@ export function paintBackground(ctx: CanvasRenderingContext2D, t: Theme, W: numb
 
 }
 
-/** "Made with Selfstacker" with the gradient dot, centred on `footY`. */
+/** "Made with SelfStacker" with the gradient dot, centred on `footY`. */
 export function drawBrand(ctx: CanvasRenderingContext2D, t: Theme, W: number, footY: number, family: string) {
   ctx.font = FONT(600, 28, family);
   ctx.textAlign = "left";
-  const brand = "Made with Selfstacker";
+  const brand = "Made with SelfStacker";
   const lw = ctx.measureText(brand).width;
   const dot = 16;
   const bx = (W - lw - dot - 14) / 2;

@@ -15,7 +15,7 @@ const line = (s: string | null | undefined) => (s ?? "").replace(/\r\n/g, "\n").
 const PRIORITY: Record<number, string> = { 1: " !high", 2: "", 3: " !low", 4: " !someday" };
 
 export function toMarkdown(d: { name: string; exportedAt: string; entries: Entry[]; notes: Note[]; tasks: Task[]; projects: Project[]; goals: Goal[]; krs: KR[] }): string {
-  const out: string[] = [`# Selfstacker export`, ``, `${d.name ? `${d.name} · ` : ""}exported ${d.exportedAt.slice(0, 10)}`, ``];
+  const out: string[] = [`# SelfStacker export`, ``, `${d.name ? `${d.name} · ` : ""}exported ${d.exportedAt.slice(0, 10)}`, ``];
 
   // Goals
   if (d.goals.length) {

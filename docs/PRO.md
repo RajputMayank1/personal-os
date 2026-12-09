@@ -1,4 +1,4 @@
-# Selfstacker Pro (paid plan)
+# SelfStacker Pro (paid plan)
 
 Pro is sold on the website through **Razorpay** (UPI Autopay, cards, net banking). The Google Play app never shows a buy button (Play only allows Play Billing for in-app subscriptions), but anyone who bought Pro on the website gets it in the app automatically, because Pro belongs to the account.
 
@@ -26,8 +26,8 @@ Razorpay dashboard → **Subscriptions → Plans → Create plan**:
 
 | Plan name | Billing frequency | Amount |
 | --- | --- | --- |
-| Selfstacker Pro Monthly | Every 1 month | ₹99 |
-| Selfstacker Pro Yearly | Every 1 year | ₹799 |
+| SelfStacker Pro Monthly | Every 1 month | ₹99 |
+| SelfStacker Pro Yearly | Every 1 year | ₹799 |
 
 Copy each **Plan ID** (`plan_...`). If you change a price later, make a new plan and update the ID and `src/lib/pro-plan.ts`.
 
