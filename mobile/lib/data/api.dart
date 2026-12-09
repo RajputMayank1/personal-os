@@ -26,6 +26,19 @@ abstract class Api {
   Future<void> setBudget(String? category, num limit);
   Future<void> deleteBudget(String id);
 
+  Future<Goals> goals();
+  Future<void> saveGoals(Map<String, dynamic> fields);
+  Future<List<DailyEntry>> entries(String from, String to);
+
+  Future<List<Task>> openTasks();
+  Future<void> addTask({required String title, String? dueDate, String? dueTime, int priority = 2, String? repeat, String? focusDate});
+  Future<void> deleteTask(String id);
+
+  Future<TimeEntry?> runningTimer();
+  Future<List<TimeEntry>> timeEntries(DateTime since);
+  Future<TimeEntry> startTimer({required String label, bool deep = true, int? plannedMin});
+  Future<void> stopTimer(String id);
+
   Future<List<Task>> topTasks(String date);
   Future<void> addTopTask(String title, String date);
   Future<void> setTaskDone(String id, bool done);

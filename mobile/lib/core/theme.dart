@@ -98,7 +98,16 @@ ThemeData buildTheme(Brightness b) {
     colorScheme: scheme,
     scaffoldBackgroundColor: p.bg,
     extensions: [p],
-    textTheme: Typography.material2021(platform: TargetPlatform.android).black.apply(bodyColor: p.text, displayColor: p.text).copyWith(),
+    textTheme: (b == Brightness.dark ? Typography.material2021(platform: TargetPlatform.android).white : Typography.material2021(platform: TargetPlatform.android).black)
+        .apply(bodyColor: p.text, displayColor: p.text),
+    appBarTheme: AppBarTheme(
+      backgroundColor: p.bg.withValues(alpha: 0.85),
+      foregroundColor: p.text,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      elevation: 0,
+      titleTextStyle: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w600),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.surface.withValues(alpha: 0.7),

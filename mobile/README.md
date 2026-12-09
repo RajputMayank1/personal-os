@@ -9,7 +9,7 @@ The Android package is `com.selfstacker.app`, the same as the Play Store TWA, so
 this can ship later as an update to that listing (with a higher `versionCode`:
 `pubspec.yaml` starts at `2.0.0+100`; the TWA is `1`).
 
-## What's in this first version (core)
+## What's in it (core + phase 2)
 
 | Area | What it does | Tables |
 | --- | --- | --- |
@@ -19,7 +19,11 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Habits | Tick today (tap), skip (long-press), amount goals ("1.5 of 3 L" → partial/done), last 7 days per habit (tap to fix), streaks, new habit (emoji, build/quit, days, time of day, colour, goal), archive | `habits`, `habit_logs` |
 | Money | Month view (income, spent, net, savings rate), add money in/out, budgets with an even-pace marker, spending by category, transactions (swipe to delete, soft delete like the web) | `transactions`, `accounts`, `budgets` |
 | Quick log | "ran 5k, felt great, spent 200 on lunch": the offline parser is a Dart port of `src/lib/quicklog/parse.ts` with the same test cases; review, untick, save | all of the above, `add_water` |
-| More | Light/dark/system theme, link to the web app for everything else, sign out | |
+| Tasks | Overdue, today, next 7 days, later and inbox; quick add to the inbox; new task with date, time, repeat (the database makes the next one when you tick it), priority and top 3; swipe to delete | `tasks` |
+| Health | Water, steps, sleep and weight against your goals, quick water buttons, log steps and weight, 7/30/90-day charts, edit goals | `daily_entries`, `user_settings` |
+| Focus | 25/50/90-minute sessions or an open timer, deep work toggle, today's deep work against your goal, 7-day chart, this week's sessions. One timer at a time, shared with the web app | `time_entries`, `user_settings` |
+| History | Six-week mood calendar and a day list; open any day to fill in or edit its check-in | `daily_entries` |
+| More | Health, Focus, History, light/dark/system theme, link to the web app for everything else, sign out | |
 
 ## Run it
 
@@ -62,9 +66,8 @@ To add an area: add its reads and writes to `Api` (both implementations), make
 
 ## Not in this version (later phases)
 
-Tasks page (inbox, due dates, repeats), Capture, Health (charts, weight), Food
-and weight goal, Focus timer and Study mode, Goals, Learn, Watchlist, Travel,
-Things, Life (renewals, people), Family, Journal and History, Insights,
+Capture, task tags and projects, Food and weight goal, Study mode, Goals, Learn,
+Watchlist, Travel, Things, Life (renewals, people), Family, Journal search, Insights,
 Patterns, Coach, Experiments, Trackers, Weekly review and Monthly report,
 Share cards and Year Wrapped, Recurring payments, Savings, debt and net worth,
 Accounts management, Habit sheet, ideas, templates and challenges, streak

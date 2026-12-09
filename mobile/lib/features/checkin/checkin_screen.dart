@@ -83,7 +83,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
     final isToday = widget.date == todayIso();
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(backgroundColor: Colors.transparent, title: Text(isToday ? 'Evening check-in' : longDate(widget.date))),
+      appBar: AppBar(title: Text(isToday ? 'Evening check-in' : longDate(widget.date))),
       body: Aurora(
         child: _entry == null
             ? const Center(child: CircularProgressIndicator())

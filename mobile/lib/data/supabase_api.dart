@@ -145,8 +145,92 @@ class SupabaseApi implements Api {
   }
 
   @override
+  Future<Goals> goals() async {
+    final r = await _db.from('user_settings').select('water_goal_ml,steps_goal,sleep_goal_min,weight_goal_kg,deep_work_goal_min').eq('user_id', _uid).maybeSingle();
+    return Goals.fromRow(r ?? {});
+  }
+
+  @override
+  Future<void> saveGoals(Map<String, dynamic> fields) async {
+    await _db.from('user_settings').update(fields).eq('user_id', _uid);
+  }
+
+  @override
+  Future<List<DailyEntry>> entries(String from, String to) async {
+    final rows = await _db.from('daily_entries').select('entry_date,${DailyEntry.fields.join(',')}').eq('user_id', _uid).gte('entry_date', from).lte('entry_date', to).order('entry_date', ascending: false);
+    return rows.map(DailyEntry.fromRow).toList();
+  }
+
+  @override
+  Future<List<Task>> openTasks() async {
+    final rows = await _db
+        .from('tasks')
+        .select(Task.columns)
+        .eq('user_id', _uid)
+        .isFilter('deleted_at', null)
+        .isFilter('parent_id', null)
+        .inFilter('status', ['not_started', 'in_progress', 'deferred'])
+        .order('due_date', nullsFirst: false)
+        .order('priority')
+        .order('created_at', ascending: false)
+        .limit(500);
+    return rows.map(Task.fromRow).toList();
+  }
+
+  @override
+  Future<void> addTask({required String title, String? dueDate, String? dueTime, int priority = 2, String? repeat, String? focusDate}) async {
+    await _db.from('tasks').insert({
+      'user_id': _uid,
+      'title': title,
+      'due_date': dueDate,
+      'due_time': dueTime,
+      'priority': priority,
+      'repeat': dueDate == null ? null : repeat,
+      'focus_date': focusDate,
+    });
+  }
+
+  @override
+  Future<void> deleteTask(String id) async {
+    await _db.from('tasks').update({'deleted_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id).eq('user_id', _uid);
+  }
+
+  @override
+  Future<TimeEntry?> runningTimer() async {
+    final r = await _db.from('time_entries').select(TimeEntry.columns).eq('user_id', _uid).isFilter('ended_at', null).maybeSingle();
+    return r == null ? null : TimeEntry.fromRow(r);
+  }
+
+  @override
+  Future<List<TimeEntry>> timeEntries(DateTime since) async {
+    final rows = await _db.from('time_entries').select(TimeEntry.columns).eq('user_id', _uid).gte('started_at', since.toUtc().toIso8601String()).order('started_at', ascending: false);
+    return rows.map(TimeEntry.fromRow).toList();
+  }
+
+  @override
+  Future<TimeEntry> startTimer({required String label, bool deep = true, int? plannedMin}) async {
+    final r = await _db
+        .from('time_entries')
+        .insert({'user_id': _uid, 'label': label, 'deep': deep, 'planned_min': plannedMin, 'started_at': DateTime.now().toUtc().toIso8601String()})
+        .select(TimeEntry.columns)
+        .single();
+    return TimeEntry.fromRow(r);
+  }
+
+  @override
+  Future<void> stopTimer(String id) async {
+    final r = await _db.from('time_entries').select('started_at').eq('id', id).single();
+    final started = DateTime.parse(r['started_at'] as String);
+    var end = DateTime.now().toUtc();
+    // The table caps a session at 24 hours and needs it to end after it starts.
+    if (end.difference(started) > const Duration(hours: 24)) end = started.add(const Duration(hours: 24));
+    if (!end.isAfter(started)) end = started.add(const Duration(seconds: 1));
+    await _db.from('time_entries').update({'ended_at': end.toIso8601String()}).eq('id', id).eq('user_id', _uid);
+  }
+
+  @override
   Future<List<Task>> topTasks(String date) async {
-    final rows = await _db.from('tasks').select('id,title,status').eq('user_id', _uid).eq('focus_date', date).isFilter('deleted_at', null).order('created_at');
+    final rows = await _db.from('tasks').select(Task.columns).eq('user_id', _uid).eq('focus_date', date).isFilter('deleted_at', null).order('created_at');
     return rows.map(Task.fromRow).toList();
   }
 
@@ -178,6 +262,7 @@ String friendlyError(Object e) {
   if (e is PostgrestException) {
     if (e.message.contains('freeze')) return 'No streak freezes left this month';
     if (e.message.contains('today or earlier')) return 'You can only log today or earlier';
+    if (e.message.contains('time_entries_one_open')) return 'A timer is already running';
   }
   return "Couldn't save. Check your connection and try again.";
 }
