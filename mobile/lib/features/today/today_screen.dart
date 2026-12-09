@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/money.dart';
+import '../../core/prefs.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
@@ -12,6 +13,7 @@ import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
 import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
+import 'coming_up.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, required this.habits, required this.money});
@@ -88,7 +90,9 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, _, _) => _build(context));
+
+  Widget _build(BuildContext context) {
     final p = context.pal;
     final t = todayIso();
     final focus = _yesterday?.text('top_focus');
@@ -116,12 +120,10 @@ class _TodayScreenState extends State<TodayScreen> {
         QuickLogCard(habits: widget.habits, onSaved: _refreshAll),
         const SizedBox(height: 12),
         _tasksCard(p),
-        const SizedBox(height: 12),
-        TodayHabits(store: widget.habits),
-        const SizedBox(height: 12),
-        _bodyCard(p),
-        const SizedBox(height: 12),
-        _moneyCard(p),
+        ComingUp(currency: widget.money.currency),
+        if (Prefs.shows('habits')) ...[const SizedBox(height: 12), TodayHabits(store: widget.habits)],
+        if (Prefs.shows('health')) ...[const SizedBox(height: 12), _bodyCard(p)],
+        if (Prefs.shows('money')) ...[const SizedBox(height: 12), _moneyCard(p)],
       ]),
     );
   }

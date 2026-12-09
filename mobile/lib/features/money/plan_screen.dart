@@ -105,8 +105,8 @@ class _PlanScreenState extends State<PlanScreen> with Loader {
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
                 GlassCard(
                   child: Row(children: [
-                    Expanded(child: Stat(label: 'Fixed out / month', value: _m(out))),
-                    Expanded(child: Stat(label: 'Fixed in / month', value: _m(inn), color: p.good)),
+                    Expanded(child: Stat(label: 'Fixed out / month', value: _m(out.round()))),
+                    Expanded(child: Stat(label: 'Fixed in / month', value: _m(inn.round()), color: p.good)),
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -158,7 +158,7 @@ class _PlanScreenState extends State<PlanScreen> with Loader {
                   const SizedBox(height: 12),
                   GlassCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      CardTitle('Subscriptions', trailing: Text('${_m(subMonthly)}/mo · ${_m(subMonthly * 12)}/yr', style: TextStyle(color: p.muted, fontSize: 12))),
+                      CardTitle('Subscriptions', trailing: Text('${_m(subMonthly.round())}/mo · ${_m((subMonthly * 12).round())}/yr', style: TextStyle(color: p.muted, fontSize: 12))),
                       for (final r in subs)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 6),
