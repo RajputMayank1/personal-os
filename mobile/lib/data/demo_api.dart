@@ -33,8 +33,36 @@ class DemoApi implements Api {
     if (day > 4) tx(3, 'expense', 1250, 'Food', 'Groceries');
     if (day > 5) tx(4, 'expense', 450, 'Entertainment', 'Movie');
     _budgets.addAll([Budget(id: 'b1', limit: 30000), Budget(id: 'b2', category: 'Food', limit: 8000), Budget(id: 'b3', category: 'Shopping', limit: 4000)]);
-    _entries[t] = DailyEntry(t, {'water_ml': 1250, 'steps': 4200, 'mood': 4, 'energy': 3});
-    _tasks.addAll([Task(id: 'k1', title: 'Finish the quarterly report', done: true), Task(id: 'k2', title: 'Call the bank about the card', done: false)]);
+    for (var i = 1; i < 45; i++) {
+      final d = addDays(t, -i);
+      _entries[d] = DailyEntry(d, {
+        'mood': 2 + (i * 7) % 4,
+        'energy': 2 + (i * 5) % 4,
+        'stress': 1 + (i * 3) % 4,
+        'water_ml': 1500 + (i * 370) % 1500,
+        'steps': 4000 + (i * 1733) % 7000,
+        'bedtime': ['23:10', '23:45', '00:20', '22:50'][i % 4],
+        'wake_time': ['06:40', '07:10', '07:30', '06:20'][i % 4],
+        'sleep_quality': 2 + (i * 3) % 4,
+        'weight_kg': 74.8 - i * 0.04 + (i % 3) * 0.2,
+        if (i % 3 == 0) 'went_well': 'Got through the inbox and went for a long walk',
+      });
+    }
+    _entries[t] = DailyEntry(t, {'water_ml': 1250, 'steps': 4200, 'mood': 4, 'energy': 3, 'weight_kg': 73.1});
+    _tasks.addAll([
+      Task(id: 'k1', title: 'Finish the quarterly report', done: true, focusDate: t, priority: 1),
+      Task(id: 'k2', title: 'Call the bank about the card', done: false, focusDate: t),
+      Task(id: 'k3', title: 'Pay electricity bill', done: false, dueDate: addDays(t, -1), priority: 1),
+      Task(id: 'k4', title: 'Gym', done: false, dueDate: t, dueTime: '18:30', repeat: 'weekdays'),
+      Task(id: 'k5', title: 'Book train tickets for the weekend', done: false, dueDate: addDays(t, 2)),
+      Task(id: 'k6', title: 'Renew car insurance', done: false, dueDate: addDays(t, 12), priority: 1),
+      Task(id: 'k7', title: 'Look into a standing desk', done: false, priority: 4),
+    ]);
+    final now = DateTime.now();
+    for (var i = 0; i < 7; i++) {
+      final day = DateTime(now.year, now.month, now.day - i, 10);
+      _time.add(TimeEntry(id: 'f$i', label: i.isEven ? 'Deep work' : 'Study', startedAt: day, endedAt: day.add(Duration(minutes: 50 + i * 15)), deep: true, plannedMin: 50));
+    }
   }
 
   final _habits = <Habit>[];
@@ -44,6 +72,8 @@ class DemoApi implements Api {
   final _budgets = <Budget>[];
   final _entries = <String, DailyEntry>{};
   final _tasks = <Task>[];
+  final _time = <TimeEntry>[];
+  var _goals = const Goals(weightKg: 70);
   var _id = 1000;
   String _next() => 'demo${_id++}';
   Future<T> _ok<T>(T v) => Future.delayed(const Duration(milliseconds: 120), () => v);
@@ -134,14 +164,63 @@ class DemoApi implements Api {
   Future<void> deleteBudget(String id) => _ok(_budgets.removeWhere((b) => b.id == id));
 
   @override
-  Future<List<Task>> topTasks(String date) => _ok(date == todayIso() ? List.of(_tasks) : <Task>[]);
+  Future<List<Task>> topTasks(String date) => _ok(_tasks.where((t) => t.focusDate == date).toList());
 
   @override
-  Future<void> addTopTask(String title, String date) => _ok(_tasks.add(Task(id: _next(), title: title, done: false)));
+  Future<void> addTopTask(String title, String date) => addTask(title: title, focusDate: date);
 
   @override
   Future<void> setTaskDone(String id, bool done) async {
     final i = _tasks.indexWhere((t) => t.id == id);
-    if (i >= 0) _tasks[i] = Task(id: id, title: _tasks[i].title, done: done);
+    if (i < 0) return;
+    final o = _tasks[i];
+    _tasks[i] = Task(id: id, title: o.title, done: done, dueDate: o.dueDate, dueTime: o.dueTime, focusDate: o.focusDate, priority: o.priority, repeat: o.repeat);
+  }
+
+  @override
+  Future<Goals> goals() => _ok(_goals);
+
+  @override
+  Future<void> saveGoals(Map<String, dynamic> f) async => _goals = Goals(
+        waterMl: f['water_goal_ml'] ?? _goals.waterMl,
+        steps: f['steps_goal'] ?? _goals.steps,
+        sleepMin: f['sleep_goal_min'] ?? _goals.sleepMin,
+        weightKg: f.containsKey('weight_goal_kg') ? f['weight_goal_kg'] : _goals.weightKg,
+        deepWorkMin: f['deep_work_goal_min'] ?? _goals.deepWorkMin,
+      );
+
+  @override
+  Future<List<DailyEntry>> entries(String from, String to) =>
+      _ok(_entries.values.where((e) => e.date.compareTo(from) >= 0 && e.date.compareTo(to) <= 0).toList()..sort((a, b) => b.date.compareTo(a.date)));
+
+  @override
+  Future<List<Task>> openTasks() => _ok(_tasks.where((t) => !t.done).toList());
+
+  @override
+  Future<void> addTask({required String title, String? dueDate, String? dueTime, int priority = 2, String? repeat, String? focusDate}) =>
+      _ok(_tasks.add(Task(id: _next(), title: title, done: false, dueDate: dueDate, dueTime: dueTime, priority: priority, repeat: repeat, focusDate: focusDate)));
+
+  @override
+  Future<void> deleteTask(String id) => _ok(_tasks.removeWhere((t) => t.id == id));
+
+  @override
+  Future<TimeEntry?> runningTimer() => _ok(_time.where((e) => e.endedAt == null).firstOrNull);
+
+  @override
+  Future<List<TimeEntry>> timeEntries(DateTime since) => _ok(_time.where((e) => !e.startedAt.isBefore(since)).toList());
+
+  @override
+  Future<TimeEntry> startTimer({required String label, bool deep = true, int? plannedMin}) async {
+    final e = TimeEntry(id: _next(), label: label, startedAt: DateTime.now(), deep: deep, plannedMin: plannedMin);
+    _time.insert(0, e);
+    return e;
+  }
+
+  @override
+  Future<void> stopTimer(String id) async {
+    final i = _time.indexWhere((e) => e.id == id);
+    if (i < 0) return;
+    final o = _time[i];
+    _time[i] = TimeEntry(id: o.id, label: o.label, startedAt: o.startedAt, endedAt: DateTime.now(), deep: o.deep, plannedMin: o.plannedMin);
   }
 }

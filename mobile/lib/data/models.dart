@@ -16,6 +16,8 @@ class Profile {
 /// daily_entries: one per user per date. Only the fields the core app edits.
 class DailyEntry {
   DailyEntry(this.date, [Map<String, dynamic>? row]) : values = {...?row};
+
+  factory DailyEntry.fromRow(Map<String, dynamic> r) => DailyEntry(r['entry_date'] as String, r);
   final String date;
   final Map<String, dynamic> values;
 
@@ -23,6 +25,15 @@ class DailyEntry {
   String? text(String k) => values[k] as String?;
   int? get waterMl => (values['water_ml'] as num?)?.toInt();
   int? get steps => (values['steps'] as num?)?.toInt();
+  num? get weightKg => values['weight_kg'] as num?;
+
+  /// Minutes slept, from bedtime the night before to waking up.
+  int? get sleepMin {
+    final b = text('bedtime'), w = text('wake_time');
+    if (b == null || w == null) return null;
+    int m(String t) => int.parse(t.substring(0, 2)) * 60 + int.parse(t.substring(3, 5));
+    return ((m(w) - m(b)) % 1440 + 1440) % 1440;
+  }
   bool get hasCheckin => ['mood', 'energy', 'stress', 'went_well', 'note'].any((k) => values[k] != null);
 
   static const fields = [
@@ -138,10 +149,67 @@ class Budget {
 }
 
 class Task {
-  Task({required this.id, required this.title, required this.done});
+  Task({required this.id, required this.title, required this.done, this.dueDate, this.dueTime, this.focusDate, this.priority = 2, this.repeat, this.tags = const []});
   final String id;
   final String title;
   final bool done;
+  final String? dueDate;
+  final String? dueTime; // HH:MM
+  final String? focusDate;
+  final int priority; // 1 high … 4 low, 2 normal
+  final String? repeat; // daily | weekdays | weekly | monthly
+  final List<String> tags;
 
-  factory Task.fromRow(Map<String, dynamic> r) => Task(id: r['id'] as String, title: r['title'] as String, done: r['status'] == 'completed');
+  static const columns = 'id,title,status,due_date,due_time,focus_date,priority,repeat,tags';
+
+  factory Task.fromRow(Map<String, dynamic> r) => Task(
+        id: r['id'] as String,
+        title: r['title'] as String,
+        done: r['status'] == 'completed',
+        dueDate: r['due_date'] as String?,
+        dueTime: (r['due_time'] as String?)?.substring(0, 5),
+        focusDate: r['focus_date'] as String?,
+        priority: (r['priority'] as num?)?.toInt() ?? 2,
+        repeat: r['repeat'] as String?,
+        tags: [for (final t in (r['tags'] as List?) ?? const []) '$t'],
+      );
+}
+
+/// Daily goals from user_settings.
+class Goals {
+  const Goals({this.waterMl = 2500, this.steps = 8000, this.sleepMin = 480, this.weightKg, this.deepWorkMin = 120});
+  final int waterMl, steps, sleepMin, deepWorkMin;
+  final num? weightKg;
+
+  factory Goals.fromRow(Map<String, dynamic> r) => Goals(
+        waterMl: (r['water_goal_ml'] as num?)?.toInt() ?? 2500,
+        steps: (r['steps_goal'] as num?)?.toInt() ?? 8000,
+        sleepMin: (r['sleep_goal_min'] as num?)?.toInt() ?? 480,
+        weightKg: _nn(r['weight_goal_kg']),
+        deepWorkMin: (r['deep_work_goal_min'] as num?)?.toInt() ?? 120,
+      );
+}
+
+/// time_entries: a focus session or timer. Open while endedAt is null.
+class TimeEntry {
+  TimeEntry({required this.id, required this.label, required this.startedAt, this.endedAt, this.deep = false, this.plannedMin});
+  final String id;
+  final String label;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+  final bool deep;
+  final int? plannedMin;
+
+  int get minutes => ((endedAt ?? DateTime.now()).difference(startedAt).inSeconds / 60).round();
+
+  static const columns = 'id,label,started_at,ended_at,deep,planned_min';
+
+  factory TimeEntry.fromRow(Map<String, dynamic> r) => TimeEntry(
+        id: r['id'] as String,
+        label: r['label'] as String,
+        startedAt: DateTime.parse(r['started_at'] as String).toLocal(),
+        endedAt: r['ended_at'] == null ? null : DateTime.parse(r['ended_at'] as String).toLocal(),
+        deep: r['deep'] == true,
+        plannedMin: (r['planned_min'] as num?)?.toInt(),
+      );
 }
