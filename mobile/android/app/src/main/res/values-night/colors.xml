@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_bg">#111113</color>
+    <!-- Home-screen widgets: the app's dark palette. -->
+    <color name="widget_bg_top">#FF222226</color>
+    <color name="widget_bg_bottom">#FF19191C</color>
+    <color name="widget_border">#FF2E2E33</color>
+    <color name="widget_text">#FFECECEC</color>
+    <color name="widget_muted">#FF9A9AA2</color>
+    <color name="widget_accent">#FF7C93FF</color>
+    <color name="widget_accent_soft">#FF232A45</color>
+    <color name="widget_on_accent">#FF0D1024</color>
+    <color name="widget_track">#FF2E2E33</color>
+    <color name="widget_good">#FF51CF66</color>
 </resources>

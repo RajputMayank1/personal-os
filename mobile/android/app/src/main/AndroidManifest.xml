@@ -16,6 +16,27 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Home-screen widget: today's habits (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.HabitsWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_habits_info" />
+        </receiver>
+        <!-- Home-screen widget: spent today (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.MoneyWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_money_info" />
+        </receiver>
+        <!-- Home-screen widget: one-tap mood check-in (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.MoodWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mood_info" />
+        </receiver>
         <activity
             android:name=".MainActivity"
             android:exported="true"

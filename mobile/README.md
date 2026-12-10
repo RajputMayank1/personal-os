@@ -46,7 +46,9 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Habit ideas | The web app's 49 ready-made habits in 9 groups; tap to add, set up as they suggest | `habits` |
 | Streak freezes | Long-press any day of a habit: done, skip, use a freeze (2 a month, the database enforces it) or clear | `habit_logs` |
 | Reminders | Evening check-in, morning habits, bills on the day they're due, tasks at their due time; scheduled on the phone, so they work offline (Settings → Reminders) | `recurring_rules`, `tasks` |
-| More | A hub of every area, grouped, hiding the ones you switched off | |
+| Tabs | Four tabs: Today, Log (habits, money and tasks), Insights (with Coach, Review, Wrapped, Share, Experiments and History on top) and Me (your spaces, home-screen widgets, settings). Today's + opens "Log something" | |
+| First run | "What do you want to improve?" (habits, money, mood, study, fitness) sets which areas show at first, saved as `hidden_modules` like the web's own area switches. Asked once per account on each phone, and only while every area is still on. Me → Add more spaces switches the rest on | `user_settings` |
+| Home-screen widgets (Android) | Habits (tap one to tick it), Spending (today, budget left, + Add expense) and Mood (tap a face to check in). The app writes a snapshot when data changes and when you leave the app; the widgets say "tap to refresh" on a new day. Me → On your home screen adds them | `lib/core/home_widgets.dart`, `android/.../widgets/Widgets.kt` |
 
 ## Run it
 
