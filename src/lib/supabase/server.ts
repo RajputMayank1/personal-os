@@ -1,8 +1,8 @@
 import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { createClient as createTokenClient, isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/env";
 import { SERVER_FETCH_MS, timeoutFetch } from "./timeout-fetch";
 
@@ -44,8 +44,9 @@ function signedInAt(amr: unknown): number | null {
  * so the layout and the page share one check per request.
  */
 export const requireUser = cache(async () => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+  const bearer = await appBearer();
+  const supabase: SupabaseClient = bearer ? tokenClient(bearer) : await createClient();
+  const { data, error } = await supabase.auth.getClaims(bearer ?? undefined);
   const claims = data?.claims;
   // Couldn't reach the sign-in server (no signal, or it timed out): that isn't
   // being signed out, so show "Try again" instead of sending you to the login screen.
@@ -54,3 +55,27 @@ export const requireUser = cache(async () => {
   const user: SessionUser = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null, signedInAt: signedInAt((claims as { amr?: unknown }).amr) };
   return { supabase, user };
 });
+
+/**
+ * The phone app (mobile/) calls a few /api/app routes with the signed-in
+ * user's access token instead of a cookie. Only those routes read it, so a
+ * browser never signs in this way.
+ */
+async function appBearer(): Promise<string | null> {
+  try {
+    const h = await headers();
+    if (h.get("x-selfstacker-app") !== "1") return null;
+    const m = /^Bearer\s+(\S+)$/i.exec(h.get("authorization") ?? "");
+    return m ? m[1] : null;
+  } catch {
+    return null; // outside a request
+  }
+}
+
+/** A client that acts as the token's user, so row-level security applies as usual. */
+function tokenClient(jwt: string): SupabaseClient {
+  return createTokenClient(env.supabaseUrl(), env.supabaseAnonKey(), {
+    global: { fetch: timeoutFetch(SERVER_FETCH_MS), headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}

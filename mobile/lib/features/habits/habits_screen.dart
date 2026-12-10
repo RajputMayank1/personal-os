@@ -5,12 +5,13 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
+import '../streaks/streaks.dart';
 import 'habit_calc.dart';
 import 'habit_colors.dart';
-import 'habit_tile.dart';
-import 'habits_store.dart';
 import 'habit_ideas.dart';
 import 'habit_ideas_screen.dart';
+import 'habit_tile.dart';
+import 'habits_store.dart';
 
 class HabitsScreen extends StatelessWidget {
   const HabitsScreen({super.key, required this.store});
@@ -88,8 +89,8 @@ class _HabitRow extends StatelessWidget {
             ListTile(
               leading: const Text('🧊', style: TextStyle(fontSize: 22)),
               title: const Text('Use a streak freeze'),
-              subtitle: Text('${(2 - usedThisMonth).clamp(0, 2)} of 2 left this month. Keeps your streak without counting as done.'),
-              enabled: usedThisMonth < 2 || current == 'freeze',
+              subtitle: Text('${(habitFreezes() - usedThisMonth).clamp(0, habitFreezes())} of ${habitFreezes()} left this month. Keeps your streak without counting as done.'),
+              enabled: usedThisMonth < habitFreezes() || current == 'freeze',
               onTap: () => Navigator.pop(context, 'freeze'),
             ),
           ListTile(leading: Icon(Icons.redo, color: p.muted), title: const Text('Skip'), subtitle: const Text('Breaks the streak, but honestly'), onTap: () => Navigator.pop(context, 'skip')),

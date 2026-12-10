@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
-import '../../core/nav.dart';
-import '../capture/capture_screen.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
+import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/reminders.dart';
+import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../habits/habits_screen.dart';
-import '../habits/habits_store.dart';
-import '../money/money_screen.dart';
-import '../money/money_store.dart';
-import '../money/transaction_sheet.dart';
+import '../capture/capture_screen.dart';
+import '../coach/coach_screen.dart';
+import '../family/family_screen.dart';
 import '../focus/focus_screen.dart';
 import '../food/food_screen.dart';
 import '../goals/goals_screen.dart';
+import '../habits/habits_screen.dart';
+import '../habits/habits_store.dart';
 import '../health/health_screen.dart';
 import '../history/history_screen.dart';
 import '../insights/insights_screen.dart';
@@ -25,20 +25,22 @@ import '../journal/journal_screen.dart';
 import '../learn/learn_screen.dart';
 import '../life/life_screen.dart';
 import '../media/media_screen.dart';
+import '../money/money_screen.dart';
+import '../money/money_store.dart';
 import '../money/plan_screen.dart';
+import '../money/transaction_sheet.dart';
 import '../money/wealth_screen.dart';
 import '../notes/notes_screen.dart';
 import '../projects/projects_screen.dart';
-import '../settings/settings_screen.dart';
-import '../stuff/stuff_screen.dart';
-import '../study/study_screen.dart';
-import '../family/family_screen.dart';
-import '../coach/coach_screen.dart';
 import '../review/review_screen.dart';
-import '../trackers/trackers_screen.dart';
-import '../travel/travel_screen.dart';
+import '../settings/settings_screen.dart';
+import '../streaks/streaks.dart';
+import '../study/study_screen.dart';
+import '../stuff/stuff_screen.dart';
 import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
+import '../trackers/trackers_screen.dart';
+import '../travel/travel_screen.dart';
 
 /// Signed-in app: a bottom bar with the daily areas, and More for the rest.
 /// Areas switched off in Settings leave the bar and the More hub.
@@ -73,10 +75,18 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _start() async {
     tabRequest.addListener(_onTabRequest);
+    final pro = Pro.refresh();
     await Prefs.loadZone();
     if (!mounted) return;
     setState(() => _ready = true);
-    _habits.load();
+    // Streak protection runs once the habits and Pro status are in.
+    Future.wait([_habits.load(), pro]).then((_) async {
+      final saved = await protectStreaks(_habits.habits, _habits.logs);
+      if (saved.any) {
+        streakSaved.value = saved;
+        _habits.load();
+      }
+    });
     _money.load();
     Prefs.load(widget.themeMode);
     Reminders.reschedule();

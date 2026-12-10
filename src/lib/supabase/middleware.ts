@@ -6,7 +6,8 @@ import { MIDDLEWARE_FETCH_MS, timeoutFetch } from "./timeout-fetch";
 import { PIN_HINT_COOKIE, UNLOCK_COOKIE, checkUnlockToken, pinSecret } from "@/lib/pin-token";
 
 // /api/cron and the Razorpay webhook check their own secrets instead of a signed-in user.
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/delete-account", "/.well-known", "/api/cron/", "/api/razorpay/webhook"];
+// /api/app and /api/play are called by the phone app with its own access token (no cookie).
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/delete-account", "/.well-known", "/api/cron/", "/api/razorpay/webhook", "/api/app/", "/api/play/"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
