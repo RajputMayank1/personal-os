@@ -6,6 +6,7 @@ import '../../core/config.dart';
 import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
 import '../../core/prefs.dart';
+import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
@@ -36,12 +37,70 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> with Loader {
   Map<String, dynamic> _profile = {};
   Map<String, dynamic> _settings = {};
+  ReminderSettings _rem = ReminderSettings();
 
   @override
   Future<void> fetch() async {
     final r = await Future.wait([Rows.instance.list('profiles'), Rows.instance.list('user_settings')]);
     _profile = r[0].isEmpty ? {} : r[0].first;
     _settings = r[1].isEmpty ? {} : r[1].first;
+    _rem = await Reminders.settings();
+  }
+
+  Future<void> _setReminder(void Function(ReminderSettings) change) async {
+    final wasAny = _rem.any;
+    change(_rem);
+    if (_rem.any && !wasAny && Reminders.supported && !await Reminders.requestPermission()) {
+      if (mounted) toast(context, 'Allow notifications for SelfStacker in your phone settings to get reminders.');
+    }
+    await _rem.save();
+    setState(() {});
+    await Reminders.reschedule();
+  }
+
+  Future<String?> _pickTime(String current) async {
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: int.parse(current.substring(0, 2)), minute: int.parse(current.substring(3, 5))));
+    return t == null ? null : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _remindersCard(BuildContext context) {
+    final p = context.pal;
+    Widget row(String emoji, String title, String sub, bool on, ValueChanged<bool> set, {String? time, ValueChanged<String>? setTime}) => SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          secondary: Text(emoji, style: const TextStyle(fontSize: 20)),
+          title: Row(children: [
+            Text(title, style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
+            if (time != null && on) ...[
+              const SizedBox(width: 8),
+              ActionChip(
+                visualDensity: VisualDensity.compact,
+                label: Text(time),
+                onPressed: () async {
+                  final t = await _pickTime(time);
+                  if (t != null) setTime!(t);
+                },
+              ),
+            ],
+          ]),
+          subtitle: Text(sub, style: TextStyle(color: p.muted, fontSize: 12)),
+          value: on,
+          onChanged: set,
+        );
+    return GlassCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const CardTitle('Reminders'),
+        Text(
+          Reminders.supported ? 'Scheduled on this phone, so they work offline.' : 'Reminders work in the Android and iPhone app.',
+          style: TextStyle(color: p.muted, fontSize: 12),
+        ),
+        const SizedBox(height: 4),
+        row('🌙', 'Check-in', 'Every evening', _rem.checkin, (v) => _setReminder((r) => r.checkin = v), time: _rem.checkinTime, setTime: (t) => _setReminder((r) => r.checkinTime = t)),
+        row('✅', 'Habits', 'Every morning', _rem.habits, (v) => _setReminder((r) => r.habits = v), time: _rem.habitsTime, setTime: (t) => _setReminder((r) => r.habitsTime = t)),
+        row('🔁', 'Bills', 'At 9:00 on the day a bill is due', _rem.bills, (v) => _setReminder((r) => r.bills = v)),
+        row('📋', 'Tasks', 'At the time a task is due', _rem.tasks, (v) => _setReminder((r) => r.tasks = v)),
+      ]),
+    );
   }
 
   Future<void> _editProfile() async {
@@ -174,6 +233,8 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                     row('⚖️ Goal weight', g('weight_goal_kg', ' kg')),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                _remindersCard(context),
                 const SizedBox(height: 12),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

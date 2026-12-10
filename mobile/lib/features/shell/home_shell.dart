@@ -5,6 +5,7 @@ import '../../core/config.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/prefs.dart';
+import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../habits/habits_screen.dart';
@@ -60,6 +61,7 @@ class _HomeShellState extends State<HomeShell> {
     _habits.load();
     _money.load();
     Prefs.load(widget.themeMode);
+    Reminders.reschedule();
     // Demo builds can open an area straight away (?open=Study), for screenshots.
     final open = Config.demo ? Uri.base.queryParameters['open'] : null;
     if (open != null) {
@@ -106,7 +108,10 @@ class _HomeShellState extends State<HomeShell> {
               foregroundColor: p.onAccent,
               onPressed: () async {
                 if (tab == 'tasks') {
-                  if (await showTaskSheet(context) == true) _tasksReload.value++;
+                  if (await showTaskSheet(context) == true) {
+                    _tasksReload.value++;
+                    Reminders.reschedule();
+                  }
                   return;
                 }
                 if (tab == 'habits') return showAddHabit(context, _habits);
