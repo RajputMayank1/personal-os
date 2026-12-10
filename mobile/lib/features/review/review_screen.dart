@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
+import '../pro/pro_gate.dart';
 import '../share/share_screen.dart';
 import '../share/wrapped_screen.dart';
 import 'month_extras.dart';
@@ -125,6 +126,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   /// The AI's short write-up of the week, saved in the same place as your notes.
   Future<void> _writeAi() async {
+    if (!requirePro(context, 'ai')) return;
     setState(() => _writing = true);
     final r = await Server.call('review', {'end': _range.$2});
     if (!mounted) return;
@@ -185,6 +187,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             segments: const [ButtonSegment(value: 'week', label: Text('Week')), ButtonSegment(value: 'month', label: Text('Month')), ButtonSegment(value: 'year', label: Text('Year'))],
             selected: {_mode},
             onSelectionChanged: (s) {
+              if (s.first != 'week' && !requirePro(context, 'report')) return;
               _mode = s.first;
               _end = todayIso();
               _load();

@@ -5,6 +5,7 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../pro/pro_gate.dart';
 
 /// Privacy PIN, the same one as on the website (privacy_pins, checked and
 /// slowed down in the database). The app locks when it opens and again when
@@ -382,6 +383,7 @@ class _PinSettingsCardState extends State<PinSettingsCard> {
   }
 
   Future<void> _turnOn() async {
+    if (!requirePro(context, 'pin')) return;
     final a = await askPin(context, title: 'Choose a PIN', hint: 'You’ll enter it when SelfStacker opens.');
     if (a == null || !mounted) return;
     final b = await askPin(context, title: 'Enter it again', length: a.length);

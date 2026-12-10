@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../capture/capture_screen.dart';
 import '../coach/coach_screen.dart';
+import '../connections/connections_screen.dart';
 import '../experiments/experiments_screen.dart';
 import '../family/family_screen.dart';
 import '../fitness/fitness_screen.dart';
@@ -205,6 +206,7 @@ class _MoreScreen extends StatelessWidget {
           _Area('focus', '🧠', 'Focus', 'Timer and deep work', _indigo, () => const FocusScreen()),
           _Area('focus', '🧘', 'Time log', 'Meditation, reading, practice', _violet, () => const TimeLogScreen()),
           _Area('health', '🏋️', 'Fitness', 'Your workout plan', _amber, () => const FitnessScreen()),
+          _Area('health', '🔗', 'Connected apps', 'Strava and Fitbit', _slate, () => const ConnectionsScreen()),
           _Area('trackers', '📊', 'Trackers', 'Your own daily trackers', _teal, () => const TrackersScreen()),
         ]),
         ('Plan and reflect', [

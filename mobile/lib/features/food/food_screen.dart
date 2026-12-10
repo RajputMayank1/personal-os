@@ -96,6 +96,7 @@ class _FoodDayState extends State<_FoodDay> with Loader {
       final picked = await showModalBottomSheet<Object?>(context: context, isScrollControlled: true, builder: (_) => const _FoodPicker());
       if (!mounted) return;
       if (picked is (String, num, num, num, num)) initial = {'meal': guess, 'description': picked.$1, 'calories': picked.$2, 'protein_g': picked.$3, 'carbs_g': picked.$4, 'fat_g': picked.$5};
+      if (picked is String && picked != 'barcode' && !requirePro(context, 'ai')) return;
       if (picked is String) {
         final ask = switch (picked) {
           'camera' => estimateFromPhoto(context, ImageSource.camera),

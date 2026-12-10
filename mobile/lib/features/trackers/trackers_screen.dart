@@ -7,6 +7,7 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../pro/pro_gate.dart';
 
 const _fieldTypes = {'number': 'Number', 'checkbox': 'Yes / no', 'scale': '1 to 5', 'timer': 'Minutes', 'text': 'Note'};
 const _ideas = [
@@ -66,6 +67,7 @@ class _TrackersScreenState extends State<TrackersScreen> with Loader {
   }
 
   Future<void> _create([(String, String, List<(String, String, String?)>)? idea]) async {
+    if (_trackers.length >= freeTrackers && !requirePro(context, 'trackers')) return;
     final fields = <Map<String, dynamic>>[
       if (idea != null) for (final (i, f) in idea.$3.indexed) {'id': 'f${i + 1}', 'label': f.$1, 'type': f.$2, 'unit': ?f.$3},
     ];

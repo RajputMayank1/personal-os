@@ -14,6 +14,7 @@ import { firstYear, loadWrapped } from "@/lib/wrapped-data";
 import { loadMonthReport } from "@/lib/report-data";
 import { shareMetrics, type ShareInput } from "@/lib/calc/share";
 import { PRO_PITCH } from "@/lib/pro-plan";
+import { disconnectApp, syncAppNow } from "@/features/connections/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +90,15 @@ export async function POST(
         return NextResponse.json(await freezeCheckin(String(body.date ?? "")));
       case "auto-freeze":
         return NextResponse.json(await setAutoFreeze(body.on === true));
+      case "sync-app":
+        return NextResponse.json(await syncAppNow(String(body.provider ?? "")));
+      case "disconnect-app":
+        return NextResponse.json(
+          await disconnectApp(
+            String(body.provider ?? ""),
+            body.removeWorkouts === true,
+          ),
+        );
       case "wrapped":
         return NextResponse.json(await wrapped(body));
       case "share":

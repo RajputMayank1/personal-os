@@ -309,6 +309,12 @@ class DemoRows implements Rows {
     add('drinks', [{'drunk_on': t, 'drunk_at': '09:10', 'kind': 'caffeine', 'label': 'Chai', 'caffeine_mg': 40}, {'drunk_on': t, 'drunk_at': '14:30', 'kind': 'caffeine', 'label': 'Coffee', 'caffeine_mg': 95}]);
     add('grocery_items', [{'name': 'Milk', 'quantity': '2 L', 'done': false}, {'name': 'Eggs', 'quantity': '12', 'done': false}, {'name': 'Bananas', 'done': true}]);
     add('fitness_goals', [{'id': 'fg1', 'goal_text': 'Lose 3 kg before the wedding', 'category': 'lose_weight', 'level': 'intermediate', 'days_per_week': 4, 'minutes': 20, 'start_date': addDays(t, -16), 'end_date': addDays(t, 13), 'active': true}]);
+    add('app_connections', [{'provider': 'strava', 'connected_at': '${addDays(t, -20)}T08:00:00Z', 'last_sync_at': DateTime.now().toUtc().subtract(const Duration(minutes: 24)).toIso8601String(), 'last_error': null}]);
+    add('synced_workouts', [
+      {'provider': 'strava', 'done_on': addDays(t, -1), 'kind': 'Run', 'name': 'Morning run', 'duration_min': 32, 'distance_m': 5200, 'calories': 340},
+      {'provider': 'strava', 'done_on': addDays(t, -3), 'kind': 'Ride', 'name': 'Evening ride', 'duration_min': 48, 'distance_m': 16400, 'calories': 410},
+      {'provider': 'strava', 'done_on': addDays(t, -6), 'kind': 'Walk', 'name': 'Lunch walk', 'duration_min': 25, 'distance_m': 2100, 'calories': 110},
+    ]);
     add('workout_logs', [for (final d in const [-16, -14, -12, -10, -7, -5, -3]) {'goal_id': 'fg1', 'done_on': addDays(t, d)}]);
     add('experiments', [
       {'id': 'ex1', 'title': 'No caffeine after noon', 'change': 'No coffee, tea or energy drinks after 12pm', 'metrics': ['sleep', 'sleep_quality', 'energy'], 'start_date': addDays(t, -8), 'days': 14, 'baseline_days': 14},

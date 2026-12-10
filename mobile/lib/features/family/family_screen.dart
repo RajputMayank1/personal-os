@@ -7,6 +7,7 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../pro/pro_gate.dart';
 
 const _avatarColors = [Color(0xFF4C6EF5), Color(0xFFE64980), Color(0xFF2F9E44), Color(0xFFF08C00), Color(0xFF7048E8), Color(0xFF1098AD)];
 
@@ -55,6 +56,7 @@ class _FamilyScreenState extends State<FamilyScreen> with Loader {
   Color _color(String? uid) => _avatarColors[(_members.indexWhere((m) => m['user_id'] == uid)).clamp(0, 99) % _avatarColors.length];
 
   Future<void> _start(bool join) async {
+    if (!join && !requirePro(context, 'family')) return;
     final v = await showFormSheet(context, title: join ? 'Join a household' : 'Start a household', saveLabel: join ? 'Join' : 'Create', fields: [
       join ? const FormFieldSpec('code', 'Invite code', required: true, hint: 'From someone in the household') : const FormFieldSpec('name', 'Household name', required: true, hint: 'Sharma home'),
       const FormFieldSpec('me', 'Your name there', required: true, hint: 'How others see you'),

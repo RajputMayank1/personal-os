@@ -83,6 +83,10 @@ Future<Map<String, dynamic>> demoServer(String action, Map<String, dynamic> body
           'serving': {'label': '1 pack, 39 g', 'grams': 39},
         },
       };
+    case 'sync-app':
+      return {'ok': true, 'message': 'Synced: 1 workout'};
+    case 'disconnect-app':
+      return {'ok': true, 'message': 'Disconnected'};
     case 'freeze':
     case 'auto-freeze':
       return {'ok': true};
