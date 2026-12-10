@@ -1,23 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
+import '../../core/dates.dart';
 import '../../core/glass.dart';
+import '../../core/prefs.dart';
+import '../../core/reminders.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
 import '../money/money_screen.dart';
 import '../money/money_store.dart';
 import '../money/transaction_sheet.dart';
 import '../focus/focus_screen.dart';
+import '../food/food_screen.dart';
+import '../goals/goals_screen.dart';
 import '../health/health_screen.dart';
 import '../history/history_screen.dart';
+import '../insights/insights_screen.dart';
+import '../journal/journal_screen.dart';
+import '../learn/learn_screen.dart';
+import '../life/life_screen.dart';
+import '../media/media_screen.dart';
+import '../money/plan_screen.dart';
+import '../money/wealth_screen.dart';
+import '../notes/notes_screen.dart';
+import '../projects/projects_screen.dart';
+import '../settings/settings_screen.dart';
+import '../stuff/stuff_screen.dart';
+import '../study/study_screen.dart';
+import '../family/family_screen.dart';
+import '../coach/coach_screen.dart';
+import '../review/review_screen.dart';
+import '../trackers/trackers_screen.dart';
+import '../travel/travel_screen.dart';
 import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
 
-/// Signed-in app: a bottom bar with the core areas. New areas get a tab or a
-/// tile on More (see mobile/README.md).
+/// Signed-in app: a bottom bar with the daily areas, and More for the rest.
+/// Areas switched off in Settings leave the bar and the More hub.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.themeMode, this.onSignOut});
   final ValueNotifier<ThemeMode> themeMode;
@@ -28,7 +50,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _tab = 0;
+  String _tab = 'today';
   final _habits = HabitsStore();
   final _money = MoneyStore();
   final _tasksReload = ValueNotifier(0);
@@ -38,6 +60,18 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     _habits.load();
     _money.load();
+    Prefs.load(widget.themeMode);
+    Reminders.reschedule();
+    // Demo builds can open an area straight away (?open=Study), for screenshots.
+    final open = Config.demo ? Uri.base.queryParameters['open'] : null;
+    if (open != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final page = open == 'Settings'
+            ? SettingsScreen(onSignOut: widget.onSignOut)
+            : _MoreScreen(money: _money).sections().expand((s) => s.$2).where((a) => a.title == open).firstOrNull?.page();
+        if (page != null && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+      });
+    }
   }
 
   @override
@@ -48,29 +82,40 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
+
+  Widget _build(BuildContext context, Set<String> hidden) {
     final p = context.pal;
-    final pages = [
-      TodayScreen(habits: _habits, money: _money),
-      TasksScreen(reload: _tasksReload),
-      HabitsScreen(store: _habits),
-      MoneyScreen(store: _money),
-      _MoreScreen(themeMode: widget.themeMode, onSignOut: widget.onSignOut),
+    final tabs = <(String, NavigationDestination, Widget)>[
+      ('today', const NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: 'Today'), TodayScreen(habits: _habits, money: _money)),
+      ('tasks', const NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks'), TasksScreen(reload: _tasksReload)),
+      if (!hidden.contains('habits'))
+        ('habits', const NavigationDestination(icon: Icon(Icons.check_circle_outline), selectedIcon: Icon(Icons.check_circle), label: 'Habits'), HabitsScreen(store: _habits)),
+      if (!hidden.contains('money'))
+        ('money', const NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Money'), MoneyScreen(store: _money)),
+      ('more', const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'More'), _MoreScreen(money: _money, onSignOut: widget.onSignOut)),
     ];
+    var index = tabs.indexWhere((t) => t.$1 == _tab);
+    if (index < 0) index = 0;
+    final tab = tabs[index].$1;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Aurora(child: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages))),
-      floatingActionButton: _tab == 4
+      body: Aurora(child: SafeArea(bottom: false, child: IndexedStack(index: index, children: [for (final t in tabs) t.$3]))),
+      floatingActionButton: tab == 'more'
           ? null
           : FloatingActionButton(
               backgroundColor: p.accent,
               foregroundColor: p.onAccent,
               onPressed: () async {
-                if (_tab == 1) {
-                  if (await showTaskSheet(context) == true) _tasksReload.value++;
+                if (tab == 'tasks') {
+                  if (await showTaskSheet(context) == true) {
+                    _tasksReload.value++;
+                    Reminders.reschedule();
+                  }
                   return;
                 }
-                if (_tab == 2) return showAddHabit(context, _habits);
+                if (tab == 'habits') return showAddHabit(context, _habits);
+                if (!context.mounted) return;
                 if (await showTransactionSheet(context) == true) _money.load();
               },
               child: const Icon(Icons.add),
@@ -78,86 +123,143 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: NavigationBar(
         backgroundColor: p.surface,
         indicatorColor: p.accentSoft,
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks'),
-          NavigationDestination(icon: Icon(Icons.check_circle_outline), selectedIcon: Icon(Icons.check_circle), label: 'Habits'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Money'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'More'),
-        ],
+        selectedIndex: index,
+        onDestinationSelected: (i) => setState(() => _tab = tabs[i].$1),
+        destinations: [for (final t in tabs) t.$2],
       ),
     );
   }
 }
 
+/// One area on the More hub.
+class _Area {
+  const _Area(this.id, this.emoji, this.title, this.sub, this.colors, this.page);
+  final String? id; // module id, or null when it's always on
+  final String emoji;
+  final String title;
+  final String sub;
+  final List<Color> colors;
+  final Widget Function() page;
+}
+
 class _MoreScreen extends StatelessWidget {
-  const _MoreScreen({required this.themeMode, this.onSignOut});
-  final ValueNotifier<ThemeMode> themeMode;
+  const _MoreScreen({required this.money, this.onSignOut});
+  final MoneyStore money;
   final VoidCallback? onSignOut;
+
+  static const _rose = [Color(0xFFE64980), Color(0xFFF783AC)];
+  static const _green = [Color(0xFF2F9E44), Color(0xFF20C997)];
+  static const _indigo = [Color(0xFF4C6EF5), Color(0xFF7048E8)];
+  static const _amber = [Color(0xFFF08C00), Color(0xFFFFC078)];
+  static const _teal = [Color(0xFF1098AD), Color(0xFF3BC9DB)];
+  static const _violet = [Color(0xFF7048E8), Color(0xFFDA77F2)];
+  static const _slate = [Color(0xFF495057), Color(0xFF868E96)];
+
+  List<(String, List<_Area>)> sections() => [
+        ('Body and mind', [
+          _Area('health', '❤️', 'Health', 'Water, steps, sleep, weight', _rose, () => const HealthScreen()),
+          _Area('food', '🥗', 'Food', 'Meals, caffeine, fasting', _green, () => const FoodScreen()),
+          _Area('focus', '🧠', 'Focus', 'Timer and deep work', _indigo, () => const FocusScreen()),
+          _Area('trackers', '📊', 'Trackers', 'Your own daily trackers', _teal, () => const TrackersScreen()),
+        ]),
+        ('Plan and reflect', [
+          _Area('goals', '🎯', 'Goals', 'Goals and key results', _amber, () => const GoalsScreen()),
+          _Area('projects', '🗂️', 'Projects', 'Bigger work, step by step', _indigo, () => const ProjectsScreen()),
+          _Area('journal', '📖', 'Journal', 'Wins and reflections', _violet, () => const JournalScreen()),
+          _Area('notes', '📝', 'Notes', 'Notes and checklists', _amber, () => const NotesScreen()),
+          _Area('study', '🎓', 'Study', 'Exams, chapters, sessions', _rose, () => const StudyScreen()),
+          _Area('insights', '🧭', 'Coach', 'Life score and next steps', _indigo, () => const CoachScreen()),
+          _Area('insights', '🗓️', 'Review', 'Your week, month, year', _violet, () => const ReviewScreen()),
+          _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
+          _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
+        ]),
+        ('Money', [
+          _Area('money', '🔁', 'Bills', 'Bills and subscriptions', _rose, () => PlanScreen(currency: money.currency)),
+          _Area('money', '🏦', 'Net worth', 'Savings, debts, assets', _green, () => WealthScreen(currency: money.currency)),
+        ]),
+        ('Life', [
+          _Area('life', '🪪', 'Life admin', 'Renewals and people', _indigo, () => const LifeScreen()),
+          _Area('learn', '📚', 'Learn', 'Books, courses, skills', _amber, () => const LearnScreen()),
+          _Area('media', '🎬', 'Watchlist', 'Movies, shows, games', _violet, () => const MediaScreen()),
+          _Area('travel', '✈️', 'Travel', 'Trips and bucket list', _teal, () => const TravelScreen()),
+          _Area('stuff', '📦', 'Things', 'What you own, cost per use', _slate, () => const StuffScreen()),
+          _Area('family', '🏡', 'Family', 'Shared lists at home', _green, () => const FamilyScreen()),
+        ]),
+      ];
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final email = Config.demo ? 'demo@selfstacker.com' : Supabase.instance.client.auth.currentUser?.email ?? '';
-    Widget area(String emoji, String title, String sub, Widget Function() page) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: GlassCard(
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
-            child: Row(children: [
-              Text(emoji, style: const TextStyle(fontSize: 22)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
-                  Text(sub, style: TextStyle(color: p.muted, fontSize: 12)),
-                ]),
-              ),
-              Icon(Icons.chevron_right, color: p.muted),
-            ]),
+    void open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    return ValueListenableBuilder(
+      valueListenable: Prefs.hidden,
+      builder: (context, hidden, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
+        PageHeader(
+          title: 'Everything',
+          subtitle: longDate(todayIso()),
+          trailing: IconButton.filledTonal(
+            tooltip: 'Settings',
+            onPressed: () => open(SettingsScreen(onSignOut: onSignOut)),
+            icon: const Icon(Icons.settings_outlined),
           ),
-        );
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
-      PageHeader(title: 'More', subtitle: email),
-      area('❤️', 'Health', 'Water, steps, sleep and weight with charts', () => const HealthScreen()),
-      area('🧠', 'Focus', 'Focus sessions and deep work', () => const FocusScreen()),
-      area('📅', 'History', 'The last 6 weeks; open any day to edit it', () => const HistoryScreen()),
-      const SizedBox(height: 2),
-      GlassCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const CardTitle('Appearance'),
-          ValueListenableBuilder(
-            valueListenable: themeMode,
-            builder: (context, mode, _) => SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-              ],
-              selected: {mode},
-              onSelectionChanged: (s) => themeMode.value = s.first,
+        ),
+        for (final (title, areas) in sections())
+          if (areas.any((a) => a.id == null || !hidden.contains(a.id))) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+              child: Text(title.toUpperCase(), style: TextStyle(color: p.muted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
             ),
-          ),
+            LayoutBuilder(builder: (context, c) {
+              final shown = areas.where((a) => a.id == null || !hidden.contains(a.id)).toList();
+              final w = (c.maxWidth - 10) / 2;
+              return Wrap(spacing: 10, runSpacing: 10, children: [
+                for (var i = 0; i < shown.length; i++)
+                  // An odd one out spans the row, so the grid never ends on a gap.
+                  SizedBox(width: shown.length.isOdd && i == shown.length - 1 ? c.maxWidth : w, child: _Tile(area: shown[i], onTap: () => open(shown[i].page()))),
+              ]);
+            }),
+            const SizedBox(height: 14),
+          ],
+        GlassCard(
+          onTap: () => open(SettingsScreen(onSignOut: onSignOut)),
+          child: Row(children: [
+            const GradientIcon('⚙️', colors: _slate, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Settings', style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
+                Text(email.isEmpty ? 'Profile, goals, areas' : email, style: TextStyle(color: p.muted, fontSize: 12), overflow: TextOverflow.ellipsis),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: p.muted),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.area, required this.onTap});
+  final _Area area;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: SizedBox(
+        height: 92,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          GradientIcon(area.emoji, colors: area.colors, size: 38),
+          const Spacer(),
+          Text(area.title, style: TextStyle(fontWeight: FontWeight.w700, color: p.text, fontSize: 15)),
+          Text(area.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 11.5)),
         ]),
       ),
-      const SizedBox(height: 12),
-      GlassCard(
-        onTap: () => launchUrl(Uri.parse('https://selfstacker.com'), mode: LaunchMode.externalApplication),
-        child: Row(children: [
-          const Text('🧭', style: TextStyle(fontSize: 22)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Everything else', style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
-              Text('Food, goals, insights, journal and more are on selfstacker.com for now. Same account, same data.', style: TextStyle(color: p.muted, fontSize: 12)),
-            ]),
-          ),
-          Icon(Icons.open_in_new, color: p.muted, size: 18),
-        ]),
-      ),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(onPressed: onSignOut, icon: const Icon(Icons.logout), label: const Text('Sign out')),
-    ]);
+    );
   }
 }

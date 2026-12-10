@@ -33,19 +33,32 @@ class DemoApi implements Api {
     if (day > 4) tx(3, 'expense', 1250, 'Food', 'Groceries');
     if (day > 5) tx(4, 'expense', 450, 'Entertainment', 'Movie');
     _budgets.addAll([Budget(id: 'b1', limit: 30000), Budget(id: 'b2', category: 'Food', limit: 8000), Budget(id: 'b3', category: 'Shopping', limit: 4000)]);
+    const wins = [
+      'Shipped the settings screen and went for a long walk',
+      'Cooked dinner instead of ordering in',
+      'Finally called the bank about the card',
+      'Read 40 pages before bed',
+      'Morning run in the rain, felt great after',
+      'Deep work block with no phone for two hours',
+      'Long chat with Mom',
+    ];
+    const grateful = ['Chai on the balcony', 'A quiet Sunday', 'Friends who check in', 'Good sleep for once', 'Rahul helping with the move'];
     for (var i = 1; i < 45; i++) {
       final d = addDays(t, -i);
+      final steps = 4000 + (i * 1733) % 7000;
+      final active = steps >= 8000;
       _entries[d] = DailyEntry(d, {
-        'mood': 2 + (i * 7) % 4,
-        'energy': 2 + (i * 5) % 4,
-        'stress': 1 + (i * 3) % 4,
+        'mood': (active ? 4 : 3) + (i % 5 == 0 ? -1 : i % 4 == 0 ? 1 : 0),
+        'energy': (active ? 4 : 3) - (i % 6 == 0 ? 1 : 0),
+        'stress': (active ? 2 : 3) + (i % 5 == 0 ? 1 : 0),
         'water_ml': 1500 + (i * 370) % 1500,
-        'steps': 4000 + (i * 1733) % 7000,
+        'steps': steps,
         'bedtime': ['23:10', '23:45', '00:20', '22:50'][i % 4],
         'wake_time': ['06:40', '07:10', '07:30', '06:20'][i % 4],
         'sleep_quality': 2 + (i * 3) % 4,
         'weight_kg': 74.8 - i * 0.04 + (i % 3) * 0.2,
-        if (i % 3 == 0) 'went_well': 'Got through the inbox and went for a long walk',
+        if (i % 2 == 0) 'went_well': wins[(i ~/ 2) % wins.length],
+        if (i % 3 == 0) 'grateful_for': grateful[(i ~/ 3) % grateful.length],
       });
     }
     _entries[t] = DailyEntry(t, {'water_ml': 1250, 'steps': 4200, 'mood': 4, 'energy': 3, 'weight_kg': 73.1});

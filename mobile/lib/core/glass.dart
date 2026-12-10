@@ -40,10 +40,11 @@ class Aurora extends StatelessWidget {
 
 /// A frosted card: blurred, translucent, with a light edge.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap});
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.onLongPress});
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,7 @@ class GlassCard extends StatelessWidget {
         child: Material(
           color: p.glass,
           shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: p.glassBorder)),
-          child: InkWell(onTap: onTap, borderRadius: r, child: Padding(padding: padding, child: child)),
+          child: InkWell(onTap: onTap, onLongPress: onLongPress, borderRadius: r, child: Padding(padding: padding, child: child)),
         ),
       ),
     );

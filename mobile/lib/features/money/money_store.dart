@@ -18,6 +18,10 @@ class MoneyStore extends ChangeNotifier {
 
   Future<void> load() async {
     try {
+      // Catch up recurring payments that fell due, as the web app does on load.
+      try {
+        await Rows.instance.rpc('generate_due_recurring_now');
+      } catch (_) {}
       final api = Api.instance;
       final r = await Future.wait([api.transactions(month, nextMonthStart(month)), api.budgets(), api.accounts(), api.profile()]);
       txns = r[0] as List<Txn>;

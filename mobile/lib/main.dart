@@ -8,7 +8,9 @@ import 'core/glass.dart';
 import 'core/theme.dart';
 import 'data/api.dart';
 import 'data/demo_api.dart';
+import 'data/demo_rows.dart';
 import 'data/supabase_api.dart';
+import 'data/supabase_rows.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/home_shell.dart';
 
@@ -17,8 +19,10 @@ Future<void> main() async {
   if (!Config.demo && Config.hasBackend) {
     await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseAnonKey);
     Api.instance = SupabaseApi();
+    Rows.instance = SupabaseRows();
   } else {
     Api.instance = DemoApi();
+    Rows.instance = DemoRows();
   }
   runApp(const SelfStackerApp());
 }

@@ -9,7 +9,7 @@ The Android package is `com.selfstacker.app`, the same as the Play Store TWA, so
 this can ship later as an update to that listing (with a higher `versionCode`:
 `pubspec.yaml` starts at `2.0.0+100`; the TWA is `1`).
 
-## What's in it (core + phase 2)
+## What's in it
 
 | Area | What it does | Tables |
 | --- | --- | --- |
@@ -23,7 +23,30 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Health | Water, steps, sleep and weight against your goals, quick water buttons, log steps and weight, 7/30/90-day charts, edit goals | `daily_entries`, `user_settings` |
 | Focus | 25/50/90-minute sessions or an open timer, deep work toggle, today's deep work against your goal, 7-day chart, this week's sessions. One timer at a time, shared with the web app | `time_entries`, `user_settings` |
 | History | Six-week mood calendar and a day list; open any day to fill in or edit its check-in | `daily_entries` |
-| More | Health, Focus, History, light/dark/system theme, link to the web app for everything else, sign out | |
+| Coming up (Today) | Renewals near their reminder window, birthdays in the next two weeks, bills to confirm, the next trip and goals near their date | from the areas below |
+| Bills & subscriptions | Fixed in and out per month, monthly savings target, due-soon bills with Paid/Skip, subscription totals, add and edit recurring rules | `recurring_rules`, `profiles`, `confirm_recurring`, `skip_recurring`, `generate_due_recurring_now` |
+| Savings & net worth | Net worth, account balances (add, edit, archive), savings goals with put aside/take out and per-month pace, debts by rate with payments and monthly interest, assets | `accounts`, `savings_goals`, `debts`, `assets` |
+| Goals | Goals with area, why and date, key results counting up or down, on-track pace, achieved/dropped | `goals`, `key_results` |
+| Projects | Projects with colour, status, dates and progress; steps as a checklist | `projects`, `tasks` |
+| Journal | Every written check-in, search with highlights, filter by section, tap to edit | `daily_entries` |
+| Insights | 7/30/90 days against the period before, "what goes with a better day" patterns, charts | `daily_entries`, `habit_logs`, `transactions` |
+| Food | Calorie ring and macros, meals by type with 41 common foods, caffeine and alcohol against your limit, fasting timer, groceries that move into the pantry, pantry low-stock and expiry | `meals`, `drinks`, `fasts`, `grocery_items`, `pantry_items` |
+| Life admin | Renewals that roll forward, people with birthdays and catch-up cadence, interactions and favors | `life_items`, `people`, `interactions`, `favors` |
+| Notes | Pinned-first grid, colours, search, checklist notes, archive | `notes` |
+| Trackers | Your own trackers with number, timer, yes/no, 1–5 and text fields, last 7 days, 30-day chart | `trackers`, `tracker_entries` |
+| Learn | Books with page progress, reading streak and pace; courses; skills with levels and practice | `books`, `reading_logs`, `courses`, `skills`, `skill_practice` |
+| Watchlist | Want to / in progress / done / dropped, by kind, ratings | `media_items` |
+| Travel | Trips with countdown, budget against trip spending, packing list, places; bucket list | `trips`, `packing_items`, `places`, `transactions` |
+| Things | What you own by collection, uses and cost per use, sold or gone | `possessions` |
+| Settings | Name, currency and time zone; theme saved to your account; daily goals; switch areas off (same list as the web); export, privacy and delete account links; sign out | `profiles`, `user_settings` |
+| Study | Exams with subjects and chapters (one line per subject), tap a chapter through to do → studied → practised → revised, weak chapters, pace to exam day, timed study sessions | `exams`, `exam_subjects`, `exam_chapters`, `study_sessions`, `create_exam` |
+| Family | Start or join a household with a code, shared groceries and to-dos, who added and who ticked, assign and date to-dos, leave | `households`, `household_members`, `household_items`, `create_household`, `join_household`, `leave_household` |
+| Review | Week, month or year against the one before: one-line summary, mood, habits, sleep, steps, deep work, spending, best and toughest day, wins, habit rates, where the money went, your own notes on the week | `daily_entries`, `habit_logs`, `transactions`, `time_entries`, `weekly_reviews` |
+| Coach | Life score (port of `life-score.ts`) across mind, sleep, body, habits, focus and money, five-week trend, a tip for the weakest areas | the above, `budgets`, `user_settings` |
+| Habit ideas | The web app's 49 ready-made habits in 9 groups; tap to add, set up as they suggest | `habits` |
+| Streak freezes | Long-press any day of a habit: done, skip, use a freeze (2 a month, the database enforces it) or clear | `habit_logs` |
+| Reminders | Evening check-in, morning habits, bills on the day they're due, tasks at their due time; scheduled on the phone, so they work offline (Settings → Reminders) | `recurring_rules`, `tasks` |
+| More | A hub of every area, grouped, hiding the ones you switched off | |
 
 ## Run it
 
@@ -51,30 +74,30 @@ website, as they do today.
 ```
 lib/
   main.dart                 starts Supabase (or demo data), auth gate, theme
-  core/                     config, theme (web colours), glass widgets, dates, money format
+  core/                     config, theme (web colours), glass widgets, form sheets, prefs, dates, money format
   data/
-    api.dart                everything the app reads and writes (one interface)
+    api.dart                Api (core areas) and Rows (generic table access for the rest)
+    supabase_rows.dart      Rows for the live backend (always scoped to the signed-in user)
+    demo_rows.dart          Rows with sample data in memory
     supabase_api.dart       the live backend
     demo_api.dart           sample data in memory
     models.dart             table rows
   features/<area>/          one folder per area: screens, a store, helpers
-test/parse_test.dart        quick-log parser tests (mirrors parse.test.ts)
+test/                       quick-log parser, tasks, habits, review, study and coach tests
 ```
 
-To add an area: add its reads and writes to `Api` (both implementations), make
-`features/<area>/`, then give it a tab or a tile on More.
+To add an area: read and write its tables through `Rows`, make `features/<area>/`,
+seed some demo rows in `demo_rows.dart`, then add a tile to the More hub (and to
+`modules` in `core/prefs.dart` if it can be switched off).
 
-## Not in this version (later phases)
+## Not in this version yet
 
-Capture, task tags and projects, Food and weight goal, Study mode, Goals, Learn,
-Watchlist, Travel, Things, Life (renewals, people), Family, Journal search, Insights,
-Patterns, Coach, Experiments, Trackers, Weekly review and Monthly report,
-Share cards and Year Wrapped, Recurring payments, Savings, debt and net worth,
-Accounts management, Habit sheet, ideas, templates and challenges, streak
-freezes and pauses, Reminders (push via FCM instead of web push), Connected
-apps, Pro, privacy PIN, data export and account deletion, the AI parts, and
-using the profile's timezone (dates currently follow the phone's clock).
+Experiments, share cards and the animated Wrapped story, habit challenges and
+templates you share, task tags, Capture, connected health apps, Pro and
+payments, privacy PIN, the AI parts (AI quick log, AI review and AI coach plan;
+the app's own versions work offline), server-sent push (FCM), and the
+profile's time zone for dates (dates follow the phone's clock). Export and
+account deletion open the website.
 
 Before replacing the TWA on Play: a signed release build workflow using the same
-upload key, app icon and splash, and enough of the list above that nobody loses
-a feature they use.
+upload key. The app icon and splash come from the web app's icons.
