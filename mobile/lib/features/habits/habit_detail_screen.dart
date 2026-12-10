@@ -8,10 +8,13 @@ import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
+import 'challenges_screen.dart';
 import 'habit_calc.dart';
 import 'habit_colors.dart';
+import 'habit_sheet_screen.dart';
 import 'habits_screen.dart';
 import 'habits_store.dart';
+import 'sheet_calc.dart';
 
 /// One habit: streak, totals, a month calendar you can fix days on, and the
 /// money it has saved. The website's /habits/[id].
@@ -280,6 +283,13 @@ class HabitMoreLinks extends StatelessWidget {
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(children: [
+        link(Icons.emoji_events_outlined, 'Challenges', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChallengesScreen(store: store)))),
+        link(Icons.table_chart_outlined, 'Habit sheet', () => Navigator.push(context, MaterialPageRoute(builder: (_) => HabitSheetScreen(store: store)))),
+        link(Icons.ios_share, 'Share your setup', () async {
+          final props = await loadProperties().catchError((_) => <HabitProperty>[]);
+          if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => ShareSetupScreen(store: store, props: props)));
+        }),
+        link(Icons.download_outlined, 'Add a shared template', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ImportSetupScreen(store: store)))),
         link(Icons.inventory_2_outlined, 'Archived habits', () => Navigator.push(context, MaterialPageRoute(builder: (_) => ArchivedHabitsScreen(store: store)))),
       ]),
     );
