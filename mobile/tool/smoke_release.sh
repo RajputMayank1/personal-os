@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Installs the release APK on the running emulator, opens it, and fails if it crashes.
+# The emulator's log is kept in build/logcat.txt (uploaded by the workflow).
+set -u
+APK=build/app/outputs/flutter-apk/app-release.apk
+PKG=com.selfstacker.app
+adb install -r "$APK"
+adb logcat -c
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+sleep 30
+adb logcat -d > build/logcat.txt
+echo "---- crash lines ----"
+grep -nE "FATAL EXCEPTION|AndroidRuntime|F libc|F DEBUG|Abort message|$PKG.*(died|crash)|E flutter" build/logcat.txt | head -150
+if adb shell pidof "$PKG" > /dev/null; then
+  echo "App is still running after 30s."
+else
+  echo "App is not running: it crashed or closed on launch."
+  sed -n '/FATAL EXCEPTION/,+60p' build/logcat.txt | head -200
+  exit 1
+fi
