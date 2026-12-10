@@ -51,6 +51,17 @@ jobs:
   # so a crash on launch shows up here with its log instead of on a phone.
   launch-release:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Live mode with placeholder backend settings: the same start-up path as the store build.
+          - name: sign-in
+            defines: --dart-define=SUPABASE_URL=https://placeholder.supabase.co --dart-define=SUPABASE_ANON_KEY=placeholder --dart-define=SITE_URL=https://selfstacker.app
+          # The demo build opened straight into the app, so the home screen's start-up runs too.
+          - name: home
+            defines: --dart-define=DEMO=true --dart-define=DEMO_SIGNED_IN=true
+    name: launch-release (${{ matrix.name }})
     defaults:
       run:
         working-directory: mobile
@@ -75,27 +86,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Live mode with placeholder backend settings: the same start-up path as the store build.
-      - run: >-
-          flutter build apk --release --target-platform android-x64
-          --dart-define=SUPABASE_URL=https://placeholder.supabase.co
-          --dart-define=SUPABASE_ANON_KEY=placeholder
-          --dart-define=SITE_URL=https://selfstacker.app
+      - run: flutter build apk --release --target-platform android-x64 ${{ matrix.defines }}
+      # Frees the build's memory before the emulator starts.
+      - name: Stop Gradle daemons
+        run: (cd android && ./gradlew --stop) || true
       - name: Open it on an emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          working-directory: mobile
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: ./tool/smoke_release.sh
-      # Then the demo build opened straight into the app, so the home screen's start-up runs too.
-      - run: >-
-          flutter build apk --release --target-platform android-x64
-          --dart-define=DEMO=true --dart-define=DEMO_SIGNED_IN=true
-      - name: Open the home screen on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -108,6 +103,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: release-launch-logcat
-          path: mobile/build/logcat*.txt
+          name: release-launch-logcat-${{ matrix.name }}
+          path: mobile/build/logcat.txt
           retention-days: 7
