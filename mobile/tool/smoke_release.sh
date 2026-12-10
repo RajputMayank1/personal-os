@@ -4,7 +4,14 @@
 set -u
 APK=build/app/outputs/flutter-apk/app-release.apk
 PKG=com.selfstacker.app
-adb install -r "$APK"
+if [ -n "${BUNDLE:-}" ]; then
+  # Installs the app bundle the way Play does: split APKs picked for this device.
+  java -jar build/bundletool.jar build-apks --bundle=build/app/outputs/bundle/release/app-release.aab \
+    --output=build/app.apks --connected-device --overwrite
+  java -jar build/bundletool.jar install-apks --apks=build/app.apks
+else
+  adb install -r "$APK"
+fi
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 30

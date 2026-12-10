@@ -61,6 +61,9 @@ jobs:
           # The demo build opened straight into the app, so the home screen's start-up runs too.
           - name: home
             defines: --dart-define=DEMO=true --dart-define=DEMO_SIGNED_IN=true
+          # Like the Play build: an app bundle with the real backend settings, installed the way Play splits it.
+          - name: store
+            bundle: true
     name: launch-release (${{ matrix.name }})
     defaults:
       run:
@@ -86,7 +89,23 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-x64 ${{ matrix.defines }}
+      - if: ${{ !matrix.bundle }}
+        run: flutter build apk --release --target-platform android-x64 ${{ matrix.defines }}
+      - if: ${{ matrix.bundle }}
+        env:
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          HOST: ${{ vars.APP_HOST || 'selfstacker.com' }}
+        run: |
+          SB_URL="$(printf '%s' "$SB_URL" | tr -d '[:space:]')"
+          SB_KEY="$(printf '%s' "$SB_KEY" | tr -d '[:space:]')"
+          HOST="$(printf '%s' "$HOST" | tr -d '[:space:]')"
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="${SB_URL:-https://placeholder.supabase.co}" \
+            --dart-define=SUPABASE_ANON_KEY="${SB_KEY:-placeholder}" \
+            --dart-define=SITE_URL="https://$HOST"
+          curl -sSL -o build/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          echo "BUNDLE=1" >> "$GITHUB_ENV"
       # Frees the build's memory before the emulator starts.
       - name: Stop Gradle daemons
         run: (cd android && ./gradlew --stop) || true
