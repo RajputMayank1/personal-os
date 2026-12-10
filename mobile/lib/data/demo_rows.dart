@@ -55,6 +55,7 @@ class DemoRows implements Rows {
 
   @override
   Future<dynamic> rpc(String fn, [Map<String, dynamic>? params]) async {
+    if (fn.contains('privacy_')) return _pinRpc(fn, params ?? const {});
     if (fn == 'create_household' || fn == 'join_household') {
       final hid = _next();
       _t('households').add({'id': hid, 'name': fn == 'create_household' ? params!['p_name'] : 'Home', 'invite_code': 'K7Q2M9XR4D'});
@@ -80,6 +81,34 @@ class DemoRows implements Rows {
       }
       final d = parseIso(r['next_due'] as String);
       r['next_due'] = isoDate(switch (r['frequency']) { 'weekly' => d.add(const Duration(days: 7)), 'yearly' => DateTime.utc(d.year + 1, d.month, d.day), _ => DateTime.utc(d.year, d.month + 1, d.day) });
+    }
+    return null;
+  }
+
+  String? _pin;
+  int _pinMinutes = 1;
+
+  dynamic _pinRpc(String fn, Map<String, dynamic> p) {
+    switch (fn) {
+      case 'privacy_pin_status':
+        return _pin == null ? {'enabled': false} : {'enabled': true, 'length': _pin!.length, 'lock_minutes': _pinMinutes};
+      case 'set_privacy_pin':
+        if (_pin != null && p['p_current'] != _pin) return false;
+        _pin = p['p_new'] as String;
+        _pinMinutes = (p['p_lock_minutes'] as int?) ?? _pinMinutes;
+        return true;
+      case 'set_privacy_lock_minutes':
+        _pinMinutes = p['p_lock_minutes'] as int;
+        return null;
+      case 'verify_privacy_pin':
+        return p['p_pin'] == _pin ? {'ok': true} : {'ok': false, 'left': 4, 'wait': 0};
+      case 'remove_privacy_pin':
+        if (p['p_pin'] != _pin) return false;
+        _pin = null;
+        return true;
+      case 'reset_privacy_pin_after_sign_in':
+        _pin = null;
+        return true;
     }
     return null;
   }

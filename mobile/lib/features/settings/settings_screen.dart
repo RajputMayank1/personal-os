@@ -11,6 +11,7 @@ import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../pin/pin_lock.dart';
 import '../pro/pro_screen.dart';
 
 const _currencies = {'INR': '₹ Indian rupee', 'USD': '\$ US dollar', 'EUR': '€ Euro', 'GBP': '£ British pound', 'AED': 'AED UAE dirham', 'SGD': 'S\$ Singapore dollar', 'AUD': 'A\$ Australian dollar', 'CAD': 'C\$ Canadian dollar', 'JPY': '¥ Japanese yen'};
@@ -255,6 +256,8 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 ),
                 const SizedBox(height: 12),
                 _remindersCard(context),
+                const SizedBox(height: 12),
+                const PinSettingsCard(),
                 const SizedBox(height: 12),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
