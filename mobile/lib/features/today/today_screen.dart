@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/dates.dart';
 import '../../core/glass.dart';
+import '../../core/home_widgets.dart';
 import '../../core/money.dart';
 import '../../core/prefs.dart';
 import '../../core/server.dart';
@@ -12,11 +15,16 @@ import '../../data/models.dart';
 import '../../data/supabase_api.dart';
 import '../capture/capture_screen.dart';
 import '../checkin/checkin_screen.dart';
+import '../coach/coach_data.dart';
+import '../coach/coach_screen.dart';
 import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
 import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
+import '../rewards/day_hero.dart';
+import '../rewards/day_summary_screen.dart';
+import '../rewards/rewards_store.dart';
 import '../streaks/streaks.dart';
 import 'coming_up.dart';
 
@@ -39,20 +47,70 @@ class _TodayScreenState extends State<TodayScreen> {
   List<Task> _tasks = [];
   CheckinStreak? _streak;
   bool _freezeHidden = false;
+  int? _life;
+  int? _lifeDiff;
+  Timer? _rewardsSoon;
   final _newTask = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     widget.refresh?.addListener(_load);
+    widget.habits.addListener(_onHabits);
     _load();
   }
 
   @override
   void dispose() {
     widget.refresh?.removeListener(_load);
+    widget.habits.removeListener(_onHabits);
+    _rewardsSoon?.cancel();
     _newTask.dispose();
     super.dispose();
+  }
+
+  /// A habit ticked here or on the Log tab: goals and XP follow shortly.
+  void _onHabits() {
+    _rewardsSoon?.cancel();
+    _rewardsSoon = Timer(const Duration(milliseconds: 500), _loadRewards);
+  }
+
+  Future<void> _loadRewards() async {
+    try {
+      await RewardsStore.instance.refresh(widget.habits, tasks: _tasks);
+      _syncExtras();
+    } catch (_) {}
+  }
+
+  Future<void> _loadLife() async {
+    try {
+      final (weeks, _) = await loadWeekScores(weeks: 2);
+      if (!mounted) return;
+      final now = weeks.last.score, before = weeks.first.score;
+      setState(() {
+        _life = now;
+        _lifeDiff = now == null || before == null ? null : now - before;
+      });
+      _syncExtras();
+    } catch (_) {}
+  }
+
+  /// Hands the home-screen widgets what only Today knows.
+  void _syncExtras() {
+    final r = RewardsStore.instance.last;
+    HomeWidgets.setExtras(
+      HomeWidgets.extras(
+        date: todayIso(),
+        rewards: r,
+        lifeScore: _life,
+        streak: _streak?.streak,
+        tasks: _tasks,
+        waterMl: _today?.waterMl,
+        waterGoal: r?.goalsSet.waterMl,
+      ),
+      widget.habits,
+      widget.money,
+    );
   }
 
   Future<void> _load() async {
@@ -68,22 +126,18 @@ class _TodayScreenState extends State<TodayScreen> {
         _tasks = r[3] as List<Task>;
       });
       _loadStreak();
+      _loadRewards();
+      _loadLife();
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
   }
 
   Future<void> _loadStreak() async {
-    final t = todayIso();
-    final since = addDays(t, -400);
     try {
-      final r = await Future.wait([
-        Rows.instance.list('daily_entries', gteColumn: 'entry_date', gteValue: since),
-        Rows.instance.list('checkin_freezes', gteColumn: 'freeze_date', gteValue: since),
-      ]);
-      final logged = {for (final e in r[0]) if (hasCheckin(e)) '${e['entry_date']}'};
-      final frozen = {for (final f in r[1]) '${f['freeze_date']}'};
-      if (mounted) setState(() => _streak = checkinStreak(logged, frozen, t, checkinFreezes()));
+      final s = await loadCheckinStreak();
+      if (mounted) setState(() => _streak = s);
+      _syncExtras();
     } catch (_) {}
   }
 
@@ -127,6 +181,7 @@ class _TodayScreenState extends State<TodayScreen> {
     try {
       final total = await Api.instance.addWater(todayIso(), ml);
       setState(() => _today?.values['water_ml'] = total);
+      _syncExtras();
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
@@ -146,7 +201,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Future<void> _openCheckin() async {
     final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckinScreen(date: todayIso())));
-    if (saved == true) _load();
+    if (saved != true || !mounted) return;
+    await _load();
+    if (mounted) await showDaySummary(context, widget.habits);
+    _load();
   }
 
   @override
@@ -168,6 +226,13 @@ class _TodayScreenState extends State<TodayScreen> {
             icon: const Icon(Icons.search),
           ),
         ),
+        DayHero(
+          lifeScore: _life,
+          lifeDiff: _lifeDiff,
+          onScore: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoachScreen())),
+          onChanged: _loadRewards,
+        ),
+        const SizedBox(height: 12),
         ValueListenableBuilder(
           valueListenable: streakSaved,
           builder: (context, saved, _) => saved == null || !saved.any

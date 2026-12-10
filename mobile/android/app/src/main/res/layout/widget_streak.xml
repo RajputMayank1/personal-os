@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_night"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🔥"
+            android:textColor="@color/widget_text"
+            android:textSize="30sp"
+            android:gravity="center" />
+    <TextView
+            android:id="@+id/streak_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="0"
+            android:textColor="#FFFFFFFF"
+            android:textSize="40sp"
+            android:textStyle="bold"
+            android:gravity="center" android:includeFontPadding="false" />
+    <TextView
+            android:id="@+id/streak_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="day streak"
+            android:textColor="#FFFFE7A3"
+            android:textSize="22sp"
+            android:gravity="center" android:fontFamily="cursive" android:textStyle="bold" />
+    <TextView
+            android:id="@+id/streak_sub"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11sp"
+            android:layout_weight="1" android:gravity="center" android:maxLines="2" android:ellipsize="end" />
+</LinearLayout>

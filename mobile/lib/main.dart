@@ -15,10 +15,12 @@ import 'data/supabase_api.dart';
 import 'data/supabase_rows.dart';
 import 'features/auth/login_screen.dart';
 import 'features/pin/pin_lock.dart';
+import 'features/share/card_paint.dart';
 import 'features/shell/home_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  cardFont = sansFont;
   if (!Config.demo && Config.hasBackend) {
     await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseAnonKey);
     Api.instance = SupabaseApi();

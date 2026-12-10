@@ -7,6 +7,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/dates.dart';
 import '../../core/reminders.dart';
+import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
 import 'sound.dart';
@@ -345,7 +346,7 @@ class _StudyLockScreenState extends State<StudyLockScreen> with WidgetsBindingOb
     return PopScope(
       canPop: false,
       child: Theme(
-        data: ThemeData.dark(useMaterial3: true).copyWith(colorScheme: const ColorScheme.dark(primary: Color(0xFFA78BFA))),
+        data: ThemeData(brightness: Brightness.dark, useMaterial3: true, fontFamily: sansFont, colorScheme: const ColorScheme.dark(primary: Color(0xFFA78BFA))),
         child: Scaffold(
           backgroundColor: const Color(0xFF07060F),
           body: Stack(children: [

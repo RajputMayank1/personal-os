@@ -76,6 +76,14 @@ class Palette extends ThemeExtension<Palette> {
   Palette lerp(ThemeExtension<Palette>? other, double t) => t < 0.5 ? this : (other as Palette? ?? this);
 }
 
+/// Text everywhere, and the handwritten face for greetings and page titles.
+const sansFont = 'Jakarta';
+const scriptFont = 'Script';
+
+/// A handwritten heading: greetings, page titles, celebrations.
+TextStyle scriptStyle(double size, Color color, {FontWeight weight = FontWeight.w700, List<Shadow>? shadows}) =>
+    TextStyle(fontFamily: scriptFont, fontSize: size, fontWeight: weight, color: color, height: 1.1, letterSpacing: 0, shadows: shadows);
+
 extension PaletteX on BuildContext {
   Palette get pal => Theme.of(this).extension<Palette>()!;
 }
@@ -98,15 +106,27 @@ ThemeData buildTheme(Brightness b) {
     colorScheme: scheme,
     scaffoldBackgroundColor: p.bg,
     extensions: [p],
+    fontFamily: sansFont,
     textTheme: (b == Brightness.dark ? Typography.material2021(platform: TargetPlatform.android).white : Typography.material2021(platform: TargetPlatform.android).black)
-        .apply(bodyColor: p.text, displayColor: p.text),
+        .apply(bodyColor: p.text, displayColor: p.text, fontFamily: sansFont),
     appBarTheme: AppBarTheme(
       backgroundColor: p.bg.withValues(alpha: 0.85),
       foregroundColor: p.text,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       elevation: 0,
-      titleTextStyle: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w600),
+      titleTextStyle: TextStyle(fontFamily: sansFont, color: p.text, fontSize: 19, fontWeight: FontWeight.w700, letterSpacing: -0.3),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 68,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(fontFamily: sansFont, fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? p.text : p.muted),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      side: BorderSide(color: p.border),
+      labelStyle: TextStyle(fontFamily: sansFont, color: p.text, fontWeight: FontWeight.w600, fontSize: 13),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -124,7 +144,7 @@ ThemeData buildTheme(Brightness b) {
         foregroundColor: p.onAccent,
         minimumSize: const Size(0, 46),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: sansFont, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -135,7 +155,12 @@ ThemeData buildTheme(Brightness b) {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
-    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: p.text, contentTextStyle: TextStyle(color: p.bg)),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.text,
+      contentTextStyle: TextStyle(fontFamily: sansFont, color: p.bg, fontWeight: FontWeight.w500),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.surface, showDragHandle: true),
     dividerColor: p.border,
   );

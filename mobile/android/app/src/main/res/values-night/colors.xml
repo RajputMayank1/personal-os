@@ -11,5 +11,6 @@
     <color name="widget_accent_soft">#FF232A45</color>
     <color name="widget_on_accent">#FF0D1024</color>
     <color name="widget_track">#FF2E2E33</color>
+    <color name="widget_accent2">#FFB197FC</color>
     <color name="widget_good">#FF51CF66</color>
 </resources>
