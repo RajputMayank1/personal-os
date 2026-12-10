@@ -56,9 +56,22 @@ class Habit {
     this.timeOfDay = 'any',
     this.goalValue,
     this.goalUnit,
+    this.perWeek,
+    this.moneyPerDay,
+    this.autoFrom,
+    this.goalId,
+    this.challengeId,
   });
   final String id;
   final String name;
+  /// "3 times a week": any day counts, and the streak is in weeks.
+  final int? perWeek;
+  /// Money saved (quit) or saved by doing it (build) each day it's kept.
+  final num? moneyPerDay;
+  /// Ticked off by another area: workout, focus, reading, steps or water (a database trigger does it).
+  final String? autoFrom;
+  final String? goalId;
+  final String? challengeId;
   final String? emoji;
   final String kind;
   final int days;
@@ -68,7 +81,9 @@ class Habit {
   final num? goalValue;
   final String? goalUnit;
 
-  bool isDue(String date, int bit) => date.compareTo(startDate) >= 0 && (days & (1 << bit)) != 0;
+  bool isDue(String date, int bit) => date.compareTo(startDate) >= 0 && (perWeek != null || (days & (1 << bit)) != 0);
+
+  static const columns = 'id,name,emoji,kind,days,start_date,color,time_of_day,goal_value,goal_unit,per_week,money_per_day,auto_from,goal_id,challenge_id';
 
   factory Habit.fromRow(Map<String, dynamic> r) => Habit(
         id: r['id'] as String,
@@ -81,6 +96,11 @@ class Habit {
         timeOfDay: (r['time_of_day'] as String?) ?? 'any',
         goalValue: _nn(r['goal_value']),
         goalUnit: r['goal_unit'] as String?,
+        perWeek: (r['per_week'] as num?)?.toInt(),
+        moneyPerDay: _nn(r['money_per_day']),
+        autoFrom: r['auto_from'] as String?,
+        goalId: r['goal_id'] as String?,
+        challengeId: r['challenge_id'] as String?,
       );
 
   Map<String, dynamic> toInsert() => {
@@ -93,6 +113,10 @@ class Habit {
         'time_of_day': timeOfDay,
         'goal_value': goalValue,
         'goal_unit': goalUnit,
+        'per_week': perWeek,
+        'money_per_day': moneyPerDay,
+        'auto_from': kind == 'quit' ? null : autoFrom,
+        'goal_id': kind == 'quit' ? null : goalId,
       };
 }
 

@@ -39,7 +39,7 @@ class SupabaseApi implements Api {
   Future<List<Habit>> habits() async {
     final rows = await _db
         .from('habits')
-        .select('id,name,emoji,kind,days,start_date,color,time_of_day,goal_value,goal_unit')
+        .select(Habit.columns)
         .eq('user_id', _uid)
         .eq('archived', false)
         .order('sort_order')
