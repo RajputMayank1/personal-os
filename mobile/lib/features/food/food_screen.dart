@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/dates.dart';
+import '../weight/weight_goal_card.dart';
 import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
@@ -232,6 +233,8 @@ class _FoodDayState extends State<_FoodDay> with Loader {
         ),
         const SizedBox(height: 12),
         _fastCard(p),
+        const SizedBox(height: 12),
+        WeightGoalCard(onChanged: reload),
       ]),
     );
   }

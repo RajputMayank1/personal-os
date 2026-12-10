@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/bar_chart.dart';
 import '../../core/dates.dart';
+import '../weight/weight_goal_card.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
@@ -173,6 +174,8 @@ class _HealthScreenState extends State<HealthScreen> {
                     ActionChip(avatar: const Text('🍶'), label: const Text('+500 ml'), onPressed: () => _water(500)),
                     if ((e.waterMl ?? 0) > 0) ActionChip(label: const Text('Undo glass'), onPressed: () => _water(-250)),
                   ]),
+                  const SizedBox(height: 12),
+                  WeightGoalCard(key: ValueKey('wg${e.weightKg}'), compact: true),
                   const SizedBox(height: 14),
                   SegmentedButton<int>(
                     segments: const [ButtonSegment(value: 7, label: Text('7 days')), ButtonSegment(value: 30, label: Text('30 days')), ButtonSegment(value: 90, label: Text('90 days'))],
