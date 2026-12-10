@@ -137,6 +137,27 @@ class _FoodDayState extends State<_FoodDay> with Loader {
     if (await attempt(context, () => Rows.instance.insert('drinks', row), done: '${d.$1} ${d.$2} logged')) reload();
   }
 
+  /// A drink that isn't on the quick list: cold coffee, a cocktail…
+  Future<void> _otherDrink() async {
+    final v = await showFormSheet(context, title: 'Log a drink', initial: {'kind': 'caffeine'}, fields: const [
+      FormFieldSpec('kind', 'Kind', kind: FieldKind.choice, options: {'caffeine': '☕ Caffeine', 'alcohol': '🍷 Alcohol'}, required: true),
+      FormFieldSpec('label', 'Drink', required: true, hint: 'Cold coffee'),
+      FormFieldSpec('amount', 'Caffeine (mg) or standard drinks', kind: FieldKind.number, required: true, min: 0, max: 2000),
+      FormFieldSpec('drunk_at', 'Time (optional)', kind: FieldKind.time),
+    ]);
+    if (v == null || !mounted) return;
+    final alcohol = v['kind'] == 'alcohol';
+    final row = {
+      'drunk_on': _date,
+      'drunk_at': v['drunk_at'],
+      'kind': v['kind'],
+      'label': '${v['label']}'.trim(),
+      'caffeine_mg': alcohol ? null : v['amount'],
+      'alcohol_units': alcohol ? v['amount'] : null,
+    };
+    if (await attempt(context, () => Rows.instance.insert('drinks', row), done: '${row['label']} logged')) reload();
+  }
+
   Future<void> _toggleFast() async {
     if (_fast == null) {
       final hours = await showModalBottomSheet<int>(
@@ -235,7 +256,10 @@ class _FoodDayState extends State<_FoodDay> with Loader {
             CardTitle('Caffeine & alcohol', trailing: Text('${caffeine.round()} / ${limit.round()} mg${alcohol > 0 ? ' · ${alcohol.toStringAsFixed(1)} units' : ''}', style: TextStyle(color: caffeine > limit ? p.bad : p.muted, fontSize: 12))),
             Bar(limit == 0 ? 0 : caffeine / limit, color: caffeine > limit ? p.bad : const Color(0xFF92400E)),
             const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final d in _quickDrinks) ActionChip(avatar: Text(d.$1), label: Text(d.$2), onPressed: () => _drink(d))]),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final d in _quickDrinks) ActionChip(avatar: Text(d.$1), label: Text(d.$2), onPressed: () => _drink(d)),
+              ActionChip(avatar: const Icon(Icons.add, size: 16), label: const Text('Other'), onPressed: _otherDrink),
+            ]),
             if (_drinks.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
