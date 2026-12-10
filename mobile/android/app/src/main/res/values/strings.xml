@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_habits_desc">Today\'s habits. Tap one to tick it off.</string>
+    <string name="widget_money_desc">What you spent today and this month.</string>
+    <string name="widget_mood_desc">How are you feeling? Check in with one tap.</string>
+</resources>

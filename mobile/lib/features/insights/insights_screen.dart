@@ -15,7 +15,10 @@ import 'insights_calc.dart';
 /// Mood, energy, stress, sleep and spending over 7, 30 or 90 days, compared
 /// with the period before, and patterns across trackers.
 class InsightsScreen extends StatefulWidget {
-  const InsightsScreen({super.key});
+  const InsightsScreen({super.key, this.header});
+
+  /// Set when shown as a bottom tab: these go on top, and there's no app bar.
+  final List<Widget>? header;
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
 }
@@ -80,13 +83,13 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
 
     final spentNow = ds.fold<num>(0, (s, d) => s + (_spent[d] ?? 0));
     final checkins = ds.where((d) => _days[d]?.hasCheckin ?? false).length;
-    return AreaPage(
-      title: 'Insights',
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+    final header = widget.header;
+    final list = RefreshIndicator(
               onRefresh: reload,
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
+              child: ListView(padding: EdgeInsets.fromLTRB(16, header == null ? 4 : 12, 16, header == null ? 40 : 120), children: [
+                ...?header,
+                if (loading && header != null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+                if (!loading) ...[
                 SegmentedButton<int>(
                   segments: const [ButtonSegment(value: 7, label: Text('7 days')), ButtonSegment(value: 30, label: Text('30 days')), ButtonSegment(value: 90, label: Text('90 days'))],
                   selected: {_range},
@@ -118,9 +121,11 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
                 _chart('Energy', BarChart(values: _series(ds, (e) => e.rating('energy')), labels: labels, color: const Color(0xFFF59E0B))),
                 _chart('Stress', BarChart(values: _series(ds, (e) => e.rating('stress')), labels: labels, color: const Color(0xFFEF4444), lowerIsBetter: true)),
                 _chart('Spending', BarChart(values: [for (final d in ds) _spent[d] ?? 0], labels: labels, color: p.accent2, format: (n) => formatMoney(n.round(), _currency))),
+                ],
               ]),
-            ),
-    );
+            );
+    if (header != null) return list;
+    return AreaPage(title: 'Insights', body: loading ? const Center(child: CircularProgressIndicator()) : list);
   }
 
   Widget _chart(String title, Widget chart) => Padding(

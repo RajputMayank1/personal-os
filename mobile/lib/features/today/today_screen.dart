@@ -21,9 +21,12 @@ import '../streaks/streaks.dart';
 import 'coming_up.dart';
 
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key, required this.habits, required this.money});
+  const TodayScreen({super.key, required this.habits, required this.money, this.refresh});
   final HabitsStore habits;
   final MoneyStore money;
+
+  /// Fires when something outside this screen changed today (a check-in from a widget).
+  final Listenable? refresh;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -41,7 +44,15 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   void initState() {
     super.initState();
+    widget.refresh?.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.refresh?.removeListener(_load);
+    _newTask.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {

@@ -1,56 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
 import '../../core/dates.dart';
+import '../../core/focus.dart';
 import '../../core/glass.dart';
+import '../../core/home_widgets.dart';
 import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/reminders.dart';
 import '../../core/server.dart';
 import '../../core/theme.dart';
-import '../../core/ui.dart';
-import '../capture/capture_screen.dart';
-import '../coach/coach_screen.dart';
-import '../connections/connections_screen.dart';
-import '../experiments/experiments_screen.dart';
-import '../family/family_screen.dart';
-import '../fitness/fitness_screen.dart';
-import '../focus/focus_screen.dart';
-import '../food/food_screen.dart';
-import '../goals/goals_screen.dart';
+import '../../data/api.dart';
+import '../../data/supabase_api.dart';
+import '../checkin/checkin_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
-import '../health/health_screen.dart';
-import '../history/history_screen.dart';
 import '../insights/insights_screen.dart';
-import '../journal/journal_screen.dart';
-import '../learn/learn_screen.dart';
-import '../life/life_screen.dart';
-import '../media/media_screen.dart';
-import '../money/money_screen.dart';
 import '../money/money_store.dart';
-import '../money/plan_screen.dart';
 import '../money/transaction_sheet.dart';
-import '../money/wealth_screen.dart';
-import '../notes/notes_screen.dart';
-import '../projects/projects_screen.dart';
-import '../review/review_screen.dart';
+import '../onboarding/focus_screen.dart';
 import '../settings/settings_screen.dart';
-import '../share/share_screen.dart';
-import '../share/wrapped_screen.dart';
 import '../streaks/streaks.dart';
 import '../study/study_lock.dart';
-import '../study/study_screen.dart';
-import '../stuff/stuff_screen.dart';
 import '../tasks/tasks_screen.dart';
-import '../timelog/timelog_screen.dart';
 import '../today/today_screen.dart';
-import '../trackers/trackers_screen.dart';
-import '../travel/travel_screen.dart';
+import 'log_screen.dart';
+import 'me_screen.dart';
 
-/// Signed-in app: a bottom bar with the daily areas, and More for the rest.
-/// Areas switched off in Settings leave the bar and the More hub.
+/// Signed-in app: four tabs (Today, Log, Insights, Me). Everything else lives
+/// in Spaces on Me, and areas switched off leave the app entirely.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.themeMode, this.onSignOut});
   final ValueNotifier<ThemeMode> themeMode;
@@ -60,32 +41,62 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   String _tab = 'today';
+  String _logSection = 'habits';
   final _habits = HabitsStore();
   final _money = MoneyStore();
   final _tasksReload = ValueNotifier(0);
+  final _todayReload = ValueNotifier(0);
   bool _ready = false;
+  bool _askFocus = false;
+  Uri? _pendingWidgetTap;
+  StreamSubscription<Uri?>? _widgetTaps;
+
+  bool get _live => !Config.demo && Config.hasBackend;
+  String get _user => _live ? Supabase.instance.client.auth.currentUser?.id ?? 'me' : 'demo';
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _start();
   }
 
+  /// Older links ask for the tabs that are now Log sections.
   void _onTabRequest() {
     final t = tabRequest.value;
     if (t == null) return;
     tabRequest.value = null;
-    setState(() => _tab = t);
+    _go(t);
   }
+
+  void _go(String t) => setState(() {
+        switch (t) {
+          case 'habits' || 'money' || 'tasks':
+            _tab = 'log';
+            _logSection = t;
+          case 'more':
+            _tab = 'me';
+          default:
+            _tab = t;
+        }
+      });
+
+  void _syncWidgets() => HomeWidgets.schedule(_habits, _money);
 
   Future<void> _start() async {
     tabRequest.addListener(_onTabRequest);
     final pro = Pro.refresh();
-    await Prefs.loadZone();
+    // Areas decide the tabs, and whether to ask what to focus on, so load them first.
+    await Future.wait([Prefs.loadZone(), Prefs.load(widget.themeMode).timeout(const Duration(seconds: 6), onTimeout: () {})]);
+    final open = Config.demo ? Uri.base.queryParameters['open'] : null;
+    final ask = open == null && await FocusOnboarding.shouldAsk(_user);
     if (!mounted) return;
-    setState(() => _ready = true);
+    setState(() {
+      _ready = true;
+      _askFocus = ask;
+    });
     // Streak protection runs once the habits and Pro status are in.
     Future.wait([_habits.load(), pro]).then((_) async {
       final saved = await protectStreaks(_habits.habits, _habits.logs);
@@ -95,7 +106,9 @@ class _HomeShellState extends State<HomeShell> {
       }
     });
     _money.load();
-    Prefs.load(widget.themeMode);
+    _habits.addListener(_syncWidgets);
+    _money.addListener(_syncWidgets);
+    Prefs.hidden.addListener(_syncWidgets);
     // A study session still running locks the app again.
     Reminders.reschedule().whenComplete(() async {
       try {
@@ -103,41 +116,188 @@ class _HomeShellState extends State<HomeShell> {
         if (s != null && mounted) openStudyLock(context, s);
       } catch (_) {}
     });
+    // Home-screen widget taps: the one that opened the app, then any later ones.
+    _pendingWidgetTap = await HomeWidgets.launchedFrom();
+    _widgetTaps = HomeWidgets.clicks.listen((uri) {
+      _pendingWidgetTap = uri;
+      _handleWidgetTap();
+    });
+    _handleWidgetTap();
     // Demo builds can open an area straight away (?open=Study), for screenshots.
-    final open = Config.demo ? Uri.base.queryParameters['open'] : null;
     if (open != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final page = open == 'Settings'
-            ? SettingsScreen(onSignOut: widget.onSignOut)
-            : _MoreScreen(money: _money).sections().expand((s) => s.$2).where((a) => a.title == open).firstOrNull?.page();
+        final page = open == 'Settings' ? SettingsScreen(onSignOut: widget.onSignOut) : pageByTitle(open, _money);
         if (page != null && mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => page));
       });
     }
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving the app is when the widgets most need to be current.
+    if (state == AppLifecycleState.paused && _ready) HomeWidgets.sync(_habits, _money);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     tabRequest.removeListener(_onTabRequest);
+    Prefs.hidden.removeListener(_syncWidgets);
+    _widgetTaps?.cancel();
     _habits.dispose();
     _money.dispose();
     super.dispose();
   }
 
+  Future<void> _focusDone() async {
+    await FocusOnboarding.markDone(_user);
+    if (!mounted) return;
+    setState(() => _askFocus = false);
+    _handleWidgetTap();
+  }
+
+  /// selfstacker://widget/habit?id=…, mood?v=3, expense, checkin, open?to=habits
+  Future<void> _handleWidgetTap() async {
+    final uri = _pendingWidgetTap;
+    if (uri == null || !_ready || _askFocus || !mounted) return;
+    _pendingWidgetTap = null;
+    if (uri.host != 'widget') return;
+    final action = uri.pathSegments.firstOrNull ?? '';
+    final today = todayIso();
+    switch (action) {
+      case 'habit':
+        if (_habits.loading) await _habits.load();
+        final h = _habits.habits.where((h) => h.id == uri.queryParameters['id']).firstOrNull;
+        if (h == null || h.goalValue != null) return _go('habits');
+        if (_habits.logFor(h.id, today)?.status == 'done') return _go('today');
+        _go('today');
+        try {
+          await _habits.setStatus(h, today, 'done');
+          final streak = _habits.streak(h);
+          if (mounted) toast(context, '${h.emoji ?? '✅'} ${h.name} done${streak > 1 ? '. 🔥 $streak in a row!' : '. Nice start!'}');
+        } catch (e) {
+          if (mounted) toast(context, friendlyError(e));
+        }
+      case 'mood':
+        final v = int.tryParse(uri.queryParameters['v'] ?? '');
+        _go('today');
+        if (v != null && v >= 1 && v <= 5) {
+          try {
+            await Api.instance.saveEntry(today, {'mood': v});
+            _todayReload.value++;
+          } catch (e) {
+            if (mounted) toast(context, friendlyError(e));
+          }
+        }
+        await _openCheckin();
+      case 'checkin':
+        _go('today');
+        await _openCheckin();
+      case 'expense':
+        _go('money');
+        if (await showTransactionSheet(context) == true) _money.load();
+      case 'open':
+        _go(uri.queryParameters['to'] ?? 'today');
+    }
+  }
+
+  Future<void> _openCheckin() async {
+    if (!mounted) return;
+    await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckinScreen(date: todayIso())));
+    _todayReload.value++;
+    HomeWidgets.sync(_habits, _money);
+  }
+
+  /// The + on Today: one place to log anything.
+  Future<void> _logSheet() async {
+    final p = context.pal;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text('Log something', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.text))),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 2.3,
+              children: [
+                if (Prefs.shows('money')) _LogChoice('💸', 'Expense', 'expense'),
+                if (Prefs.shows('money')) _LogChoice('💰', 'Income', 'income'),
+                const _LogChoice('🌙', 'Check-in', 'checkin'),
+                const _LogChoice('☑️', 'Task', 'task'),
+                if (Prefs.shows('habits')) const _LogChoice('✅', 'New habit', 'habit'),
+              ],
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'expense' || 'income':
+        if (await showTransactionSheet(context, type: choice) == true) _money.load();
+      case 'checkin':
+        await _openCheckin();
+      case 'task':
+        if (await showTaskSheet(context) == true) {
+          _tasksReload.value++;
+          _todayReload.value++;
+          Reminders.reschedule();
+        }
+      case 'habit':
+        await showAddHabit(context, _habits);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => !_ready
-      ? const Scaffold(backgroundColor: Colors.transparent, body: Aurora(child: Center(child: CircularProgressIndicator())))
-      : ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
+  Widget build(BuildContext context) {
+    if (!_ready) return const Scaffold(backgroundColor: Colors.transparent, body: Aurora(child: Center(child: CircularProgressIndicator())));
+    if (_askFocus) return FocusPickScreen(onDone: _focusDone);
+    return ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
+  }
 
   Widget _build(BuildContext context, Set<String> hidden) {
     final p = context.pal;
+    final sections = logSections(hidden);
+    final section = sections.any((s) => s.$1 == _logSection) ? _logSection : sections.first.$1;
     final tabs = <(String, NavigationDestination, Widget)>[
-      ('today', const NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: 'Today'), TodayScreen(habits: _habits, money: _money)),
-      ('tasks', const NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks'), TasksScreen(reload: _tasksReload)),
-      if (!hidden.contains('habits'))
-        ('habits', const NavigationDestination(icon: Icon(Icons.check_circle_outline), selectedIcon: Icon(Icons.check_circle), label: 'Habits'), HabitsScreen(store: _habits)),
-      if (!hidden.contains('money'))
-        ('money', const NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Money'), MoneyScreen(store: _money)),
-      ('more', const NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view_rounded), label: 'More'), _MoreScreen(money: _money, onSignOut: widget.onSignOut)),
+      (
+        'today',
+        const NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: 'Today'),
+        TodayScreen(habits: _habits, money: _money, refresh: _todayReload),
+      ),
+      (
+        'log',
+        const NavigationDestination(icon: Icon(Icons.edit_note_outlined), selectedIcon: Icon(Icons.edit_note), label: 'Log'),
+        LogScreen(
+          section: section,
+          hidden: hidden,
+          onSection: (s) => setState(() => _logSection = s),
+          habits: _habits,
+          money: _money,
+          tasksReload: _tasksReload,
+        ),
+      ),
+      (
+        'insights',
+        const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Insights'),
+        InsightsScreen(header: [
+          const PageHeader(title: 'Insights', subtitle: 'How your days are really going'),
+          _Deeper(hidden: hidden),
+          const SizedBox(height: 14),
+        ]),
+      ),
+      (
+        'me',
+        const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Me'),
+        MeScreen(money: _money, onSignOut: _signOut),
+      ),
     ];
     var index = tabs.indexWhere((t) => t.$1 == _tab);
     if (index < 0) index = 0;
@@ -145,25 +305,34 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Aurora(child: SafeArea(bottom: false, child: IndexedStack(index: index, children: [for (final t in tabs) t.$3]))),
-      floatingActionButton: tab == 'more'
-          ? null
-          : FloatingActionButton(
-              backgroundColor: p.accent,
-              foregroundColor: p.onAccent,
-              onPressed: () async {
-                if (tab == 'tasks') {
-                  if (await showTaskSheet(context) == true) {
-                    _tasksReload.value++;
-                    Reminders.reschedule();
-                  }
-                  return;
+      floatingActionButton: switch (tab) {
+        'today' => FloatingActionButton(
+            tooltip: 'Log something',
+            backgroundColor: p.accent,
+            foregroundColor: p.onAccent,
+            onPressed: _logSheet,
+            child: const Icon(Icons.add),
+          ),
+        'log' => FloatingActionButton(
+            tooltip: switch (section) { 'habits' => 'New habit', 'money' => 'Add money', _ => 'New task' },
+            backgroundColor: p.accent,
+            foregroundColor: p.onAccent,
+            onPressed: () async {
+              if (section == 'tasks') {
+                if (await showTaskSheet(context) == true) {
+                  _tasksReload.value++;
+                  Reminders.reschedule();
                 }
-                if (tab == 'habits') return showAddHabit(context, _habits);
-                if (!context.mounted) return;
-                if (await showTransactionSheet(context) == true) _money.load();
-              },
-              child: const Icon(Icons.add),
-            ),
+                return;
+              }
+              if (section == 'habits') return showAddHabit(context, _habits);
+              if (!context.mounted) return;
+              if (await showTransactionSheet(context) == true) _money.load();
+            },
+            child: const Icon(Icons.add),
+          ),
+        _ => null,
+      },
       bottomNavigationBar: NavigationBar(
         backgroundColor: p.surface,
         indicatorColor: p.accentSoft,
@@ -173,146 +342,60 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
   }
+
+  void _signOut() {
+    HomeWidgets.clear();
+    widget.onSignOut?.call();
+  }
 }
 
-/// One area on the More hub.
-class _Area {
-  const _Area(this.id, this.emoji, this.title, this.sub, this.colors, this.page);
-  final String? id; // module id, or null when it's always on
-  final String emoji;
-  final String title;
-  final String sub;
-  final List<Color> colors;
-  final Widget Function() page;
-}
-
-class _MoreScreen extends StatelessWidget {
-  const _MoreScreen({required this.money, this.onSignOut});
-  final MoneyStore money;
-  final VoidCallback? onSignOut;
-
-  static const _rose = [Color(0xFFE64980), Color(0xFFF783AC)];
-  static const _green = [Color(0xFF2F9E44), Color(0xFF20C997)];
-  static const _indigo = [Color(0xFF4C6EF5), Color(0xFF7048E8)];
-  static const _amber = [Color(0xFFF08C00), Color(0xFFFFC078)];
-  static const _teal = [Color(0xFF1098AD), Color(0xFF3BC9DB)];
-  static const _violet = [Color(0xFF7048E8), Color(0xFFDA77F2)];
-  static const _slate = [Color(0xFF495057), Color(0xFF868E96)];
-
-  List<(String, List<_Area>)> sections() => [
-        ('Body and mind', [
-          _Area('health', '❤️', 'Health', 'Water, steps, sleep, weight', _rose, () => const HealthScreen()),
-          _Area('food', '🥗', 'Food', 'Meals, caffeine, fasting', _green, () => const FoodScreen()),
-          _Area('focus', '🧠', 'Focus', 'Timer and deep work', _indigo, () => const FocusScreen()),
-          _Area('focus', '🧘', 'Time log', 'Meditation, reading, practice', _violet, () => const TimeLogScreen()),
-          _Area('health', '🏋️', 'Fitness', 'Your workout plan', _amber, () => const FitnessScreen()),
-          _Area('health', '🔗', 'Connected apps', 'Strava and Fitbit', _slate, () => const ConnectionsScreen()),
-          _Area('trackers', '📊', 'Trackers', 'Your own daily trackers', _teal, () => const TrackersScreen()),
-        ]),
-        ('Plan and reflect', [
-          _Area('goals', '🎯', 'Goals', 'Goals and key results', _amber, () => const GoalsScreen()),
-          _Area('projects', '🗂️', 'Projects', 'Bigger work, step by step', _indigo, () => const ProjectsScreen()),
-          _Area('journal', '📖', 'Journal', 'Wins and reflections', _violet, () => const JournalScreen()),
-          _Area('notes', '📝', 'Notes', 'Notes and checklists', _amber, () => const NotesScreen()),
-          _Area('study', '🎓', 'Study', 'Exams, chapters, sessions', _rose, () => const StudyScreen()),
-          _Area('insights', '🧭', 'Coach', 'Life score and next steps', _indigo, () => const CoachScreen()),
-          _Area('insights', '🗓️', 'Review', 'Your week, month, year', _violet, () => const ReviewScreen()),
-          _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
-          _Area('insights', '🧪', 'Experiments', 'Test one change at a time', _green, () => const ExperimentsScreen()),
-          _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
-          _Area(null, '📸', 'Share', 'Your month as a card', _rose, () => const ShareScreen()),
-          _Area(null, '✨', 'Year Wrapped', 'Your year as a story', _violet, () => const WrappedScreen()),
-        ]),
-        ('Money', [
-          _Area('money', '🔁', 'Bills', 'Bills and subscriptions', _rose, () => PlanScreen(currency: money.currency)),
-          _Area('money', '🏦', 'Net worth', 'Savings, debts, assets', _green, () => WealthScreen(currency: money.currency)),
-        ]),
-        ('Life', [
-          _Area('life', '🪪', 'Life admin', 'Renewals and people', _indigo, () => const LifeScreen()),
-          _Area('learn', '📚', 'Learn', 'Books, courses, skills', _amber, () => const LearnScreen()),
-          _Area('media', '🎬', 'Watchlist', 'Movies, shows, games', _violet, () => const MediaScreen()),
-          _Area('travel', '✈️', 'Travel', 'Trips and bucket list', _teal, () => const TravelScreen()),
-          _Area('stuff', '📦', 'Things', 'What you own, cost per use', _slate, () => const StuffScreen()),
-          _Area('family', '🏡', 'Family', 'Shared lists at home', _green, () => const FamilyScreen()),
-        ]),
-      ];
+/// Coach, reviews, Wrapped and the rest, as a row of tiles on Insights.
+class _Deeper extends StatelessWidget {
+  const _Deeper({required this.hidden});
+  final Set<String> hidden;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
-    final email = Config.demo ? 'demo@selfstacker.com' : Supabase.instance.client.auth.currentUser?.email ?? '';
-    void open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-    return ValueListenableBuilder(
-      valueListenable: Prefs.hidden,
-      builder: (context, hidden, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
-        PageHeader(
-          title: 'Everything',
-          subtitle: longDate(todayIso()),
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton.filledTonal(tooltip: 'Search and capture', onPressed: () => open(const CaptureScreen()), icon: const Icon(Icons.search)),
-            const SizedBox(width: 6),
-            IconButton.filledTonal(
-              tooltip: 'Settings',
-              onPressed: () => open(SettingsScreen(onSignOut: onSignOut)),
-              icon: const Icon(Icons.settings_outlined),
-            ),
-          ]),
+    final list = deeperSpaces().where((s) => s.id == null || !hidden.contains(s.id)).toList();
+    return SizedBox(
+      height: 122,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) => SizedBox(
+          width: 128,
+          child: SpaceTile(space: list[i], height: 92, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => list[i].page()))),
         ),
-        for (final (title, areas) in sections())
-          if (areas.any((a) => a.id == null || !hidden.contains(a.id))) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
-              child: Text(title.toUpperCase(), style: TextStyle(color: p.muted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-            ),
-            LayoutBuilder(builder: (context, c) {
-              final shown = areas.where((a) => a.id == null || !hidden.contains(a.id)).toList();
-              final w = (c.maxWidth - 10) / 2;
-              return Wrap(spacing: 10, runSpacing: 10, children: [
-                for (var i = 0; i < shown.length; i++)
-                  // An odd one out spans the row, so the grid never ends on a gap.
-                  SizedBox(width: shown.length.isOdd && i == shown.length - 1 ? c.maxWidth : w, child: _Tile(area: shown[i], onTap: () => open(shown[i].page()))),
-              ]);
-            }),
-            const SizedBox(height: 14),
-          ],
-        GlassCard(
-          onTap: () => open(SettingsScreen(onSignOut: onSignOut)),
-          child: Row(children: [
-            const GradientIcon('⚙️', colors: _slate, size: 40),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Settings', style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
-                Text(email.isEmpty ? 'Profile, goals, areas' : email, style: TextStyle(color: p.muted, fontSize: 12), overflow: TextOverflow.ellipsis),
-              ]),
-            ),
-            Icon(Icons.chevron_right, color: p.muted),
-          ]),
-        ),
-      ]),
+      ),
     );
   }
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({required this.area, required this.onTap});
-  final _Area area;
-  final VoidCallback onTap;
+class _LogChoice extends StatelessWidget {
+  const _LogChoice(this.emoji, this.label, this.value);
+  final String emoji;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return GlassCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: SizedBox(
-        height: 92,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          GradientIcon(area.emoji, colors: area.colors, size: 38),
-          const Spacer(),
-          Text(area.title, style: TextStyle(fontWeight: FontWeight.w700, color: p.text, fontSize: 15)),
-          Text(area.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 11.5)),
-        ]),
+    return Material(
+      color: p.surface2,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.pop(context, value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(children: [
+            Text(emoji, style: const TextStyle(fontSize: 24)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(label, style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 15))),
+          ]),
+        ),
       ),
     );
   }
