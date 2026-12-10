@@ -45,6 +45,7 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Coach | Life score (port of `life-score.ts`) across mind, sleep, body, habits, focus and money, five-week trend, a tip for the weakest areas | the above, `budgets`, `user_settings` |
 | Habit ideas | The web app's 49 ready-made habits in 9 groups; tap to add, set up as they suggest | `habits` |
 | Streak freezes | Long-press any day of a habit: done, skip, use a freeze (2 a month, the database enforces it) or clear | `habit_logs` |
+| Reminders | Evening check-in, morning habits, bills on the day they're due, tasks at their due time; scheduled on the phone, so they work offline (Settings → Reminders) | `recurring_rules`, `tasks` |
 | More | A hub of every area, grouped, hiding the ones you switched off | |
 
 ## Run it
@@ -94,9 +95,9 @@ seed some demo rows in `demo_rows.dart`, then add a tile to the More hub (and to
 Experiments, share cards and the animated Wrapped story, habit challenges and
 templates you share, task tags, Capture, connected health apps, Pro and
 payments, privacy PIN, the AI parts (AI quick log, AI review and AI coach plan;
-the app's own versions work offline), push reminders (needs FCM), and the
+the app's own versions work offline), server-sent push (FCM), and the
 profile's time zone for dates (dates follow the phone's clock). Export and
 account deletion open the website.
 
 Before replacing the TWA on Play: a signed release build workflow using the same
-upload key, and an app icon and splash.
+upload key. The app icon and splash come from the web app's icons.
