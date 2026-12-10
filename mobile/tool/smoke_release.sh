@@ -8,6 +8,11 @@ adb install -r "$APK"
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 30
+# Leave and come back: saving widgets and reminders runs on pause.
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+sleep 15
 adb logcat -d > build/logcat.txt
 echo "---- crash lines ----"
 grep -nE "FATAL EXCEPTION|AndroidRuntime|F libc|F DEBUG|Abort message|$PKG.*(died|crash)|E flutter" build/logcat.txt | head -150

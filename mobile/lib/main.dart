@@ -41,7 +41,7 @@ class _SelfStackerAppState extends State<SelfStackerApp> {
   final _themeMode = ValueNotifier(ThemeMode.system);
   StreamSubscription<AuthState>? _sub;
   bool _signedIn = false;
-  bool _demoIn = false;
+  bool _demoIn = Config.demo && Config.demoSignedIn;
 
   bool get _live => !Config.demo && Config.hasBackend;
 
