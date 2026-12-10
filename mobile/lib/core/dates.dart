@@ -32,6 +32,13 @@ class AppClock {
   /// Wall-clock time in the profile's zone (the phone's own zone until set).
   static DateTime now() => wall(DateTime.now());
 
+  /// The instant (UTC) of a wall-clock time in the profile's zone.
+  static DateTime instant(DateTime wall) {
+    final z = _zone;
+    if (z == null) return DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second).toUtc();
+    return tz.TZDateTime(z, wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second).toUtc();
+  }
+
   /// The wall-clock reading of [instant] in the profile's zone.
   static DateTime wall(DateTime instant) {
     final z = _zone;

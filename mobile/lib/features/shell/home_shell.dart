@@ -36,6 +36,7 @@ import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../streaks/streaks.dart';
 import '../study/study_screen.dart';
+import '../timelog/timelog_screen.dart';
 import '../stuff/stuff_screen.dart';
 import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
@@ -191,6 +192,7 @@ class _MoreScreen extends StatelessWidget {
           _Area('health', '❤️', 'Health', 'Water, steps, sleep, weight', _rose, () => const HealthScreen()),
           _Area('food', '🥗', 'Food', 'Meals, caffeine, fasting', _green, () => const FoodScreen()),
           _Area('focus', '🧠', 'Focus', 'Timer and deep work', _indigo, () => const FocusScreen()),
+          _Area('focus', '🧘', 'Time log', 'Meditation, reading, practice', _violet, () => const TimeLogScreen()),
           _Area('trackers', '📊', 'Trackers', 'Your own daily trackers', _teal, () => const TrackersScreen()),
         ]),
         ('Plan and reflect', [
