@@ -37,6 +37,7 @@ import '../projects/projects_screen.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../streaks/streaks.dart';
+import '../study/study_lock.dart';
 import '../study/study_screen.dart';
 import '../stuff/stuff_screen.dart';
 import '../tasks/tasks_screen.dart';
@@ -92,7 +93,13 @@ class _HomeShellState extends State<HomeShell> {
     });
     _money.load();
     Prefs.load(widget.themeMode);
-    Reminders.reschedule();
+    // A study session still running locks the app again.
+    Reminders.reschedule().whenComplete(() async {
+      try {
+        final s = await runningStudy();
+        if (s != null && mounted) openStudyLock(context, s);
+      } catch (_) {}
+    });
     // Demo builds can open an area straight away (?open=Study), for screenshots.
     final open = Config.demo ? Uri.base.queryParameters['open'] : null;
     if (open != null) {
