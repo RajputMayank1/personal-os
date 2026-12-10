@@ -308,6 +308,16 @@ class DemoRows implements Rows {
     ]);
     add('drinks', [{'drunk_on': t, 'drunk_at': '09:10', 'kind': 'caffeine', 'label': 'Chai', 'caffeine_mg': 40}, {'drunk_on': t, 'drunk_at': '14:30', 'kind': 'caffeine', 'label': 'Coffee', 'caffeine_mg': 95}]);
     add('grocery_items', [{'name': 'Milk', 'quantity': '2 L', 'done': false}, {'name': 'Eggs', 'quantity': '12', 'done': false}, {'name': 'Bananas', 'done': true}]);
+    add('fitness_goals', [{'id': 'fg1', 'goal_text': 'Lose 3 kg before the wedding', 'category': 'lose_weight', 'level': 'intermediate', 'days_per_week': 4, 'minutes': 20, 'start_date': addDays(t, -16), 'end_date': addDays(t, 13), 'active': true}]);
+    add('workout_logs', [for (final d in const [-16, -14, -12, -10, -7, -5, -3]) {'goal_id': 'fg1', 'done_on': addDays(t, d)}]);
+    add('experiments', [
+      {'id': 'ex1', 'title': 'No caffeine after noon', 'change': 'No coffee, tea or energy drinks after 12pm', 'metrics': ['sleep', 'sleep_quality', 'energy'], 'start_date': addDays(t, -8), 'days': 14, 'baseline_days': 14},
+      {'id': 'ex2', 'title': 'No phone in bed', 'change': "Phone stays out of reach once I'm in bed", 'metrics': ['sleep', 'mood'], 'start_date': addDays(t, -40), 'days': 14, 'baseline_days': 14},
+    ]);
+    add('experiment_logs', [
+      for (var i = 0; i < 8; i++) {'experiment_id': 'ex1', 'log_date': addDays(t, -8 + i), 'kept': i != 3},
+      for (var i = 0; i < 14; i++) {'experiment_id': 'ex2', 'log_date': addDays(t, -40 + i), 'kept': i % 5 != 0},
+    ]);
     add('pantry_items', [{'name': 'Rice', 'quantity': 2, 'unit': 'kg', 'low_at': 1}, {'name': 'Atta', 'quantity': 0.5, 'unit': 'kg', 'low_at': 1}, {'name': 'Paneer', 'quantity': 1, 'unit': 'pack', 'expires_on': addDays(t, 2)}]);
   }
 }

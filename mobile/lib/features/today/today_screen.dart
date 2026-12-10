@@ -12,6 +12,7 @@ import '../../data/models.dart';
 import '../../data/supabase_api.dart';
 import '../capture/capture_screen.dart';
 import '../checkin/checkin_screen.dart';
+import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
 import '../money/money_store.dart';
@@ -97,7 +98,12 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  Future<void> _refreshAll() => Future.wait([_load(), widget.habits.load(), widget.money.load()]);
+  Future<void> _refreshAll() {
+    setState(() => _stripKey++);
+    return Future.wait([_load(), widget.habits.load(), widget.money.load()]);
+  }
+
+  int _stripKey = 0;
 
   String get _greeting {
     final h = AppClock.now().hour;
@@ -276,6 +282,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ActionChip(avatar: const Text('🍶'), label: const Text('+500 ml'), onPressed: () => _water(500)),
           if (water > 0) ActionChip(label: const Text('Undo'), onPressed: () => _water(-250)),
         ]),
+        WorkoutStrip(key: ValueKey(_stripKey)),
       ]),
     );
   }

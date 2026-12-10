@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
+import '../fitness/fitness_screen.dart';
 
 /// The evening check-in: one record per day in daily_entries, the same
 /// fields as the web form. Saving again updates the same record.
@@ -88,6 +89,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
         child: _entry == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+                if (widget.date.compareTo(todayIso()) < 0) WorkoutDay(date: widget.date),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('How was today?'),
