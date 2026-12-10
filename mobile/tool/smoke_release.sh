@@ -6,8 +6,11 @@ APK=build/app/outputs/flutter-apk/app-release.apk
 PKG=com.selfstacker.app
 if [ -n "${BUNDLE:-}" ]; then
   # Installs the app bundle the way Play does: split APKs picked for this device.
+  [ -f build/test.jks ] || keytool -genkeypair -keystore build/test.jks -storepass testtest -keypass testtest \
+    -alias test -keyalg RSA -keysize 2048 -validity 1000 -dname CN=test
   java -jar build/bundletool.jar build-apks --bundle=build/app/outputs/bundle/release/app-release.aab \
-    --output=build/app.apks --connected-device --overwrite
+    --output=build/app.apks --connected-device --overwrite \
+    --ks=build/test.jks --ks-pass=pass:testtest --ks-key-alias=test --key-pass=pass:testtest
   java -jar build/bundletool.jar install-apks --apks=build/app.apks
 else
   adb install -r "$APK"
