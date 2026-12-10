@@ -75,3 +75,9 @@ String monthLabel(String date) {
   final d = parseIso(date);
   return '${monthNames[d.month - 1]} ${d.year}';
 }
+
+/// "Tue, 12 Mar".
+String shortDate(String date) {
+  final d = parseIso(date);
+  return '${weekdayShort[d.weekday % 7]}, ${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
+}

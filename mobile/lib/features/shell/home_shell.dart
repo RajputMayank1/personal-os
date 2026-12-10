@@ -12,6 +12,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../capture/capture_screen.dart';
 import '../coach/coach_screen.dart';
+import '../experiments/experiments_screen.dart';
 import '../family/family_screen.dart';
 import '../focus/focus_screen.dart';
 import '../food/food_screen.dart';
@@ -36,9 +37,9 @@ import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../streaks/streaks.dart';
 import '../study/study_screen.dart';
-import '../timelog/timelog_screen.dart';
 import '../stuff/stuff_screen.dart';
 import '../tasks/tasks_screen.dart';
+import '../timelog/timelog_screen.dart';
 import '../today/today_screen.dart';
 import '../trackers/trackers_screen.dart';
 import '../travel/travel_screen.dart';
@@ -204,6 +205,7 @@ class _MoreScreen extends StatelessWidget {
           _Area('insights', '🧭', 'Coach', 'Life score and next steps', _indigo, () => const CoachScreen()),
           _Area('insights', '🗓️', 'Review', 'Your week, month, year', _violet, () => const ReviewScreen()),
           _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
+          _Area('insights', '🧪', 'Experiments', 'Test one change at a time', _green, () => const ExperimentsScreen()),
           _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
         ]),
         ('Money', [

@@ -263,6 +263,8 @@ String friendlyError(Object e) {
     if (e.message.contains('freeze')) return 'No streak freezes left this month';
     if (e.message.contains('today or earlier')) return 'You can only log today or earlier';
     if (e.message.contains('time_entries_one_open')) return 'A timer is already running';
+    if (RegExp('too many', caseSensitive: false).hasMatch(e.message) && e.message.contains('experiment')) return 'You can run up to 3 experiments at once. End one first.';
+    if (e.message.contains('outside')) return "That day isn't part of the experiment";
   }
   return "Couldn't save. Check your connection and try again.";
 }
