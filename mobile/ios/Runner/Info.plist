@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>SelfStacker uses the camera to scan food barcodes and photograph meals for a calorie estimate.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SelfStacker reads a meal photo you pick to estimate its calories.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

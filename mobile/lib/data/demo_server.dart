@@ -1,4 +1,7 @@
 import '../core/dates.dart';
+import '../features/coach/coach_plan_card.dart';
+import '../features/quicklog/parse.dart';
+import 'api.dart';
 
 /// Sample answers for the server's helpers, so the demo build can show every
 /// screen (Wrapped, share cards, the AI helpers) without a backend.
@@ -12,6 +15,74 @@ Future<Map<String, dynamic>> demoServer(String action, Map<String, dynamic> body
       return _wrapped(int.parse(today.substring(0, 4)), today);
     case 'share':
       return _share(today, body['month'] as String?);
+    case 'parse':
+      final parsed = parseLog('${body['text'] ?? ''}', habits: [for (final h in (body['habits'] as List? ?? const [])) HabitRef('${h['id']}', '${h['name']}', '${h['kind']}')]);
+      return {
+        'ok': true,
+        'parsed': {
+          'items': [
+            for (final i in parsed.items) _itemJson(i),
+            for (final u in parsed.unknown) {'kind': 'note', 'text': u, 'source': u},
+          ],
+          'unknown': <String>[],
+        },
+      };
+    case 'coach':
+      final plan = {
+        'summary': 'A steady week: you checked in most days and kept your top habits going. Sleep slipped midweek, and that is the one thing pulling your score down.',
+        'focus': 'Be in bed by 11 on work nights.',
+        'plan': [
+          {'when': 'Mon to Thu', 'area': 'Sleep', 'action': 'Phone on the charger outside the bedroom by 10:30 pm.', 'why': 'Your mood is a point higher after nights with 7+ hours.'},
+          {'when': 'Tue and Thu', 'area': 'Focus', 'action': 'Book one 90-minute deep work block before lunch.', 'why': 'Your best focus days start before noon.'},
+          {'when': 'Weekend', 'area': 'Body', 'action': 'One longer walk or run, 40 minutes or more.', 'why': 'Weeks with a weekend workout have your highest energy.'},
+        ],
+        'insights': [
+          {'title': 'Spending follows short nights', 'body': 'On days after less than 6 hours of sleep you spent about 40% more, mostly on food delivery.'},
+          {'title': 'Reading is sticking', 'body': 'You read on 6 of the last 7 days, your longest run this year.'},
+        ],
+      };
+      final at = DateTime.now().toUtc().toIso8601String();
+      final week = planWeek(today);
+      await Rows.instance.delete('coach_plans', {'week_start': week});
+      await Rows.instance.insert('coach_plans', {'week_start': week, 'plan': plan, 'created_at': at});
+      return {'ok': true, 'plan': plan, 'at': at};
+    case 'review':
+      final end = '${body['end']}';
+      const text = 'You showed up for most of the week and it shows. Habits held at 80%, with reading and water the most reliable, and you fit in three workouts.\n\nSleep was the weak spot: two short nights midweek, and your mood dipped the day after each. Spending was calm apart from one food delivery splurge.\n\nNext week, protect your sleep on work nights and keep the morning focus blocks. They were your best hours.';
+      await Rows.instance.delete('weekly_reviews', {'week_end': end});
+      await Rows.instance.insert('weekly_reviews', {'week_end': end, 'body': text});
+      return {'ok': true, 'message': 'Written'};
+    case 'food':
+      final photo = body['image'] != null;
+      return {
+        'ok': true,
+        'estimate': {
+          'description': photo ? 'Dal, rice, 2 rotis and salad' : '${body['text']}',
+          'items': [
+            {'name': 'Dal', 'portion': '1 bowl', 'grams': 200, 'calories': 210, 'protein_g': 12, 'carbs_g': 30, 'fat_g': 5, 'qty': 1},
+            {'name': 'Rice', 'portion': '1 cup', 'grams': 160, 'calories': 210, 'protein_g': 4, 'carbs_g': 46, 'fat_g': 0.5, 'qty': 1},
+            {'name': 'Roti', 'portion': '2 medium', 'grams': 80, 'calories': 240, 'protein_g': 8, 'carbs_g': 44, 'fat_g': 4, 'qty': 1},
+          ],
+          'calories': 660,
+          'protein_g': 24,
+          'carbs_g': 120,
+          'fat_g': 9.5,
+          'confidence': 'medium',
+          'note': 'A typical home thali with a medium bowl of dal.',
+        },
+      };
+    case 'barcode':
+      return {
+        'ok': true,
+        'product': {
+          'code': '${body['code']}',
+          'name': 'Masala oats',
+          'brand': 'Sample Foods',
+          'unit': 'g',
+          'per100': {'calories': 380, 'protein_g': 11.2, 'carbs_g': 64, 'fat_g': 8.4},
+          'serving': {'label': '1 pack, 39 g', 'grams': 39},
+        },
+      };
     case 'freeze':
     case 'auto-freeze':
       return {'ok': true};
@@ -207,3 +278,19 @@ Map<String, dynamic> _share(String today, String? month) {
     'name': 'Alex',
   };
 }
+
+Map<String, dynamic> _itemJson(LogItem i) => {
+  'kind': i.kind,
+  'source': i.source,
+  ...switch (i.kind) {
+    'expense' || 'income' => {'amount': i.amount, 'category': i.category, 'description': i.text ?? ''},
+    'water' => {'ml': i.value},
+    'steps' => {'steps': i.value},
+    'weight' => {'kg': i.value},
+    'sleep' => {'bedtime': i.bedtime, 'wake_time': i.wakeTime},
+    'mood' || 'energy' || 'stress' => {'value': i.value},
+    'habit' => {'habitId': i.habitId, 'name': i.text},
+    'task' => {'title': i.text},
+    _ => {'text': i.text},
+  },
+};

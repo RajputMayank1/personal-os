@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/money.dart';
+import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
@@ -118,6 +119,26 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
     if (_end.compareTo(todayIso()) > 0) _end = todayIso();
     _load();
+  }
+
+  bool _writing = false;
+
+  /// The AI's short write-up of the week, saved in the same place as your notes.
+  Future<void> _writeAi() async {
+    setState(() => _writing = true);
+    final r = await Server.call('review', {'end': _range.$2});
+    if (!mounted) return;
+    setState(() => _writing = false);
+    if (r['ok'] == true) {
+      final saved = await Rows.instance.list('weekly_reviews', eq: {'week_end': _range.$2});
+      if (!mounted) return;
+      setState(() {
+        _savedNotes = saved.isEmpty ? null : saved.first['body'] as String?;
+        _notes.text = _savedNotes ?? '';
+      });
+    } else {
+      toast(context, '${r['error'] ?? "Couldn't reach the AI. Please try again."}');
+    }
   }
 
   Future<void> _saveNotes() async {
@@ -316,7 +337,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
         const SizedBox(height: 12),
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const CardTitle('Your notes on the week'),
+            CardTitle(
+              'Your week, in words',
+              trailing: Pro.ai ? TextButton.icon(onPressed: _writing ? null : _writeAi, icon: const Icon(Icons.auto_awesome, size: 16), label: Text(_writing ? 'Writing…' : (_savedNotes == null ? 'Write with AI' : 'Rewrite'))) : null,
+            ),
             TextField(
               controller: _notes,
               minLines: 3,
@@ -325,7 +349,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(hintText: 'What worked? What will you change next week?'),
             ),
-            Align(alignment: Alignment.centerRight, child: FilledButton.tonal(onPressed: _saveNotes, child: const Text('Save'))),
+            Row(children: [
+              Expanded(child: Text(Pro.ai ? 'Write your own, or let the AI write it from your numbers. Your journal isn\'t shared.' : 'What worked, and what will you change?', style: TextStyle(color: p.muted, fontSize: 12))),
+              const SizedBox(width: 8),
+              FilledButton.tonal(onPressed: _saveNotes, child: const Text('Save')),
+            ]),
           ]),
         ),
       ],
