@@ -40,5 +40,9 @@ jobs:
           name: selfstacker-demo-debug-apk
           path: mobile/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
+      # The debug build leaves Gradle and Kotlin daemons holding memory; without this the
+      # release build below can run the runner out of memory and get cancelled.
+      - name: Stop Gradle daemons
+        run: (cd android && ./gradlew --stop) || true
       # A release bundle too (shrunk by R8, debug-signed), to catch release-only problems early.
       - run: flutter build appbundle --release --dart-define=DEMO=true
