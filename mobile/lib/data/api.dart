@@ -55,6 +55,9 @@ abstract class Rows {
 
   Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue});
 
+  /// Rows where any of [columns] contains [q] (case-insensitive).
+  Future<List<Map<String, dynamic>>> search(String table, List<String> columns, String q, {int limit = 6, String? order, bool ascending = false, Map<String, Object?> eq = const {}});
+
   /// Adds [rows] as yours, leaving any already there (same [onConflict] key)
   /// alone. Returns how many were added.
   Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'});

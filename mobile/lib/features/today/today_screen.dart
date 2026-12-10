@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/dates.dart';
+import '../capture/capture_screen.dart';
 import '../../core/glass.dart';
 import '../../core/money.dart';
 import '../../core/prefs.dart';
@@ -99,7 +100,15 @@ class _TodayScreenState extends State<TodayScreen> {
     return RefreshIndicator(
       onRefresh: _refreshAll,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
-        PageHeader(title: _greeting, subtitle: longDate(t)),
+        PageHeader(
+          title: _greeting,
+          subtitle: longDate(t),
+          trailing: IconButton.filledTonal(
+            tooltip: 'Search and capture',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CaptureScreen())),
+            icon: const Icon(Icons.search),
+          ),
+        ),
         if (focus != null && focus.isNotEmpty) ...[
           GlassCard(
             child: Row(children: [

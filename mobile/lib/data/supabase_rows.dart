@@ -30,6 +30,15 @@ class SupabaseRows implements Rows {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> search(String table, List<String> columns, String q, {int limit = 6, String? order, bool ascending = false, Map<String, Object?> eq = const {}}) async {
+    final like = '%$q%';
+    var f = _match(table, _db.from(table).select(), eq).or(columns.map((c) => '$c.ilike.$like').join(','));
+    PostgrestTransformBuilder<List<Map<String, dynamic>>> t = f;
+    if (order != null) t = t.order(order, ascending: ascending);
+    return await t.limit(limit);
+  }
+
+  @override
   Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'}) async {
     final clean = [for (final r in rows) {...r, 'user_id': _uid}];
     final out = await _db.from(table).upsert(clean, onConflict: onConflict, ignoreDuplicates: true).select('user_id');

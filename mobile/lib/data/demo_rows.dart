@@ -52,6 +52,13 @@ class DemoRows implements Rows {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> search(String table, List<String> columns, String q, {int limit = 6, String? order, bool ascending = false, Map<String, Object?> eq = const {}}) async {
+    final rows = await list(table, eq: eq, order: order, ascending: ascending);
+    final needle = q.toLowerCase();
+    return rows.where((r) => columns.any((c) => '${r[c] ?? ''}'.toLowerCase().contains(needle))).take(limit).toList();
+  }
+
+  @override
   Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'}) async {
     final keys = onConflict.split(',').where((k) => k != 'user_id').toList();
     var added = 0;

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
+import '../../core/nav.dart';
+import '../capture/capture_screen.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/prefs.dart';
@@ -62,7 +64,15 @@ class _HomeShellState extends State<HomeShell> {
     _start();
   }
 
+  void _onTabRequest() {
+    final t = tabRequest.value;
+    if (t == null) return;
+    tabRequest.value = null;
+    setState(() => _tab = t);
+  }
+
   Future<void> _start() async {
+    tabRequest.addListener(_onTabRequest);
     await Prefs.loadZone();
     if (!mounted) return;
     setState(() => _ready = true);
@@ -84,6 +94,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    tabRequest.removeListener(_onTabRequest);
     _habits.dispose();
     _money.dispose();
     super.dispose();
@@ -208,11 +219,15 @@ class _MoreScreen extends StatelessWidget {
         PageHeader(
           title: 'Everything',
           subtitle: longDate(todayIso()),
-          trailing: IconButton.filledTonal(
-            tooltip: 'Settings',
-            onPressed: () => open(SettingsScreen(onSignOut: onSignOut)),
-            icon: const Icon(Icons.settings_outlined),
-          ),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton.filledTonal(tooltip: 'Search and capture', onPressed: () => open(const CaptureScreen()), icon: const Icon(Icons.search)),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              tooltip: 'Settings',
+              onPressed: () => open(SettingsScreen(onSignOut: onSignOut)),
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ]),
         ),
         for (final (title, areas) in sections())
           if (areas.any((a) => a.id == null || !hidden.contains(a.id))) ...[
