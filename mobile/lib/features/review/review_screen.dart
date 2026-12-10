@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
+import 'month_extras.dart';
 import 'review_calc.dart';
 
 /// Weekly review and monthly report: how the period went against the one
@@ -294,6 +295,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ]),
         ),
       ],
+      if (_monthly && !_yearly) ...[const SizedBox(height: 12), MonthExtrasCards(key: ValueKey(_range.$1), start: _range.$1, end: _range.$2)],
       if (!_monthly) ...[
         const SizedBox(height: 12),
         GlassCard(
