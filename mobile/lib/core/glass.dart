@@ -49,7 +49,7 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final r = BorderRadius.circular(20);
+    final r = BorderRadius.circular(22);
     return ClipRRect(
       borderRadius: r,
       child: BackdropFilter(
@@ -73,7 +73,7 @@ class CardTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(children: [
-          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: context.pal.text))),
+          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: -0.2, color: context.pal.text))),
           ?trailing,
         ]),
       );
@@ -89,11 +89,11 @@ class Stat extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(fontSize: 12, color: context.pal.muted)),
         const SizedBox(height: 2),
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color ?? context.pal.text)),
+        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: color ?? context.pal.text)),
       ]);
 }
 
-/// Page title with a muted line underneath.
+/// Page title, handwritten, with a muted line above it.
 class PageHeader extends StatelessWidget {
   const PageHeader({super.key, required this.title, this.subtitle, this.trailing});
   final String title;
@@ -106,8 +106,13 @@ class PageHeader extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (subtitle != null) Text(subtitle!, style: TextStyle(color: context.pal.muted, fontSize: 13)),
-              Text(title, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: context.pal.text)),
+              if (subtitle != null) Text(subtitle!.toUpperCase(), style: TextStyle(color: context.pal.muted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1)),
+              const SizedBox(height: 2),
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (r) => LinearGradient(colors: [context.pal.text, Color.lerp(context.pal.text, context.pal.accent2, 0.55)!]).createShader(r),
+                child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: scriptStyle(36, context.pal.text)),
+              ),
             ]),
           ),
           ?trailing,

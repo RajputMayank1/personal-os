@@ -8,9 +8,11 @@ import '../data/api.dart';
 import '../data/models.dart';
 import '../features/habits/habits_store.dart';
 import '../features/money/money_store.dart';
+import '../features/rewards/rewards_store.dart';
 import 'dates.dart';
 import 'money.dart';
 import 'prefs.dart';
+import 'quotes.dart';
 
 /// The Android home-screen widgets: habits, today's spending and a mood
 /// check-in. The app writes a small snapshot whenever its data changes or it
@@ -24,13 +26,67 @@ class HomeWidgets {
   static const habitsWidget = 'com.selfstacker.app.widgets.HabitsWidget';
   static const moneyWidget = 'com.selfstacker.app.widgets.MoneyWidget';
   static const moodWidget = 'com.selfstacker.app.widgets.MoodWidget';
+  static const scoreWidget = 'com.selfstacker.app.widgets.ScoreWidget';
+  static const streakWidget = 'com.selfstacker.app.widgets.StreakWidget';
+  static const tasksWidget = 'com.selfstacker.app.widgets.TasksWidget';
+  static const waterWidget = 'com.selfstacker.app.widgets.WaterWidget';
+  static const quoteWidget = 'com.selfstacker.app.widgets.QuoteWidget';
 
   /// What each widget can add to the home screen: (Android class, emoji, title, blurb).
   static const all = [
+    (scoreWidget, '🌟', 'Life score & level', 'Your score, level, XP and today\'s goals'),
     (habitsWidget, '✅', 'Habits', "Today's habits, one tap to tick"),
+    (tasksWidget, '☑️', 'Top 3', "Today's top 3 tasks, tap to tick"),
+    (streakWidget, '🔥', 'Streak', 'Your check-in streak at a glance'),
+    (waterWidget, '💧', 'Water', 'Glasses today, +1 with one tap'),
     (moneyWidget, '💸', 'Spending', 'Spent today and this month'),
     (moodWidget, '😊', 'Mood', 'Check in with one tap'),
+    (quoteWidget, '🪶', 'Daily quote', 'A short line to start the day, handwritten'),
   ];
+
+  /// What Today knows that the stores don't: life score, level, streak, top 3, water.
+  static Map<String, Object?> _extras = const {};
+
+  /// The values for the score, streak, top-3, water and quote widgets.
+  static Map<String, Object?> extras({required String date, RewardsSnapshot? rewards, int? lifeScore, int? streak, List<Task> tasks = const [], int? waterMl, int? waterGoal}) {
+    final out = <String, Object?>{};
+    out['life_score'] = lifeScore ?? -1;
+    if (rewards != null) {
+      final l = rewards.level;
+      out['level'] = l.level;
+      out['level_title'] = l.title;
+      out['xp_pct'] = (l.progress * 100).round();
+      out['xp_line'] = '${l.toNext} XP to level ${l.level + 1}';
+      out['goals_done'] = rewards.goalsDone;
+      out['goals_total'] = rewards.goals.length;
+      out['game_ready'] = rewards.complete;
+    }
+    out['streak'] = streak ?? 0;
+    out['tasks_total'] = tasks.length;
+    out['tasks_done'] = tasks.where((t) => t.done).length;
+    for (var i = 0; i < 3; i++) {
+      final t = i < tasks.length ? tasks[i] : null;
+      out['task_${i}_id'] = t?.id;
+      out['task_${i}_title'] = t?.title;
+      out['task_${i}_done'] = t?.done ?? false;
+    }
+    final goal = waterGoal ?? 2500;
+    final ml = waterMl ?? 0;
+    String l(int v) => (v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : (v % 100 == 0 ? 1 : 2));
+    out['water_ml'] = ml;
+    out['water_pct'] = goal <= 0 ? 0 : (ml * 100 / goal).round().clamp(0, 100);
+    out['water_text'] = '${l(ml)} of ${l(goal)} L';
+    out['water_on'] = Prefs.shows('health');
+    final (q, by) = quoteFor(date);
+    out['quote'] = q;
+    out['quote_by'] = by;
+    return out;
+  }
+
+  static void setExtras(Map<String, Object?> e, HabitsStore habits, MoneyStore money) {
+    _extras = e;
+    schedule(habits, money);
+  }
 
   static const maxHabits = 4;
 
@@ -91,7 +147,7 @@ class HomeWidgets {
       try {
         mood = (await Api.instance.entry(todayIso())).rating('mood');
       } catch (_) {}
-      final data = snapshot(habits: habits, money: money, mood: mood);
+      final data = {...snapshot(habits: habits, money: money, mood: mood), ..._extras};
       for (final e in data.entries) {
         await HomeWidget.saveWidgetData(e.key, e.value);
       }
@@ -103,6 +159,7 @@ class HomeWidgets {
 
   /// After sign-out: the widgets go back to "Open SelfStacker".
   static Future<void> clear() async {
+    _extras = const {};
     if (!supported) return;
     try {
       await HomeWidget.saveWidgetData<String>('date', null);
