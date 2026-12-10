@@ -20,13 +20,20 @@ class SupabaseRows implements Rows {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, String? gteColumn, String? gteValue}) async {
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue}) async {
     var q = _match(table, _db.from(table).select(), eq);
     if (gteColumn != null && gteValue != null) q = q.gte(gteColumn, gteValue);
     PostgrestTransformBuilder<List<Map<String, dynamic>>> t = q;
     if (order != null) t = t.order(order, ascending: ascending);
-    if (limit != null) t = t.limit(limit);
+    if (limit != null) t = offset > 0 ? t.range(offset, offset + limit - 1) : t.limit(limit);
     return await t;
+  }
+
+  @override
+  Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'}) async {
+    final clean = [for (final r in rows) {...r, 'user_id': _uid}];
+    final out = await _db.from(table).upsert(clean, onConflict: onConflict, ignoreDuplicates: true).select('user_id');
+    return out.length;
   }
 
   @override

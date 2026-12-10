@@ -11,6 +11,7 @@ import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../backup/data_screen.dart';
 import '../pin/pin_lock.dart';
 import '../pro/pro_screen.dart';
 
@@ -152,6 +153,26 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
     await attempt(context, () => Prefs.setHidden(h));
   }
 
+  Future<void> _password() async {
+    final v = await showFormSheet(context, title: 'Change password', saveLabel: 'Change password', fields: const [
+      FormFieldSpec('password', 'New password', kind: FieldKind.secret, required: true, hint: 'At least 8 characters'),
+      FormFieldSpec('again', 'Type it again', kind: FieldKind.secret, required: true),
+    ]);
+    if (v == null || !mounted) return;
+    final pw = '${v['password']}';
+    if (pw.length < 8) return toast(context, 'Use at least 8 characters.');
+    if (pw != v['again']) return toast(context, "Those passwords didn't match.");
+    try {
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: pw));
+      if (mounted) toast(context, 'Password changed');
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      toast(context, RegExp('reauthenticat|recent', caseSensitive: false).hasMatch(e.message) ? 'For safety, sign out and back in, then try again.' : e.message);
+    } catch (_) {
+      if (mounted) toast(context, "Couldn't change it. Please try again.");
+    }
+  }
+
   void _web(String path) => launchUrl(Uri.parse('https://selfstacker.com$path'), mode: LaunchMode.externalApplication);
 
   @override
@@ -285,7 +306,8 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Account'),
-                    _Link(icon: Icons.download_outlined, label: 'Export your data', onTap: () => _web('/settings')),
+                    _Link(icon: Icons.download_outlined, label: 'Your data: export, backup and restore', external: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DataScreen(email: email)))),
+                    if (!Config.demo) _Link(icon: Icons.password_outlined, label: 'Change password', external: false, onTap: _password),
                     _Link(icon: Icons.language, label: 'Open SelfStacker on the web', onTap: () => _web('')),
                     _Link(icon: Icons.privacy_tip_outlined, label: 'Privacy policy', onTap: () => _web('/privacy')),
                     _Link(icon: Icons.delete_outline, label: 'Delete account', color: p.bad, onTap: () => _web('/delete-account')),
@@ -309,7 +331,8 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
 }
 
 class _Link extends StatelessWidget {
-  const _Link({required this.icon, required this.label, required this.onTap, this.color});
+  const _Link({required this.icon, required this.label, required this.onTap, this.color, this.external = true});
+  final bool external;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -323,7 +346,7 @@ class _Link extends StatelessWidget {
       dense: true,
       leading: Icon(icon, color: color ?? p.muted),
       title: Text(label, style: TextStyle(color: color ?? p.text, fontWeight: FontWeight.w500)),
-      trailing: Icon(Icons.open_in_new, size: 16, color: p.muted),
+      trailing: Icon(external ? Icons.open_in_new : Icons.chevron_right, size: external ? 16 : 20, color: p.muted),
       onTap: onTap,
     );
   }

@@ -53,7 +53,11 @@ abstract class Rows {
   /// The signed-in user's id (for shared household rows).
   String get uid;
 
-  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, String? gteColumn, String? gteValue});
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue});
+
+  /// Adds [rows] as yours, leaving any already there (same [onConflict] key)
+  /// alone. Returns how many were added.
+  Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'});
   Future<Map<String, dynamic>> insert(String table, Map<String, dynamic> row);
   Future<void> update(String table, Map<String, Object?> match, Map<String, dynamic> values);
   Future<void> delete(String table, Map<String, Object?> match);

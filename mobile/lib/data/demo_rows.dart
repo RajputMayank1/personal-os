@@ -19,7 +19,7 @@ class DemoRows implements Rows {
   bool _matches(Map<String, dynamic> r, Map<String, Object?> m) => m.entries.every((e) => r[e.key] == e.value);
 
   @override
-  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, String? gteColumn, String? gteValue}) async {
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue}) async {
     var rows = _t(table).where((r) => _matches(r, eq)).where((r) => gteColumn == null || '${r[gteColumn]}'.compareTo(gteValue!) >= 0).map((r) => {...r}).toList();
     if (order != null) {
       rows.sort((a, b) {
@@ -31,6 +31,7 @@ class DemoRows implements Rows {
         return ascending ? c : -c;
       });
     }
+    if (offset > 0) rows = rows.skip(offset).toList();
     if (limit != null && rows.length > limit) rows = rows.sublist(0, limit);
     await Future<void>.delayed(const Duration(milliseconds: 60));
     return rows;
@@ -48,6 +49,18 @@ class DemoRows implements Rows {
     for (final r in _t(table).where((r) => _matches(r, match))) {
       r.addAll(values);
     }
+  }
+
+  @override
+  Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'}) async {
+    final keys = onConflict.split(',').where((k) => k != 'user_id').toList();
+    var added = 0;
+    for (final r in rows) {
+      if (_t(table).any((x) => keys.every((k) => x[k] == r[k]))) continue;
+      _t(table).add({...r});
+      added++;
+    }
+    return added;
   }
 
   @override

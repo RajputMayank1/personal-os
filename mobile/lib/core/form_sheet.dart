@@ -4,7 +4,7 @@ import 'dates.dart';
 import 'glass.dart';
 import 'theme.dart';
 
-enum FieldKind { text, longText, number, date, choice, toggle, time }
+enum FieldKind { text, longText, number, date, choice, toggle, time, secret }
 
 /// One input in a [showFormSheet].
 class FormFieldSpec {
@@ -62,7 +62,7 @@ class _FormSheetState extends State<_FormSheet> {
     for (final f in widget.fields) {
       dynamic v;
       switch (f.kind) {
-        case FieldKind.text || FieldKind.longText:
+        case FieldKind.text || FieldKind.longText || FieldKind.secret:
           final s = _c(f).text.trim();
           v = s.isEmpty ? null : s;
         case FieldKind.number:
@@ -118,13 +118,16 @@ class _FormSheetState extends State<_FormSheet> {
 
   Widget _field(FormFieldSpec f, Palette p) {
     switch (f.kind) {
-      case FieldKind.text || FieldKind.longText || FieldKind.number:
+      case FieldKind.text || FieldKind.longText || FieldKind.number || FieldKind.secret:
         return TextField(
           controller: _c(f),
+          obscureText: f.kind == FieldKind.secret,
+          autocorrect: f.kind != FieldKind.secret,
+          enableSuggestions: f.kind != FieldKind.secret,
           autofocus: f == widget.fields.first && widget.initial.isEmpty,
           minLines: f.kind == FieldKind.longText ? 3 : 1,
           maxLines: f.kind == FieldKind.longText ? 8 : 1,
-          textCapitalization: f.kind == FieldKind.number ? TextCapitalization.none : TextCapitalization.sentences,
+          textCapitalization: f.kind == FieldKind.number || f.kind == FieldKind.secret ? TextCapitalization.none : TextCapitalization.sentences,
           keyboardType: f.kind == FieldKind.number ? TextInputType.numberWithOptions(decimal: f.decimals) : null,
           decoration: InputDecoration(labelText: f.label, hintText: f.hint, suffixText: f.suffix, alignLabelWithHint: true),
         );
