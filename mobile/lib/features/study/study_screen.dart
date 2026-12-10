@@ -8,6 +8,8 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import 'exam_templates.dart';
+import 'study_lock.dart';
 
 const stages = ['To do', 'Studied', 'Practised', 'Revised'];
 
@@ -78,7 +80,25 @@ class _StudyScreenState extends State<StudyScreen> with Loader {
   Map<String, dynamic>? get _running => _sessions.where((s) => s['status'] == 'running').firstOrNull;
 
   Future<void> _newExam() async {
-    final v = await showFormSheet(context, title: 'New exam', fields: const [
+    final picked = await showModalBottomSheet<String>(context: context, isScrollControlled: true, builder: (_) => const _TemplatePicker());
+    if (picked == null || !mounted) return;
+    if (picked == 'custom') return _customExam();
+    final t = examTemplates.firstWhere((x) => x.key == picked);
+    final date = await showDatePicker(
+      context: context,
+      helpText: 'Exam date (optional)',
+      cancelText: 'Skip',
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 3 * 365)),
+    );
+    if (!mounted) return;
+    final subjects = [for (final s in t.subjects) {'name': s.name, 'chapters': s.chapters}];
+    final ok = await attempt(context, () => Rows.instance.rpc('create_exam', {'p_name': t.name, 'p_template': t.key, 'p_date': date == null ? null : isoDate(date), 'p_subjects': subjects}), done: 'Added ${t.name}');
+    if (ok) reload();
+  }
+
+  Future<void> _customExam() async {
+    final v = await showFormSheet(context, title: 'Your own exam', fields: const [
       FormFieldSpec('name', 'Exam', required: true, hint: 'Boards, JEE, semester finals…'),
       FormFieldSpec('date', 'Date', kind: FieldKind.date),
       FormFieldSpec('subjects', 'Subjects and chapters', kind: FieldKind.longText, required: true, hint: 'One subject per line:\nPhysics: Motion, Waves, Optics\nMaths: Algebra, Calculus'),
@@ -90,34 +110,15 @@ class _StudyScreenState extends State<StudyScreen> with Loader {
   }
 
   Future<void> _start() async {
-    final v = await showFormSheet(context, title: 'Study session', saveLabel: 'Start', fields: const [
-      FormFieldSpec('intent', 'What will you cover?', hint: 'Waves: finish the numericals'),
-      FormFieldSpec('planned_min', 'For', kind: FieldKind.choice, options: {'25': '25 min', '50': '50 min', '90': '90 min', '120': '2 hours'}),
-    ], initial: {'planned_min': '50'});
-    if (v == null || !mounted) return;
-    final ok = await attempt(context, () => Rows.instance.insert('study_sessions', {
-          'intent': v['intent'],
-          'planned_min': int.parse(v['planned_min'] as String),
-          'started_at': DateTime.now().toUtc().toIso8601String(),
-          'status': 'running',
-        }));
-    if (ok) reload();
+    final started = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, builder: (_) => StartStudySheet(exams: _exams, chapters: _chapters));
+    if (started == null || !mounted) return;
+    await openStudyLock(context, started);
+    reload();
   }
 
-  Future<void> _stop(Map<String, dynamic> s) async {
-    final mins = DateTime.now().toUtc().difference(DateTime.parse(s['started_at'] as String)).inMinutes.clamp(0, 600);
-    final planned = asNum(s['planned_min']);
-    final ok = await attempt(
-      context,
-      () => Rows.instance.update('study_sessions', {'id': s['id']}, {
-        'ended_at': DateTime.now().toUtc().toIso8601String(),
-        'status': mins >= planned ? 'done' : 'early',
-        'focus_min': mins,
-        'goal_met': mins >= planned,
-      }),
-      done: 'Logged $mins min of study',
-    );
-    if (ok) reload();
+  Future<void> _resume(Map<String, dynamic> s) async {
+    await openStudyLock(context, s);
+    reload();
   }
 
   @override
@@ -135,7 +136,7 @@ class _StudyScreenState extends State<StudyScreen> with Loader {
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
                 if (running != null)
-                  _RunningCard(session: running, onStop: () => _stop(running))
+                  _RunningCard(session: running, onStop: () => _resume(running))
                 else
                   GlassCard(
                     child: Row(children: [
@@ -186,7 +187,7 @@ class _RunningCard extends StatelessWidget {
         boxShadow: [BoxShadow(color: p.accent2.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Studying', style: TextStyle(color: Colors.white70, fontSize: 13)),
+        const Text('Studying · app locked', style: TextStyle(color: Colors.white70, fontSize: 13)),
         Text('$mins of $planned min', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         if (session['intent'] != null) Text('${session['intent']}', style: const TextStyle(color: Colors.white)),
         const SizedBox(height: 12),
@@ -197,7 +198,7 @@ class _RunningCard extends StatelessWidget {
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF3B5BDB)), onPressed: onStop, child: const Text('Finish')),
+          child: FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF3B5BDB)), onPressed: onStop, child: const Text('Back to session')),
         ),
       ]),
     );
@@ -380,6 +381,207 @@ class _ExamScreenState extends State<ExamScreen> with Loader {
                 const SizedBox(height: 10),
               ],
             ]),
+    );
+  }
+}
+
+class _TemplatePicker extends StatelessWidget {
+  const _TemplatePicker();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    Widget tile(String emoji, String name, String blurb, String key, {bool dashed = false}) => GlassCard(
+          padding: const EdgeInsets.all(12),
+          onTap: () => Navigator.pop(context, key),
+          child: Row(children: [
+            Text(emoji, style: const TextStyle(fontSize: 24)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
+                Text(blurb, style: TextStyle(color: p.muted, fontSize: 12)),
+              ]),
+            ),
+          ]),
+        );
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.75,
+      maxChildSize: 0.95,
+      builder: (_, controller) => ListView(controller: controller, padding: const EdgeInsets.fromLTRB(16, 16, 16, 24), children: [
+        Text('Add an exam', style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.w700)),
+        Text('Start from a syllabus and edit it any time.', style: TextStyle(color: p.muted, fontSize: 13)),
+        const SizedBox(height: 12),
+        for (final t in examTemplates) Padding(padding: const EdgeInsets.only(bottom: 8), child: tile(t.emoji, t.name, t.blurb, t.key)),
+        tile('✍️', 'Your own exam', 'Type your subjects and chapters', 'custom'),
+      ]),
+    );
+  }
+}
+
+/// Pick what to study, for how long and in what rhythm, then lock the app.
+class StartStudySheet extends StatefulWidget {
+  const StartStudySheet({super.key, required this.exams, required this.chapters, this.presetChapter});
+  final List<Map<String, dynamic>> exams;
+  final Map<String, List<Map<String, dynamic>>> chapters;
+  final String? presetChapter;
+  @override
+  State<StartStudySheet> createState() => _StartStudySheetState();
+}
+
+class _StartStudySheetState extends State<StartStudySheet> {
+  static const _lengths = [25, 50, 90, 120, 180];
+  static const _rhythms = [(label: 'No breaks', work: null, brk: null), (label: '25 + 5', work: 25, brk: 5), (label: '50 + 10', work: 50, brk: 10), (label: '90 + 15', work: 90, brk: 15)];
+  String? _exam, _subject, _chapter;
+  List<Map<String, dynamic>> _subjects = [];
+  final _intent = TextEditingController();
+  final _custom = TextEditingController();
+  int _length = 120, _rhythm = 2;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final all = widget.chapters.values.expand((x) => x);
+    final preset = all.where((c) => c['id'] == widget.presetChapter).firstOrNull;
+    _exam = preset?['exam_id'] as String? ?? widget.exams.firstOrNull?['id'] as String?;
+    _subject = preset?['subject_id'] as String?;
+    _chapter = preset?['id'] as String?;
+    _loadSubjects();
+  }
+
+  Future<void> _loadSubjects() async {
+    if (_exam == null) return setState(() => _subjects = []);
+    try {
+      final r = await Rows.instance.list('exam_subjects', eq: {'exam_id': _exam}, order: 'sort_order');
+      if (mounted) setState(() => _subjects = r);
+    } catch (_) {}
+  }
+
+  int get _minutes => _custom.text.isNotEmpty ? int.tryParse(_custom.text) ?? 0 : _length;
+
+  Future<void> _go() async {
+    final minutes = _minutes;
+    if (minutes < 5 || minutes > 600) return toast(context, 'Pick between 5 and 600 minutes');
+    final r = _rhythms[_rhythm];
+    final breaks = r.work != null && minutes > r.work!;
+    setState(() => _saving = true);
+    Map<String, dynamic>? row;
+    final ok = await attempt(context, () async {
+      final open = await Api.instance.runningTimer();
+      if (open != null) await Api.instance.stopTimer(open.id);
+      final intent = _intent.text.trim();
+      row = await Rows.instance.insert('study_sessions', {
+        'planned_min': minutes,
+        'work_min': breaks ? r.work : null,
+        'break_min': breaks ? r.brk : null,
+        'intent': intent.isEmpty ? null : (intent.length > 140 ? intent.substring(0, 140) : intent),
+        'chapter_id': _chapter,
+        'subject_id': _subject,
+        'exam_id': _exam,
+        'started_at': DateTime.now().toUtc().toIso8601String(),
+        'status': 'running',
+      });
+    });
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) Navigator.pop(context, row);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final chs = [for (final c in widget.chapters[_exam] ?? const <Map<String, dynamic>>[]) if (c['subject_id'] == _subject) c];
+    Widget label(String t) => Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(t, style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w600)));
+    DropdownButtonFormField<String?> drop(String hint, String? value, List<(String?, String)> items, ValueChanged<String?>? on) => DropdownButtonFormField<String?>(
+          initialValue: value,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: hint, isDense: true),
+          items: [for (final (v, l) in items) DropdownMenuItem(value: v, child: Text(l, overflow: TextOverflow.ellipsis))],
+          onChanged: on,
+        );
+    final m = _minutes;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Extreme study', style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            if (widget.exams.isNotEmpty) ...[
+              drop('Exam', _exam, [(null, 'No exam'), for (final e in widget.exams) (e['id'] as String, '${e['name']}')], (v) {
+                setState(() {
+                  _exam = v;
+                  _subject = null;
+                  _chapter = null;
+                });
+                _loadSubjects();
+              }),
+              const SizedBox(height: 8),
+              drop('Subject', _subject, [(null, 'Any subject'), for (final s in _subjects) (s['id'] as String, '${s['name']}')], _exam == null ? null : (v) => setState(() {
+                    _subject = v;
+                    _chapter = null;
+                  })),
+              const SizedBox(height: 8),
+              drop('Chapter', _chapter, [
+                (null, 'Any chapter'),
+                for (final c in chs) (c['id'] as String, '${c['weak'] == true ? '⚑ ' : ''}${c['name']} · ${stages[asNum(c['stage']).toInt()]}'),
+              ], _subject == null ? null : (v) => setState(() => _chapter = v)),
+            ],
+            const SizedBox(height: 8),
+            TextField(controller: _intent, maxLength: 140, decoration: const InputDecoration(labelText: 'What will you finish?', hintText: 'e.g. 30 PYQs of Kinematics')),
+            label('How long'),
+            Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              for (final l in _lengths)
+                ChoiceChip(
+                  label: Text(l < 60 ? '$l min' : '${l ~/ 60 == l / 60 ? l ~/ 60 : l / 60} h'),
+                  selected: _custom.text.isEmpty && _length == l,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() {
+                    _length = l;
+                    _custom.clear();
+                  }),
+                ),
+              SizedBox(
+                width: 110,
+                child: TextField(
+                  controller: _custom,
+                  keyboardType: TextInputType.number,
+                  maxLength: 3,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(isDense: true, counterText: '', hintText: 'Other (min)'),
+                ),
+              ),
+            ]),
+            label('Rhythm (focus + break, in minutes)'),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final (i, r) in _rhythms.indexed) ChoiceChip(label: Text(r.label), selected: _rhythm == i, showCheckmark: false, onSelected: (_) => setState(() => _rhythm = i)),
+            ]),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFF4F46E5), Color(0xFFDB2777)]),
+                  boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 6))],
+                ),
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: _saving ? null : _go,
+                  icon: const Icon(Icons.lock, size: 18),
+                  label: Text(_saving ? 'Locking…' : 'Lock the app and study for ${m >= 60 && m % 60 == 0 ? '${m ~/ 60} h' : '$m min'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text('Everything else in the app is locked until the time is up. Leaving the app is counted, and giving up takes a 3-second hold.', style: TextStyle(color: p.muted, fontSize: 12)),
+          ]),
+        ),
+      ),
     );
   }
 }

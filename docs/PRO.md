@@ -1,6 +1,6 @@
 # SelfStacker Pro (paid plan)
 
-Pro is sold on the website through **Razorpay** (UPI Autopay, cards, net banking). The Google Play app never shows a buy button (Play only allows Play Billing for in-app subscriptions), but anyone who bought Pro on the website gets it in the app automatically, because Pro belongs to the account.
+Pro is sold on the website through **Razorpay** (UPI Autopay, cards, net banking). The current Play app (the TWA wrapper) never shows a buy button, but anyone who bought Pro on the website gets it in the app automatically, because Pro belongs to the account. The native Flutter app (`mobile/`) sells Pro through **Google Play Billing** (product `selfstacker_pro`), checked on the server by `/api/play/verify` and kept in sync by `/api/play/notify`. Setup steps are in [FLUTTER_RELEASE.md](FLUTTER_RELEASE.md).
 
 Everything ships **switched off**: until you set `PRO_GATING=on`, every feature stays open to everyone.
 
@@ -95,4 +95,4 @@ on conflict (user_id) do update set provider = 'manual', status = 'active', pro_
 - `subscriptions` holds one row per user; Pro is on while `pro_until` is in the future. Users can only read their own row; only the server (service role) writes it, from signature-checked Razorpay responses and webhooks.
 - Each renewal moves `pro_until` to the end of the new period plus 2 days' grace. Cancelling, a failed renewal or a halted mandate never removes time already paid for.
 - The Play app is recognised by its `android-app://` referrer or `?app=play` in the start URL (see `android/twa-manifest.json`), and hides the buy button there.
-- Selling inside the Play app would need Google Play Billing (15% fee) through the Digital Goods API. That can be added later without changing how Pro is stored (`provider = 'play'`).
+- The native Flutter app sells Pro with Google Play Billing (15% fee) and stores it as `provider = 'play'` in the same `subscriptions` table. See [FLUTTER_RELEASE.md](FLUTTER_RELEASE.md).

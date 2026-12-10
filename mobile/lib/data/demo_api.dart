@@ -224,7 +224,7 @@ class DemoApi implements Api {
 
   @override
   Future<TimeEntry> startTimer({required String label, bool deep = true, int? plannedMin}) async {
-    final e = TimeEntry(id: _next(), label: label, startedAt: DateTime.now(), deep: deep, plannedMin: plannedMin);
+    final e = TimeEntry(id: _next(), label: label, startedAt: AppClock.now(), deep: deep, plannedMin: plannedMin);
     _time.insert(0, e);
     return e;
   }
@@ -234,6 +234,6 @@ class DemoApi implements Api {
     final i = _time.indexWhere((e) => e.id == id);
     if (i < 0) return;
     final o = _time[i];
-    _time[i] = TimeEntry(id: o.id, label: o.label, startedAt: o.startedAt, endedAt: DateTime.now(), deep: o.deep, plannedMin: o.plannedMin);
+    _time[i] = TimeEntry(id: o.id, label: o.label, startedAt: o.startedAt, endedAt: AppClock.now(), deep: o.deep, plannedMin: o.plannedMin);
   }
 }

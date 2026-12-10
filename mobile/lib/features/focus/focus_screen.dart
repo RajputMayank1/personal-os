@@ -35,7 +35,7 @@ class _FocusScreenState extends State<FocusScreen> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       final r = _running;
       if (r == null) return;
-      if (r.plannedMin != null && DateTime.now().difference(r.startedAt).inSeconds >= r.plannedMin! * 60) {
+      if (r.plannedMin != null && AppClock.now().difference(r.startedAt).inSeconds >= r.plannedMin! * 60) {
         _stop(finished: true);
       } else {
         setState(() {});
@@ -159,7 +159,7 @@ class _FocusScreenState extends State<FocusScreen> {
       ]);
 
   Widget _runningView(Palette p, TimeEntry r) {
-    final secs = DateTime.now().difference(r.startedAt).inSeconds;
+    final secs = AppClock.now().difference(r.startedAt).inSeconds;
     final planned = r.plannedMin == null ? null : r.plannedMin! * 60;
     final shown = planned == null ? secs : (planned - secs).clamp(0, planned);
     final mm = (shown ~/ 60).toString().padLeft(2, '0'), ss = (shown % 60).toString().padLeft(2, '0');

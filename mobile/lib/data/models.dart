@@ -1,3 +1,5 @@
+import '../core/dates.dart';
+
 // Rows from the existing Supabase tables (see supabase/migrations at the repo root).
 
 num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
@@ -54,9 +56,26 @@ class Habit {
     this.timeOfDay = 'any',
     this.goalValue,
     this.goalUnit,
-  });
+    this.perWeek,
+    this.moneyPerDay,
+    this.autoFrom,
+    this.goalId,
+    this.challengeId,
+    Map<String, dynamic>? props,
+  }) : props = props ?? {};
   final String id;
   final String name;
+
+  /// Your own column values (habit sheet), keyed by column id.
+  final Map<String, dynamic> props;
+  /// "3 times a week": any day counts, and the streak is in weeks.
+  final int? perWeek;
+  /// Money saved (quit) or saved by doing it (build) each day it's kept.
+  final num? moneyPerDay;
+  /// Ticked off by another area: workout, focus, reading, steps or water (a database trigger does it).
+  final String? autoFrom;
+  final String? goalId;
+  final String? challengeId;
   final String? emoji;
   final String kind;
   final int days;
@@ -66,7 +85,9 @@ class Habit {
   final num? goalValue;
   final String? goalUnit;
 
-  bool isDue(String date, int bit) => date.compareTo(startDate) >= 0 && (days & (1 << bit)) != 0;
+  bool isDue(String date, int bit) => date.compareTo(startDate) >= 0 && (perWeek != null || (days & (1 << bit)) != 0);
+
+  static const columns = 'id,name,emoji,kind,days,start_date,color,time_of_day,goal_value,goal_unit,per_week,money_per_day,auto_from,goal_id,challenge_id,props';
 
   factory Habit.fromRow(Map<String, dynamic> r) => Habit(
         id: r['id'] as String,
@@ -79,6 +100,12 @@ class Habit {
         timeOfDay: (r['time_of_day'] as String?) ?? 'any',
         goalValue: _nn(r['goal_value']),
         goalUnit: r['goal_unit'] as String?,
+        perWeek: (r['per_week'] as num?)?.toInt(),
+        moneyPerDay: _nn(r['money_per_day']),
+        autoFrom: r['auto_from'] as String?,
+        goalId: r['goal_id'] as String?,
+        challengeId: r['challenge_id'] as String?,
+        props: r['props'] is Map ? Map<String, dynamic>.from(r['props'] as Map) : null,
       );
 
   Map<String, dynamic> toInsert() => {
@@ -91,6 +118,10 @@ class Habit {
         'time_of_day': timeOfDay,
         'goal_value': goalValue,
         'goal_unit': goalUnit,
+        'per_week': perWeek,
+        'money_per_day': moneyPerDay,
+        'auto_from': kind == 'quit' ? null : autoFrom,
+        'goal_id': kind == 'quit' ? null : goalId,
       };
 }
 
@@ -200,15 +231,15 @@ class TimeEntry {
   final bool deep;
   final int? plannedMin;
 
-  int get minutes => ((endedAt ?? DateTime.now()).difference(startedAt).inSeconds / 60).round();
+  int get minutes => ((endedAt ?? AppClock.now()).difference(startedAt).inSeconds / 60).round();
 
   static const columns = 'id,label,started_at,ended_at,deep,planned_min';
 
   factory TimeEntry.fromRow(Map<String, dynamic> r) => TimeEntry(
         id: r['id'] as String,
         label: r['label'] as String,
-        startedAt: DateTime.parse(r['started_at'] as String).toLocal(),
-        endedAt: r['ended_at'] == null ? null : DateTime.parse(r['ended_at'] as String).toLocal(),
+        startedAt: AppClock.wall(DateTime.parse(r['started_at'] as String)),
+        endedAt: r['ended_at'] == null ? null : AppClock.wall(DateTime.parse(r['ended_at'] as String)),
         deep: r['deep'] == true,
         plannedMin: (r['planned_min'] as num?)?.toInt(),
       );

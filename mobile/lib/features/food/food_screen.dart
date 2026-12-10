@@ -1,14 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/dates.dart';
 import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
+import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../pro/pro_gate.dart';
+import '../weight/weight_goal_card.dart';
 import 'common_foods.dart';
+import 'food_ai.dart';
 
 const _meals = {'breakfast': 'Breakfast', 'lunch': 'Lunch', 'dinner': 'Dinner', 'snack': 'Snack'};
 const _mealEmoji = {'breakfast': '🍳', 'lunch': '🍛', 'dinner': '🍽️', 'snack': '🍎'};
@@ -83,13 +88,28 @@ class _FoodDayState extends State<_FoodDay> with Loader {
   }
 
   Future<void> _addMeal([Map<String, dynamic>? m]) async {
-    final h = DateTime.now().hour;
+    final h = AppClock.now().hour;
     final guess = h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 19 ? 'snack' : 'dinner';
     Map<String, dynamic> initial = m ?? {'meal': guess};
+    MealDraft? draft;
     if (m == null) {
-      final picked = await showModalBottomSheet<(String, num, num, num, num)?>(context: context, isScrollControlled: true, builder: (_) => const _FoodPicker());
+      final picked = await showModalBottomSheet<Object?>(context: context, isScrollControlled: true, builder: (_) => const _FoodPicker());
       if (!mounted) return;
-      if (picked != null) initial = {'meal': guess, 'description': picked.$1, 'calories': picked.$2, 'protein_g': picked.$3, 'carbs_g': picked.$4, 'fat_g': picked.$5};
+      if (picked is (String, num, num, num, num)) initial = {'meal': guess, 'description': picked.$1, 'calories': picked.$2, 'protein_g': picked.$3, 'carbs_g': picked.$4, 'fat_g': picked.$5};
+      if (picked is String && picked != 'barcode' && !requirePro(context, 'ai')) return;
+      if (picked is String) {
+        final ask = switch (picked) {
+          'camera' => estimateFromPhoto(context, ImageSource.camera),
+          'gallery' => estimateFromPhoto(context, ImageSource.gallery),
+          'text' => estimateFromText(context),
+          _ => scanBarcode(context),
+        };
+        draft = await ask;
+        if (!mounted) return;
+        if (draft == null) return;
+        initial = {'meal': guess, ...draft.initial};
+        if (draft.note != null) toast(context, draft.note!);
+      }
     }
     if (!mounted) return;
     final v = await showFormSheet(context, title: m == null ? 'Log a meal' : 'Edit meal', initial: initial, fields: const [
@@ -101,7 +121,7 @@ class _FoodDayState extends State<_FoodDay> with Loader {
       FormFieldSpec('fat_g', 'Fat', kind: FieldKind.number, suffix: 'g', min: 0, max: 1000),
     ], onDelete: m == null ? null : () => Rows.instance.delete('meals', {'id': m['id']}));
     if (v == null || !mounted) return reload();
-    if (await attempt(context, () => m == null ? Rows.instance.insert('meals', {...v, 'eaten_on': _date, 'source': 'manual'}) : Rows.instance.update('meals', {'id': m['id']}, v))) reload();
+    if (await attempt(context, () => m == null ? Rows.instance.insert('meals', {...v, 'eaten_on': _date, 'source': draft?.source ?? 'manual', 'items': ?draft?.items}) : Rows.instance.update('meals', {'id': m['id']}, v))) reload();
   }
 
   Future<void> _drink((String, String, String, num) d) async {
@@ -115,6 +135,27 @@ class _FoodDayState extends State<_FoodDay> with Loader {
       'alcohol_units': d.$3 == 'alcohol' ? d.$4 : null,
     };
     if (await attempt(context, () => Rows.instance.insert('drinks', row), done: '${d.$1} ${d.$2} logged')) reload();
+  }
+
+  /// A drink that isn't on the quick list: cold coffee, a cocktail…
+  Future<void> _otherDrink() async {
+    final v = await showFormSheet(context, title: 'Log a drink', initial: {'kind': 'caffeine'}, fields: const [
+      FormFieldSpec('kind', 'Kind', kind: FieldKind.choice, options: {'caffeine': '☕ Caffeine', 'alcohol': '🍷 Alcohol'}, required: true),
+      FormFieldSpec('label', 'Drink', required: true, hint: 'Cold coffee'),
+      FormFieldSpec('amount', 'Caffeine (mg) or standard drinks', kind: FieldKind.number, required: true, min: 0, max: 2000),
+      FormFieldSpec('drunk_at', 'Time (optional)', kind: FieldKind.time),
+    ]);
+    if (v == null || !mounted) return;
+    final alcohol = v['kind'] == 'alcohol';
+    final row = {
+      'drunk_on': _date,
+      'drunk_at': v['drunk_at'],
+      'kind': v['kind'],
+      'label': '${v['label']}'.trim(),
+      'caffeine_mg': alcohol ? null : v['amount'],
+      'alcohol_units': alcohol ? v['amount'] : null,
+    };
+    if (await attempt(context, () => Rows.instance.insert('drinks', row), done: '${row['label']} logged')) reload();
   }
 
   Future<void> _toggleFast() async {
@@ -215,7 +256,10 @@ class _FoodDayState extends State<_FoodDay> with Loader {
             CardTitle('Caffeine & alcohol', trailing: Text('${caffeine.round()} / ${limit.round()} mg${alcohol > 0 ? ' · ${alcohol.toStringAsFixed(1)} units' : ''}', style: TextStyle(color: caffeine > limit ? p.bad : p.muted, fontSize: 12))),
             Bar(limit == 0 ? 0 : caffeine / limit, color: caffeine > limit ? p.bad : const Color(0xFF92400E)),
             const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final d in _quickDrinks) ActionChip(avatar: Text(d.$1), label: Text(d.$2), onPressed: () => _drink(d))]),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final d in _quickDrinks) ActionChip(avatar: Text(d.$1), label: Text(d.$2), onPressed: () => _drink(d)),
+              ActionChip(avatar: const Icon(Icons.add, size: 16), label: const Text('Other'), onPressed: _otherDrink),
+            ]),
             if (_drinks.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -232,6 +276,8 @@ class _FoodDayState extends State<_FoodDay> with Loader {
         ),
         const SizedBox(height: 12),
         _fastCard(p),
+        const SizedBox(height: 12),
+        WeightGoalCard(onChanged: reload),
       ]),
     );
   }
@@ -297,6 +343,22 @@ class _FoodPickerState extends State<_FoodPicker> {
         child: Column(children: [
           TextField(autofocus: true, onChanged: (v) => setState(() => _q = v), decoration: const InputDecoration(hintText: 'Search 40+ common foods', prefixIcon: Icon(Icons.search))),
           const SizedBox(height: 6),
+          if (Pro.ai) ...[
+            Row(children: [
+              Expanded(child: _Quick(icon: Icons.photo_camera_outlined, label: 'Snap it', onTap: () => Navigator.pop(context, 'camera'))),
+              const SizedBox(width: 8),
+              Expanded(child: _Quick(icon: Icons.photo_library_outlined, label: 'From photos', onTap: () => Navigator.pop(context, 'gallery'))),
+              const SizedBox(width: 8),
+              Expanded(child: _Quick(icon: Icons.auto_awesome_outlined, label: 'Describe it', onTap: () => Navigator.pop(context, 'text'))),
+            ]),
+            const SizedBox(height: 6),
+          ],
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text('Scan a barcode'),
+            subtitle: Pro.pro ? null : const Text('Part of Pro'),
+            onTap: () => Pro.pro ? Navigator.pop(context, 'barcode') : openPro(context),
+          ),
           ListTile(leading: const Icon(Icons.edit_note), title: const Text('Type it in yourself'), onTap: () => Navigator.pop(context)),
           Expanded(
             child: ListView(children: [
@@ -312,6 +374,27 @@ class _FoodPickerState extends State<_FoodPicker> {
           ),
         ]),
       ),
+    );
+  }
+}
+
+class _Quick extends StatelessWidget {
+  const _Quick({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Column(children: [
+        Icon(icon, color: p.accent),
+        const SizedBox(height: 6),
+        Text(label, style: TextStyle(color: p.text, fontSize: 12, fontWeight: FontWeight.w600)),
+      ]),
     );
   }
 }

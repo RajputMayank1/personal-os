@@ -91,6 +91,47 @@ class Reminders {
     }
   }
 
+  /// Study session alerts at given moments (break, back to focus, done). Replaces earlier ones.
+  static Future<void> studyAlerts(List<(DateTime, String, String)> items) async {
+    if (!supported || Config.demo) return;
+    try {
+      await _init();
+      await cancelStudy();
+      var id = 2000;
+      final now = DateTime.now();
+      for (final (at, title, body) in items.take(60)) {
+        if (at.isAfter(now)) await _once(id++, tz.TZDateTime.from(at, tz.local), title, body);
+      }
+    } catch (e) {
+      debugPrint('Study alerts not scheduled: $e');
+    }
+  }
+
+  /// A one-off nudge after [delay], with its own id so it can be called off.
+  static Future<void> nudge(Duration delay, String title, String body) async {
+    if (!supported || Config.demo) return;
+    try {
+      await _init();
+      await _once(2099, tz.TZDateTime.from(DateTime.now().add(delay), tz.local), title, body);
+    } catch (_) {}
+  }
+
+  static Future<void> cancelNudge() async {
+    if (!supported || !_ready) return;
+    try {
+      await _plugin.cancel(id: 2099);
+    } catch (_) {}
+  }
+
+  static Future<void> cancelStudy() async {
+    if (!supported || !_ready) return;
+    for (var id = 2000; id < 2100; id++) {
+      try {
+        await _plugin.cancel(id: id);
+      } catch (_) {}
+    }
+  }
+
   static tz.TZDateTime _at(String date, String hhmm) {
     final d = parseIso(date);
     return tz.TZDateTime(tz.local, d.year, d.month, d.day, int.parse(hhmm.substring(0, 2)), int.parse(hhmm.substring(3, 5)));

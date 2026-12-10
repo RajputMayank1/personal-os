@@ -4,15 +4,20 @@ import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/money.dart';
 import '../../core/prefs.dart';
+import '../../core/server.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
+import '../capture/capture_screen.dart';
 import '../checkin/checkin_screen.dart';
+import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
 import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
+import '../streaks/streaks.dart';
 import 'coming_up.dart';
 
 class TodayScreen extends StatefulWidget {
@@ -29,6 +34,8 @@ class _TodayScreenState extends State<TodayScreen> {
   DailyEntry? _today;
   DailyEntry? _yesterday;
   List<Task> _tasks = [];
+  CheckinStreak? _streak;
+  bool _freezeHidden = false;
   final _newTask = TextEditingController();
 
   @override
@@ -49,15 +56,57 @@ class _TodayScreenState extends State<TodayScreen> {
         _yesterday = r[2] as DailyEntry;
         _tasks = r[3] as List<Task>;
       });
+      _loadStreak();
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
   }
 
-  Future<void> _refreshAll() => Future.wait([_load(), widget.habits.load(), widget.money.load()]);
+  Future<void> _loadStreak() async {
+    final t = todayIso();
+    final since = addDays(t, -400);
+    try {
+      final r = await Future.wait([
+        Rows.instance.list('daily_entries', gteColumn: 'entry_date', gteValue: since),
+        Rows.instance.list('checkin_freezes', gteColumn: 'freeze_date', gteValue: since),
+      ]);
+      final logged = {for (final e in r[0]) if (hasCheckin(e)) '${e['entry_date']}'};
+      final frozen = {for (final f in r[1]) '${f['freeze_date']}'};
+      if (mounted) setState(() => _streak = checkinStreak(logged, frozen, t, checkinFreezes()));
+    } catch (_) {}
+  }
+
+  Future<void> _freeze(CheckinStreak s) async {
+    final ok = await attempt(context, () => Rows.instance.insert('checkin_freezes', {'freeze_date': s.freezable}), done: 'Streak frozen ❄️ ${s.saves} ${s.saves == 1 ? 'day' : 'days'} and counting');
+    if (ok) {
+      setState(() => _freezeHidden = true);
+      _loadStreak();
+    }
+  }
+
+  String _short(String d) {
+    final x = parseIso(d);
+    return '${x.day} ${monthNames[x.month - 1].substring(0, 3)}';
+  }
+
+  Widget _snow(Widget child) {
+    const sky = Color(0xFF0EA5E9);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(color: sky.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(18), border: Border.all(color: sky.withValues(alpha: 0.3))),
+      child: Row(children: [const Icon(Icons.ac_unit, color: sky, size: 18), const SizedBox(width: 10), Expanded(child: child)]),
+    );
+  }
+
+  Future<void> _refreshAll() {
+    setState(() => _stripKey++);
+    return Future.wait([_load(), widget.habits.load(), widget.money.load()]);
+  }
+
+  int _stripKey = 0;
 
   String get _greeting {
-    final h = DateTime.now().hour;
+    final h = AppClock.now().hour;
     final name = _profile?.name.split(' ').first ?? '';
     final hello = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     return name.isEmpty ? hello : '$hello, $name';
@@ -99,7 +148,34 @@ class _TodayScreenState extends State<TodayScreen> {
     return RefreshIndicator(
       onRefresh: _refreshAll,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
-        PageHeader(title: _greeting, subtitle: longDate(t)),
+        PageHeader(
+          title: _greeting,
+          subtitle: '${longDate(t)}${(_streak?.streak ?? 0) > 0 ? ' · ${_streak!.streak}-day check-in streak' : ''}',
+          trailing: IconButton.filledTonal(
+            tooltip: 'Search and capture',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CaptureScreen())),
+            icon: const Icon(Icons.search),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: streakSaved,
+          builder: (context, saved, _) => saved == null || !saved.any
+              ? const SizedBox.shrink()
+              : Padding(padding: const EdgeInsets.only(bottom: 12), child: _snow(Text(saved.message, style: TextStyle(color: p.text, fontSize: 13)))),
+        ),
+        if (_streak?.freezable != null && !_freezeHidden) ...[
+          _snow(Row(children: [
+            Expanded(
+              child: Text(
+                'No check-in on ${_short(_streak!.freezable!)}. A freeze keeps your ${_streak!.saves}-day streak (${_streak!.left} left this month${!Pro.pro && _streak!.left <= 1 ? ', Pro has more' : ''}).',
+                style: TextStyle(color: p.text, fontSize: 13),
+              ),
+            ),
+            TextButton(onPressed: () => _freeze(_streak!), child: const Text('Use a freeze')),
+            IconButton(visualDensity: VisualDensity.compact, onPressed: () => setState(() => _freezeHidden = true), icon: Icon(Icons.close, size: 18, color: p.muted)),
+          ])),
+          const SizedBox(height: 12),
+        ],
         if (focus != null && focus.isNotEmpty) ...[
           GlassCard(
             child: Row(children: [
@@ -206,6 +282,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ActionChip(avatar: const Text('🍶'), label: const Text('+500 ml'), onPressed: () => _water(500)),
           if (water > 0) ActionChip(label: const Text('Undo'), onPressed: () => _water(-250)),
         ]),
+        WorkoutStrip(key: ValueKey(_stripKey)),
       ]),
     );
   }

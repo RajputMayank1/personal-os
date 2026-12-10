@@ -9,8 +9,10 @@ import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../insights/insights_screen.dart';
+import '../pro/pro_gate.dart';
 import '../review/review_screen.dart';
 import 'coach_calc.dart';
+import 'coach_plan_card.dart';
 
 /// Your life score for the week across six areas, how it's moving, and what
 /// to work on next. Worked out on the phone from what you log.
@@ -74,9 +76,13 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
     final p = context.pal;
     return AreaPage(
       title: 'Coach',
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 60), children: _body(p))),
+      body: ProGate(
+        feature: 'coach',
+        detail: 'A weekly plan and insights from everything you log, and one life score for your week across mind, sleep, body, habits, focus and money.',
+        child: loading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 60), children: _body(p))),
+      ),
     );
   }
 
@@ -153,6 +159,8 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
             ),
         ]),
       ),
+      const SizedBox(height: 12),
+      const CoachPlanCard(),
       const SizedBox(height: 12),
       GlassCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

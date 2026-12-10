@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
+import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
+import '../streaks/streaks.dart';
 import 'habit_calc.dart';
 import 'habit_colors.dart';
-import 'habit_tile.dart';
-import 'habits_store.dart';
+import 'habit_detail_screen.dart';
 import 'habit_ideas.dart';
 import 'habit_ideas_screen.dart';
+import 'habit_tile.dart';
+import 'habits_store.dart';
 
 class HabitsScreen extends StatelessWidget {
   const HabitsScreen({super.key, required this.store});
@@ -57,8 +60,10 @@ class HabitsScreen extends StatelessWidget {
               if (store.habits.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('Tap a day to tick it, long-press a day to skip it or use a streak freeze 🧊.', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
+                  child: Text('Tap a day to tick it, long-press a day to skip it or use a streak freeze 🧊. Tap a habit for its calendar.', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
                 ),
+              const SizedBox(height: 8),
+              HabitMoreLinks(store: store),
             ],
           ),
         );
@@ -88,8 +93,8 @@ class _HabitRow extends StatelessWidget {
             ListTile(
               leading: const Text('🧊', style: TextStyle(fontSize: 22)),
               title: const Text('Use a streak freeze'),
-              subtitle: Text('${(2 - usedThisMonth).clamp(0, 2)} of 2 left this month. Keeps your streak without counting as done.'),
-              enabled: usedThisMonth < 2 || current == 'freeze',
+              subtitle: Text('${(habitFreezes() - usedThisMonth).clamp(0, habitFreezes())} of ${habitFreezes()} left this month. Keeps your streak without counting as done.'),
+              enabled: usedThisMonth < habitFreezes() || current == 'freeze',
               onTap: () => Navigator.pop(context, 'freeze'),
             ),
           ListTile(leading: Icon(Icons.redo, color: p.muted), title: const Text('Skip'), subtitle: const Text('Breaks the streak, but honestly'), onTap: () => Navigator.pop(context, 'skip')),
@@ -118,18 +123,26 @@ class _HabitRow extends StatelessWidget {
           Text(habit.emoji ?? '•', style: const TextStyle(fontSize: 22)),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: GestureDetector(
+             behavior: HitTestBehavior.opaque,
+             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HabitDetailScreen(habit: habit, store: store))),
+             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(habit.name, style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
               Text(
-                [describeDays(habit.days), timeOfDayLabels[habit.timeOfDay]!, if (store.streak(habit) > 0) '🔥 ${store.streak(habit)} day streak'].join(' · '),
+                [describeDays(habit.days, habit.perWeek), timeOfDayLabels[habit.timeOfDay]!, if (store.streak(habit) > 0) '🔥 ${store.streak(habit)} ${habit.perWeek != null ? 'week' : 'day'} streak'].join(' · '),
                 style: TextStyle(fontSize: 12, color: p.muted),
               ),
-            ]),
+             ]),
+            ),
           ),
           PopupMenuButton<String>(
             icon: Icon(Icons.more_vert, color: p.muted),
             onSelected: (v) async {
-              if (v == 'archive') {
+              if (v == 'open') {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => HabitDetailScreen(habit: habit, store: store)));
+              } else if (v == 'edit') {
+                showAddHabit(context, store, edit: habit);
+              } else if (v == 'archive') {
                 try {
                   await store.archive(habit);
                   if (context.mounted) toast(context, 'Archived. Its history is kept.');
@@ -138,7 +151,11 @@ class _HabitRow extends StatelessWidget {
                 }
               }
             },
-            itemBuilder: (_) => const [PopupMenuItem(value: 'archive', child: Text('Archive'))],
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'open', child: Text('Calendar and stats')),
+              PopupMenuItem(value: 'edit', child: Text('Edit')),
+              PopupMenuItem(value: 'archive', child: Text('Archive')),
+            ],
           ),
         ]),
         const SizedBox(height: 10),
@@ -259,15 +276,24 @@ class TodayHabits extends StatelessWidget {
 
 const _emojis = ['💧', '🚶', '🏃', '📖', '🧘', '💪', '🥗', '😴', '✍️', '🧹', '💰', '🚭', '🍬', '📵', '🎯', '🌱'];
 
-Future<void> showAddHabit(BuildContext context, HabitsStore store, {HabitIdea? idea, String? color}) {
-  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => _AddHabitSheet(store: store, idea: idea, color: color));
+Future<void> showAddHabit(BuildContext context, HabitsStore store, {HabitIdea? idea, String? color, Habit? edit}) {
+  return showModalBottomSheet(context: context, isScrollControlled: true, builder: (_) => _AddHabitSheet(store: store, idea: idea, color: color, edit: edit));
 }
 
+const autoFromChoices = {
+  'workout': 'A workout',
+  'focus': 'Focus time',
+  'reading': 'Pages read',
+  'steps': 'Steps',
+  'water': 'Water',
+};
+
 class _AddHabitSheet extends StatefulWidget {
-  const _AddHabitSheet({required this.store, this.idea, this.color});
+  const _AddHabitSheet({required this.store, this.idea, this.color, this.edit});
   final HabitsStore store;
   final HabitIdea? idea;
   final String? color;
+  final Habit? edit;
   @override
   State<_AddHabitSheet> createState() => _AddHabitSheetState();
 }
@@ -281,11 +307,33 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
   String _time = 'any';
   String _color = 'blue';
   int _days = 127;
+  int? _perWeek;
+  String? _autoFrom;
+  String? _goalId;
+  final _money = TextEditingController();
+  List<Map<String, dynamic>> _goals = [];
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    Rows.instance.list('goals', eq: {'status': 'active'}).then((g) => mounted ? setState(() => _goals = g) : null).catchError((_) {});
+    final e = widget.edit;
+    if (e != null) {
+      _name.text = e.name;
+      _emoji = e.emoji ?? _emoji;
+      _kind = e.kind;
+      _time = e.timeOfDay;
+      _color = habitColorNames.contains(e.color) ? e.color! : _color;
+      _days = e.days;
+      _perWeek = e.perWeek;
+      _autoFrom = e.autoFrom;
+      _goalId = e.goalId;
+      if (e.goalValue != null) _goal.text = '${e.goalValue}';
+      if (e.goalUnit != null) _unit.text = e.goalUnit!;
+      if (e.moneyPerDay != null) _money.text = '${e.moneyPerDay}';
+      return;
+    }
     final i = widget.idea;
     if (i == null) return;
     _name.text = i.name;
@@ -301,25 +349,35 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) return toast(context, 'Give the habit a name');
-    if (_days == 0) return toast(context, 'Pick at least one day');
+    if (_days == 0 && _perWeek == null) return toast(context, 'Pick at least one day');
     final goal = num.tryParse(_goal.text.trim());
+    final money = num.tryParse(_money.text.trim());
     setState(() => _busy = true);
     try {
-      await widget.store.add(Habit(
-        id: '',
+      final h = Habit(
+        id: widget.edit?.id ?? '',
         name: name.length > 60 ? name.substring(0, 60) : name,
         emoji: _emoji,
         kind: _kind,
         days: _days,
-        startDate: todayIso(),
+        startDate: widget.edit?.startDate ?? todayIso(),
         color: _color,
         timeOfDay: _time,
         goalValue: goal != null && goal > 0 ? goal : null,
         goalUnit: goal != null && goal > 0 && _unit.text.trim().isNotEmpty ? _unit.text.trim() : null,
-      ));
+        perWeek: _kind == 'quit' ? null : _perWeek,
+        moneyPerDay: money != null && money > 0 ? money : null,
+        autoFrom: _autoFrom,
+        goalId: _goalId,
+      );
+      if (widget.edit != null) {
+        await widget.store.update(h);
+      } else {
+        await widget.store.add(h);
+      }
       if (mounted) {
         Navigator.pop(context);
-        toast(context, 'Added “$name”');
+        toast(context, widget.edit != null ? 'Saved' : 'Added “$name”');
       }
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
@@ -335,7 +393,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 20),
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text('New habit', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.text)),
+          Text(widget.edit != null ? 'Edit habit' : 'New habit', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: p.text)),
           const SizedBox(height: 14),
           TextField(controller: _name, autofocus: true, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name', hintText: 'Read 10 pages')),
           const SizedBox(height: 12),
@@ -362,16 +420,30 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
             onSelectionChanged: (s) => setState(() => _kind = s.first),
           ),
           const SizedBox(height: 12),
-          Text('Days', style: TextStyle(color: p.muted, fontSize: 12)),
-          const SizedBox(height: 6),
-          Wrap(spacing: 6, children: [
-            for (final d in [1, 2, 3, 4, 5, 6, 0])
-              FilterChip(
-                label: Text(weekdayShort[d]),
-                selected: _days & (1 << d) != 0,
-                onSelected: (_) => setState(() => _days ^= (1 << d)),
-              ),
-          ]),
+          if (_kind == 'build') ...[
+            SegmentedButton<bool>(
+              segments: const [ButtonSegment(value: false, label: Text('On set days')), ButtonSegment(value: true, label: Text('Times a week'))],
+              selected: {_perWeek != null},
+              onSelectionChanged: (v) => setState(() => _perWeek = v.first ? 3 : null),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (_perWeek != null && _kind == 'build') ...[
+            Text('How many times a week, on any days', style: TextStyle(color: p.muted, fontSize: 12)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, children: [for (var n = 1; n <= 6; n++) ChoiceChip(label: Text('$n×'), selected: _perWeek == n, onSelected: (_) => setState(() => _perWeek = n))]),
+          ] else ...[
+            Text('Days', style: TextStyle(color: p.muted, fontSize: 12)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, children: [
+              for (final d in [1, 2, 3, 4, 5, 6, 0])
+                FilterChip(
+                  label: Text(weekdayShort[d]),
+                  selected: _days & (1 << d) != 0,
+                  onSelected: (_) => setState(() => _days ^= (1 << d)),
+                ),
+            ]),
+          ],
           const SizedBox(height: 12),
           Text('Time of day', style: TextStyle(color: p.muted, fontSize: 12)),
           const SizedBox(height: 6),
@@ -396,8 +468,32 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
             const SizedBox(width: 10),
             Expanded(child: TextField(controller: _unit, decoration: const InputDecoration(labelText: 'Unit', hintText: 'min'))),
           ]),
+          if (_kind == 'build') ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              initialValue: _autoFrom,
+              decoration: const InputDecoration(labelText: 'Tick it off for me when I log…', helperText: 'Uses the daily goal above when its unit fits (min, pages, steps, glasses, L).'),
+              items: [const DropdownMenuItem<String?>(value: null, child: Text('Nothing (I’ll tick it)')), for (final e in autoFromChoices.entries) DropdownMenuItem<String?>(value: e.key, child: Text(e.value))],
+              onChanged: (v) => setState(() => _autoFrom = v),
+            ),
+            if (_goals.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                initialValue: _goals.any((g) => g['id'] == _goalId) ? _goalId : null,
+                decoration: const InputDecoration(labelText: 'Towards a goal'),
+                items: [const DropdownMenuItem<String?>(value: null, child: Text('No goal')), for (final g in _goals) DropdownMenuItem<String?>(value: '${g['id']}', child: Text('🎯 ${g['title']}', overflow: TextOverflow.ellipsis))],
+                onChanged: (v) => setState(() => _goalId = v),
+              ),
+            ],
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _money,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: _kind == 'quit' ? 'What it costs you a day' : 'Money it saves you a day (optional)', helperText: 'Each day you keep it, that much counts as saved.'),
+          ),
           const SizedBox(height: 18),
-          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Adding…' : 'Add habit')),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : widget.edit != null ? 'Save' : 'Add habit')),
         ]),
       ),
     );

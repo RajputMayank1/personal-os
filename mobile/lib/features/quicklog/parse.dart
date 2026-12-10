@@ -375,3 +375,33 @@ Parsed parseLog(String input, {List<HabitRef> habits = const []}) {
   ];
   return Parsed(kept, unknown);
 }
+
+/// Reads the AI's answer (the website's Parsed shape) into the same items.
+Parsed parsedFromJson(Map<String, dynamic> j) {
+  LogItem? item(Map m) {
+    final s = '${m['source'] ?? ''}';
+    num? n(String k) => m[k] as num?;
+    String t(String k) => '${m[k] ?? ''}';
+    final it = switch ('${m['kind']}') {
+      'expense' || 'income' => LogItem('${m['kind']}', amount: n('amount') ?? 0, category: t('category'), text: t('description')),
+      'water' => LogItem('water', value: n('ml')),
+      'steps' => LogItem('steps', value: n('steps')),
+      'weight' => LogItem('weight', value: n('kg')),
+      'sleep' => LogItem('sleep', bedtime: m['bedtime'] as String?, wakeTime: m['wake_time'] as String?),
+      'mood' || 'energy' || 'stress' => LogItem('${m['kind']}', value: n('value')),
+      'workout' => LogItem('workout', text: t('text')),
+      'habit' => LogItem('habit', habitId: t('habitId'), text: t('name')),
+      'task' => LogItem('task', text: t('title')),
+      'win' || 'grateful' || 'note' => LogItem('${m['kind']}', text: t('text')),
+      _ => null,
+    };
+    if (it == null) return null;
+    if ((it.kind == 'water' || it.kind == 'steps' || it.kind == 'weight' || it.kind == 'mood' || it.kind == 'energy' || it.kind == 'stress') && it.value == null) return null;
+    return it.withSource(s);
+  }
+
+  return Parsed(
+    [for (final m in (j['items'] as List? ?? const [])) if (m is Map) ?item(m)],
+    [for (final u in (j['unknown'] as List? ?? const [])) '$u'],
+  );
+}

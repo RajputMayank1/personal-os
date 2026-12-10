@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
+import '../../core/dates.dart';
 import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
 import '../../core/prefs.dart';
@@ -10,6 +11,10 @@ import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../backup/data_screen.dart';
+import '../pin/pin_lock.dart';
+import '../pro/pro_screen.dart';
+import '../streaks/streak_settings.dart';
 
 const _currencies = {'INR': '₹ Indian rupee', 'USD': '\$ US dollar', 'EUR': '€ Euro', 'GBP': '£ British pound', 'AED': 'AED UAE dirham', 'SGD': 'S\$ Singapore dollar', 'AUD': 'A\$ Australian dollar', 'CAD': 'C\$ Canadian dollar', 'JPY': '¥ Japanese yen'};
 const _zones = {
@@ -114,7 +119,10 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
       'timezone': _profile['timezone'] ?? 'Asia/Kolkata',
     });
     if (v == null || !mounted) return;
-    if (await attempt(context, () => Rows.instance.update('profiles', {}, v), done: 'Saved. Some screens update next time you open them.')) reload();
+    if (await attempt(context, () => Rows.instance.update('profiles', {}, v), done: 'Saved. Some screens update next time you open them.')) {
+      AppClock.setZone(v['timezone'] as String?);
+      reload();
+    }
   }
 
   Future<void> _editGoals() async {
@@ -144,6 +152,26 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
     final h = {...Prefs.hidden.value};
     on ? h.remove(id) : h.add(id);
     await attempt(context, () => Prefs.setHidden(h));
+  }
+
+  Future<void> _password() async {
+    final v = await showFormSheet(context, title: 'Change password', saveLabel: 'Change password', fields: const [
+      FormFieldSpec('password', 'New password', kind: FieldKind.secret, required: true, hint: 'At least 8 characters'),
+      FormFieldSpec('again', 'Type it again', kind: FieldKind.secret, required: true),
+    ]);
+    if (v == null || !mounted) return;
+    final pw = '${v['password']}';
+    if (pw.length < 8) return toast(context, 'Use at least 8 characters.');
+    if (pw != v['again']) return toast(context, "Those passwords didn't match.");
+    try {
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: pw));
+      if (mounted) toast(context, 'Password changed');
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      toast(context, RegExp('reauthenticat|recent', caseSensitive: false).hasMatch(e.message) ? 'For safety, sign out and back in, then try again.' : e.message);
+    } catch (_) {
+      if (mounted) toast(context, "Couldn't change it. Please try again.");
+    }
   }
 
   void _web(String path) => launchUrl(Uri.parse('https://selfstacker.com$path'), mode: LaunchMode.externalApplication);
@@ -196,6 +224,21 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 ),
                 const SizedBox(height: 12),
                 GlassCard(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProScreen())),
+                  child: Row(children: [
+                    const GradientIcon('✦', colors: [Color(0xFF7048E8), Color(0xFFAE3EC9)], size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('SelfStacker Pro', style: TextStyle(fontWeight: FontWeight.w700, color: p.text)),
+                        Text('Coach, AI, streak protection and more. No ads, ever.', style: TextStyle(color: p.muted, fontSize: 12)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right, color: p.muted),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Appearance'),
                     ValueListenableBuilder(
@@ -236,6 +279,10 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 const SizedBox(height: 12),
                 _remindersCard(context),
                 const SizedBox(height: 12),
+                const PinSettingsCard(),
+                const SizedBox(height: 12),
+                const StreakSettingsCard(),
+                const SizedBox(height: 12),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Areas'),
@@ -262,7 +309,8 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Account'),
-                    _Link(icon: Icons.download_outlined, label: 'Export your data', onTap: () => _web('/settings')),
+                    _Link(icon: Icons.download_outlined, label: 'Your data: export, backup and restore', external: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DataScreen(email: email)))),
+                    if (!Config.demo) _Link(icon: Icons.password_outlined, label: 'Change password', external: false, onTap: _password),
                     _Link(icon: Icons.language, label: 'Open SelfStacker on the web', onTap: () => _web('')),
                     _Link(icon: Icons.privacy_tip_outlined, label: 'Privacy policy', onTap: () => _web('/privacy')),
                     _Link(icon: Icons.delete_outline, label: 'Delete account', color: p.bad, onTap: () => _web('/delete-account')),
@@ -286,7 +334,8 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
 }
 
 class _Link extends StatelessWidget {
-  const _Link({required this.icon, required this.label, required this.onTap, this.color});
+  const _Link({required this.icon, required this.label, required this.onTap, this.color, this.external = true});
+  final bool external;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -300,7 +349,7 @@ class _Link extends StatelessWidget {
       dense: true,
       leading: Icon(icon, color: color ?? p.muted),
       title: Text(label, style: TextStyle(color: color ?? p.text, fontWeight: FontWeight.w500)),
-      trailing: Icon(Icons.open_in_new, size: 16, color: p.muted),
+      trailing: Icon(external ? Icons.open_in_new : Icons.chevron_right, size: external ? 16 : 20, color: p.muted),
       onTap: onTap,
     );
   }

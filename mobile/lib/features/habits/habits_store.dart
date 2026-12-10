@@ -71,6 +71,16 @@ class HabitsStore extends ChangeNotifier {
     await load();
   }
 
+  Future<void> update(Habit h) async {
+    await Rows.instance.update('habits', {'id': h.id}, h.toInsert()..remove('start_date'));
+    await load();
+  }
+
+  Future<void> restore(String id) async {
+    await Rows.instance.update('habits', {'id': id}, {'archived': false});
+    await load();
+  }
+
   Future<void> archive(Habit h) async {
     await Api.instance.archiveHabit(h.id);
     await load();

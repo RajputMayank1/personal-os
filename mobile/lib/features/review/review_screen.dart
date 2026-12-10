@@ -3,10 +3,15 @@ import 'package:flutter/material.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/money.dart';
+import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
+import '../pro/pro_gate.dart';
+import '../share/share_screen.dart';
+import '../share/wrapped_screen.dart';
+import 'month_extras.dart';
 import 'review_calc.dart';
 
 /// Weekly review and monthly report: how the period went against the one
@@ -117,6 +122,27 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _load();
   }
 
+  bool _writing = false;
+
+  /// The AI's short write-up of the week, saved in the same place as your notes.
+  Future<void> _writeAi() async {
+    if (!requirePro(context, 'ai')) return;
+    setState(() => _writing = true);
+    final r = await Server.call('review', {'end': _range.$2});
+    if (!mounted) return;
+    setState(() => _writing = false);
+    if (r['ok'] == true) {
+      final saved = await Rows.instance.list('weekly_reviews', eq: {'week_end': _range.$2});
+      if (!mounted) return;
+      setState(() {
+        _savedNotes = saved.isEmpty ? null : saved.first['body'] as String?;
+        _notes.text = _savedNotes ?? '';
+      });
+    } else {
+      toast(context, '${r['error'] ?? "Couldn't reach the AI. Please try again."}');
+    }
+  }
+
   Future<void> _saveNotes() async {
     final body = _notes.text.trim();
     if (body.isEmpty || body == _savedNotes) return;
@@ -139,6 +165,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final title = _yearly ? from.substring(0, 4) : _monthly ? monthLabel(from) : '${_short(from)} – ${_short(to)}';
     return AreaPage(
       title: _yearly ? 'Year in review' : _monthly ? 'Monthly report' : 'Weekly review',
+      actions: [
+        if (_yearly)
+          IconButton(
+            tooltip: 'Year Wrapped',
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WrappedScreen(year: int.parse(_end.substring(0, 4))))),
+          )
+        else if (_monthly)
+          IconButton(
+            tooltip: 'Share this month',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShareScreen(month: _end.substring(0, 7)))),
+          ),
+      ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(52),
         child: Padding(
@@ -147,6 +187,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             segments: const [ButtonSegment(value: 'week', label: Text('Week')), ButtonSegment(value: 'month', label: Text('Month')), ButtonSegment(value: 'year', label: Text('Year'))],
             selected: {_mode},
             onSelectionChanged: (s) {
+              if (s.first != 'week' && !requirePro(context, 'report')) return;
               _mode = s.first;
               _end = todayIso();
               _load();
@@ -294,11 +335,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ]),
         ),
       ],
+      if (_monthly && !_yearly) ...[const SizedBox(height: 12), MonthExtrasCards(key: ValueKey(_range.$1), start: _range.$1, end: _range.$2)],
       if (!_monthly) ...[
         const SizedBox(height: 12),
         GlassCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const CardTitle('Your notes on the week'),
+            CardTitle(
+              'Your week, in words',
+              trailing: Pro.ai ? TextButton.icon(onPressed: _writing ? null : _writeAi, icon: const Icon(Icons.auto_awesome, size: 16), label: Text(_writing ? 'Writing…' : (_savedNotes == null ? 'Write with AI' : 'Rewrite'))) : null,
+            ),
             TextField(
               controller: _notes,
               minLines: 3,
@@ -307,7 +352,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(hintText: 'What worked? What will you change next week?'),
             ),
-            Align(alignment: Alignment.centerRight, child: FilledButton.tonal(onPressed: _saveNotes, child: const Text('Save'))),
+            Row(children: [
+              Expanded(child: Text(Pro.ai ? 'Write your own, or let the AI write it from your numbers. Your journal isn\'t shared.' : 'What worked, and what will you change?', style: TextStyle(color: p.muted, fontSize: 12))),
+              const SizedBox(width: 8),
+              FilledButton.tonal(onPressed: _saveNotes, child: const Text('Save')),
+            ]),
           ]),
         ),
       ],

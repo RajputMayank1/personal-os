@@ -4,18 +4,23 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
+import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/reminders.dart';
+import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../habits/habits_screen.dart';
-import '../habits/habits_store.dart';
-import '../money/money_screen.dart';
-import '../money/money_store.dart';
-import '../money/transaction_sheet.dart';
+import '../capture/capture_screen.dart';
+import '../coach/coach_screen.dart';
+import '../connections/connections_screen.dart';
+import '../experiments/experiments_screen.dart';
+import '../family/family_screen.dart';
+import '../fitness/fitness_screen.dart';
 import '../focus/focus_screen.dart';
 import '../food/food_screen.dart';
 import '../goals/goals_screen.dart';
+import '../habits/habits_screen.dart';
+import '../habits/habits_store.dart';
 import '../health/health_screen.dart';
 import '../history/history_screen.dart';
 import '../insights/insights_screen.dart';
@@ -23,20 +28,26 @@ import '../journal/journal_screen.dart';
 import '../learn/learn_screen.dart';
 import '../life/life_screen.dart';
 import '../media/media_screen.dart';
+import '../money/money_screen.dart';
+import '../money/money_store.dart';
 import '../money/plan_screen.dart';
+import '../money/transaction_sheet.dart';
 import '../money/wealth_screen.dart';
 import '../notes/notes_screen.dart';
 import '../projects/projects_screen.dart';
-import '../settings/settings_screen.dart';
-import '../stuff/stuff_screen.dart';
-import '../study/study_screen.dart';
-import '../family/family_screen.dart';
-import '../coach/coach_screen.dart';
 import '../review/review_screen.dart';
+import '../settings/settings_screen.dart';
+import '../share/share_screen.dart';
+import '../share/wrapped_screen.dart';
+import '../streaks/streaks.dart';
+import '../study/study_lock.dart';
+import '../study/study_screen.dart';
+import '../stuff/stuff_screen.dart';
+import '../tasks/tasks_screen.dart';
+import '../timelog/timelog_screen.dart';
+import '../today/today_screen.dart';
 import '../trackers/trackers_screen.dart';
 import '../travel/travel_screen.dart';
-import '../tasks/tasks_screen.dart';
-import '../today/today_screen.dart';
 
 /// Signed-in app: a bottom bar with the daily areas, and More for the rest.
 /// Areas switched off in Settings leave the bar and the More hub.
@@ -54,14 +65,44 @@ class _HomeShellState extends State<HomeShell> {
   final _habits = HabitsStore();
   final _money = MoneyStore();
   final _tasksReload = ValueNotifier(0);
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    _habits.load();
+    _start();
+  }
+
+  void _onTabRequest() {
+    final t = tabRequest.value;
+    if (t == null) return;
+    tabRequest.value = null;
+    setState(() => _tab = t);
+  }
+
+  Future<void> _start() async {
+    tabRequest.addListener(_onTabRequest);
+    final pro = Pro.refresh();
+    await Prefs.loadZone();
+    if (!mounted) return;
+    setState(() => _ready = true);
+    // Streak protection runs once the habits and Pro status are in.
+    Future.wait([_habits.load(), pro]).then((_) async {
+      final saved = await protectStreaks(_habits.habits, _habits.logs);
+      if (saved.any) {
+        streakSaved.value = saved;
+        _habits.load();
+      }
+    });
     _money.load();
     Prefs.load(widget.themeMode);
-    Reminders.reschedule();
+    // A study session still running locks the app again.
+    Reminders.reschedule().whenComplete(() async {
+      try {
+        final s = await runningStudy();
+        if (s != null && mounted) openStudyLock(context, s);
+      } catch (_) {}
+    });
     // Demo builds can open an area straight away (?open=Study), for screenshots.
     final open = Config.demo ? Uri.base.queryParameters['open'] : null;
     if (open != null) {
@@ -76,13 +117,16 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    tabRequest.removeListener(_onTabRequest);
     _habits.dispose();
     _money.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
+  Widget build(BuildContext context) => !_ready
+      ? const Scaffold(backgroundColor: Colors.transparent, body: Aurora(child: Center(child: CircularProgressIndicator())))
+      : ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
 
   Widget _build(BuildContext context, Set<String> hidden) {
     final p = context.pal;
@@ -160,6 +204,9 @@ class _MoreScreen extends StatelessWidget {
           _Area('health', '❤️', 'Health', 'Water, steps, sleep, weight', _rose, () => const HealthScreen()),
           _Area('food', '🥗', 'Food', 'Meals, caffeine, fasting', _green, () => const FoodScreen()),
           _Area('focus', '🧠', 'Focus', 'Timer and deep work', _indigo, () => const FocusScreen()),
+          _Area('focus', '🧘', 'Time log', 'Meditation, reading, practice', _violet, () => const TimeLogScreen()),
+          _Area('health', '🏋️', 'Fitness', 'Your workout plan', _amber, () => const FitnessScreen()),
+          _Area('health', '🔗', 'Connected apps', 'Strava and Fitbit', _slate, () => const ConnectionsScreen()),
           _Area('trackers', '📊', 'Trackers', 'Your own daily trackers', _teal, () => const TrackersScreen()),
         ]),
         ('Plan and reflect', [
@@ -171,7 +218,10 @@ class _MoreScreen extends StatelessWidget {
           _Area('insights', '🧭', 'Coach', 'Life score and next steps', _indigo, () => const CoachScreen()),
           _Area('insights', '🗓️', 'Review', 'Your week, month, year', _violet, () => const ReviewScreen()),
           _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
+          _Area('insights', '🧪', 'Experiments', 'Test one change at a time', _green, () => const ExperimentsScreen()),
           _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
+          _Area(null, '📸', 'Share', 'Your month as a card', _rose, () => const ShareScreen()),
+          _Area(null, '✨', 'Year Wrapped', 'Your year as a story', _violet, () => const WrappedScreen()),
         ]),
         ('Money', [
           _Area('money', '🔁', 'Bills', 'Bills and subscriptions', _rose, () => PlanScreen(currency: money.currency)),
@@ -198,11 +248,15 @@ class _MoreScreen extends StatelessWidget {
         PageHeader(
           title: 'Everything',
           subtitle: longDate(todayIso()),
-          trailing: IconButton.filledTonal(
-            tooltip: 'Settings',
-            onPressed: () => open(SettingsScreen(onSignOut: onSignOut)),
-            icon: const Icon(Icons.settings_outlined),
-          ),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton.filledTonal(tooltip: 'Search and capture', onPressed: () => open(const CaptureScreen()), icon: const Icon(Icons.search)),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              tooltip: 'Settings',
+              onPressed: () => open(SettingsScreen(onSignOut: onSignOut)),
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ]),
         ),
         for (final (title, areas) in sections())
           if (areas.any((a) => a.id == null || !hidden.contains(a.id))) ...[

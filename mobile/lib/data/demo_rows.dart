@@ -19,7 +19,7 @@ class DemoRows implements Rows {
   bool _matches(Map<String, dynamic> r, Map<String, Object?> m) => m.entries.every((e) => r[e.key] == e.value);
 
   @override
-  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, String? gteColumn, String? gteValue}) async {
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue}) async {
     var rows = _t(table).where((r) => _matches(r, eq)).where((r) => gteColumn == null || '${r[gteColumn]}'.compareTo(gteValue!) >= 0).map((r) => {...r}).toList();
     if (order != null) {
       rows.sort((a, b) {
@@ -31,6 +31,7 @@ class DemoRows implements Rows {
         return ascending ? c : -c;
       });
     }
+    if (offset > 0) rows = rows.skip(offset).toList();
     if (limit != null && rows.length > limit) rows = rows.sublist(0, limit);
     await Future<void>.delayed(const Duration(milliseconds: 60));
     return rows;
@@ -51,10 +52,30 @@ class DemoRows implements Rows {
   }
 
   @override
+  Future<List<Map<String, dynamic>>> search(String table, List<String> columns, String q, {int limit = 6, String? order, bool ascending = false, Map<String, Object?> eq = const {}}) async {
+    final rows = await list(table, eq: eq, order: order, ascending: ascending);
+    final needle = q.toLowerCase();
+    return rows.where((r) => columns.any((c) => '${r[c] ?? ''}'.toLowerCase().contains(needle))).take(limit).toList();
+  }
+
+  @override
+  Future<int> addMissing(String table, List<Map<String, dynamic>> rows, {String onConflict = 'id'}) async {
+    final keys = onConflict.split(',').where((k) => k != 'user_id').toList();
+    var added = 0;
+    for (final r in rows) {
+      if (_t(table).any((x) => keys.every((k) => x[k] == r[k]))) continue;
+      _t(table).add({...r});
+      added++;
+    }
+    return added;
+  }
+
+  @override
   Future<void> delete(String table, Map<String, Object?> match) async => _t(table).removeWhere((r) => _matches(r, match));
 
   @override
   Future<dynamic> rpc(String fn, [Map<String, dynamic>? params]) async {
+    if (fn.contains('privacy_')) return _pinRpc(fn, params ?? const {});
     if (fn == 'create_household' || fn == 'join_household') {
       final hid = _next();
       _t('households').add({'id': hid, 'name': fn == 'create_household' ? params!['p_name'] : 'Home', 'invite_code': 'K7Q2M9XR4D'});
@@ -80,6 +101,34 @@ class DemoRows implements Rows {
       }
       final d = parseIso(r['next_due'] as String);
       r['next_due'] = isoDate(switch (r['frequency']) { 'weekly' => d.add(const Duration(days: 7)), 'yearly' => DateTime.utc(d.year + 1, d.month, d.day), _ => DateTime.utc(d.year, d.month + 1, d.day) });
+    }
+    return null;
+  }
+
+  String? _pin;
+  int _pinMinutes = 1;
+
+  dynamic _pinRpc(String fn, Map<String, dynamic> p) {
+    switch (fn) {
+      case 'privacy_pin_status':
+        return _pin == null ? {'enabled': false} : {'enabled': true, 'length': _pin!.length, 'lock_minutes': _pinMinutes};
+      case 'set_privacy_pin':
+        if (_pin != null && p['p_current'] != _pin) return false;
+        _pin = p['p_new'] as String;
+        _pinMinutes = (p['p_lock_minutes'] as int?) ?? _pinMinutes;
+        return true;
+      case 'set_privacy_lock_minutes':
+        _pinMinutes = p['p_lock_minutes'] as int;
+        return null;
+      case 'verify_privacy_pin':
+        return p['p_pin'] == _pin ? {'ok': true} : {'ok': false, 'left': 4, 'wait': 0};
+      case 'remove_privacy_pin':
+        if (p['p_pin'] != _pin) return false;
+        _pin = null;
+        return true;
+      case 'reset_privacy_pin_after_sign_in':
+        _pin = null;
+        return true;
     }
     return null;
   }
@@ -259,6 +308,22 @@ class DemoRows implements Rows {
     ]);
     add('drinks', [{'drunk_on': t, 'drunk_at': '09:10', 'kind': 'caffeine', 'label': 'Chai', 'caffeine_mg': 40}, {'drunk_on': t, 'drunk_at': '14:30', 'kind': 'caffeine', 'label': 'Coffee', 'caffeine_mg': 95}]);
     add('grocery_items', [{'name': 'Milk', 'quantity': '2 L', 'done': false}, {'name': 'Eggs', 'quantity': '12', 'done': false}, {'name': 'Bananas', 'done': true}]);
+    add('fitness_goals', [{'id': 'fg1', 'goal_text': 'Lose 3 kg before the wedding', 'category': 'lose_weight', 'level': 'intermediate', 'days_per_week': 4, 'minutes': 20, 'start_date': addDays(t, -16), 'end_date': addDays(t, 13), 'active': true}]);
+    add('app_connections', [{'provider': 'strava', 'connected_at': '${addDays(t, -20)}T08:00:00Z', 'last_sync_at': DateTime.now().toUtc().subtract(const Duration(minutes: 24)).toIso8601String(), 'last_error': null}]);
+    add('synced_workouts', [
+      {'provider': 'strava', 'done_on': addDays(t, -1), 'kind': 'Run', 'name': 'Morning run', 'duration_min': 32, 'distance_m': 5200, 'calories': 340},
+      {'provider': 'strava', 'done_on': addDays(t, -3), 'kind': 'Ride', 'name': 'Evening ride', 'duration_min': 48, 'distance_m': 16400, 'calories': 410},
+      {'provider': 'strava', 'done_on': addDays(t, -6), 'kind': 'Walk', 'name': 'Lunch walk', 'duration_min': 25, 'distance_m': 2100, 'calories': 110},
+    ]);
+    add('workout_logs', [for (final d in const [-16, -14, -12, -10, -7, -5, -3]) {'goal_id': 'fg1', 'done_on': addDays(t, d)}]);
+    add('experiments', [
+      {'id': 'ex1', 'title': 'No caffeine after noon', 'change': 'No coffee, tea or energy drinks after 12pm', 'metrics': ['sleep', 'sleep_quality', 'energy'], 'start_date': addDays(t, -8), 'days': 14, 'baseline_days': 14},
+      {'id': 'ex2', 'title': 'No phone in bed', 'change': "Phone stays out of reach once I'm in bed", 'metrics': ['sleep', 'mood'], 'start_date': addDays(t, -40), 'days': 14, 'baseline_days': 14},
+    ]);
+    add('experiment_logs', [
+      for (var i = 0; i < 8; i++) {'experiment_id': 'ex1', 'log_date': addDays(t, -8 + i), 'kept': i != 3},
+      for (var i = 0; i < 14; i++) {'experiment_id': 'ex2', 'log_date': addDays(t, -40 + i), 'kept': i % 5 != 0},
+    ]);
     add('pantry_items', [{'name': 'Rice', 'quantity': 2, 'unit': 'kg', 'low_at': 1}, {'name': 'Atta', 'quantity': 0.5, 'unit': 'kg', 'low_at': 1}, {'name': 'Paneer', 'quantity': 1, 'unit': 'pack', 'expires_on': addDays(t, 2)}]);
   }
 }

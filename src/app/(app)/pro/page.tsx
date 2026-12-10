@@ -14,9 +14,13 @@ export default async function ProPage() {
   const { supabase, user } = await requireUser();
   const { pro, source, sub } = await getEntitlement(supabase, user);
   const renewing = source === "paid" && sub?.provider === "razorpay" && !sub.cancel_at_period_end && ["active", "authenticated", "pending"].includes(sub.status);
+  // Bought in the Android app: Google Play bills and cancels it, not this page.
+  const viaPlay = source === "paid" && sub?.provider === "play";
 
   const status =
-    source === "paid"
+    viaPlay
+      ? `You have Pro through Google Play. ${sub!.cancel_at_period_end ? `It ends on ${fmtDate(sub!.pro_until!)}.` : `It renews around ${fmtDate(sub!.pro_until!)}.`}`
+      : source === "paid"
       ? renewing
         ? `You have Pro${sub?.plan ? ` (${sub.plan === "year" ? "yearly" : "monthly"})` : ""}. It renews around ${fmtDate(sub!.pro_until!)}.`
         : `You have Pro until ${fmtDate(sub!.pro_until!)}. It won't renew.`
@@ -54,7 +58,16 @@ export default async function ProPage() {
         </p>
       </Card>
 
-      {(source === "free" || source === "trial" || source === "paid") && (
+      {viaPlay && (
+        <Card>
+          <CardTitle>Your subscription</CardTitle>
+          <p className="text-sm text-muted">
+            To change or cancel it, open the Play Store on your phone → your profile → Payments and subscriptions → Subscriptions.
+          </p>
+        </Card>
+      )}
+
+      {!viaPlay && (source === "free" || source === "trial" || source === "paid") && (
         <Card>
           <CardTitle>{renewing ? "Your subscription" : source === "free" ? "Get Pro" : "Keep Pro"}</CardTitle>
           <BuyPro canTrial={!pro && !sub?.trial_used} paymentsReady={!!razorpayConfig()} renewing={renewing} />
