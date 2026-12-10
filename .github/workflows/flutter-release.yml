@@ -91,6 +91,10 @@ jobs:
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
         run: |
+          # Values pasted into GitHub often carry a stray newline or space; strip it.
+          SB_URL="$(printf '%s' "$SB_URL" | tr -d '[:space:]')"
+          SB_KEY="$(printf '%s' "$SB_KEY" | tr -d '[:space:]')"
+          HOST="$(printf '%s' "$HOST" | tr -d '[:space:]')"
           code="${VERSION_CODE:-$((1000 + GITHUB_RUN_NUMBER))}"
           echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
           flutter build appbundle --release \
