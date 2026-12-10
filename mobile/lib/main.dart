@@ -5,10 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config.dart';
 import 'core/glass.dart';
+import 'core/server.dart';
 import 'core/theme.dart';
 import 'data/api.dart';
 import 'data/demo_api.dart';
 import 'data/demo_rows.dart';
+import 'data/demo_server.dart';
 import 'data/supabase_api.dart';
 import 'data/supabase_rows.dart';
 import 'features/auth/login_screen.dart';
@@ -24,6 +26,7 @@ Future<void> main() async {
   } else {
     Api.instance = DemoApi();
     Rows.instance = DemoRows();
+    Server.demo = demoServer;
   }
   runApp(const SelfStackerApp());
 }

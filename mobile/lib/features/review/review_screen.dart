@@ -7,6 +7,8 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
+import '../share/share_screen.dart';
+import '../share/wrapped_screen.dart';
 import 'month_extras.dart';
 import 'review_calc.dart';
 
@@ -140,6 +142,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final title = _yearly ? from.substring(0, 4) : _monthly ? monthLabel(from) : '${_short(from)} – ${_short(to)}';
     return AreaPage(
       title: _yearly ? 'Year in review' : _monthly ? 'Monthly report' : 'Weekly review',
+      actions: [
+        if (_yearly)
+          IconButton(
+            tooltip: 'Year Wrapped',
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WrappedScreen(year: int.parse(_end.substring(0, 4))))),
+          )
+        else if (_monthly)
+          IconButton(
+            tooltip: 'Share this month',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ShareScreen(month: _end.substring(0, 7)))),
+          ),
+      ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(52),
         child: Padding(

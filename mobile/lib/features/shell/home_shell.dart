@@ -36,6 +36,8 @@ import '../notes/notes_screen.dart';
 import '../projects/projects_screen.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
+import '../share/share_screen.dart';
+import '../share/wrapped_screen.dart';
 import '../streaks/streaks.dart';
 import '../study/study_lock.dart';
 import '../study/study_screen.dart';
@@ -216,6 +218,8 @@ class _MoreScreen extends StatelessWidget {
           _Area('insights', '💡', 'Insights', 'What makes a better day', _teal, () => const InsightsScreen()),
           _Area('insights', '🧪', 'Experiments', 'Test one change at a time', _green, () => const ExperimentsScreen()),
           _Area(null, '📅', 'History', 'Every day, editable', _slate, () => const HistoryScreen()),
+          _Area(null, '📸', 'Share', 'Your month as a card', _rose, () => const ShareScreen()),
+          _Area(null, '✨', 'Year Wrapped', 'Your year as a story', _violet, () => const WrappedScreen()),
         ]),
         ('Money', [
           _Area('money', '🔁', 'Bills', 'Bills and subscriptions', _rose, () => PlanScreen(currency: money.currency)),
