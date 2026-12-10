@@ -10,6 +10,7 @@ import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import '../pro/pro_screen.dart';
 
 const _currencies = {'INR': '₹ Indian rupee', 'USD': '\$ US dollar', 'EUR': '€ Euro', 'GBP': '£ British pound', 'AED': 'AED UAE dirham', 'SGD': 'S\$ Singapore dollar', 'AUD': 'A\$ Australian dollar', 'CAD': 'C\$ Canadian dollar', 'JPY': '¥ Japanese yen'};
 const _zones = {
@@ -192,6 +193,21 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                       ]),
                     ),
                     Icon(Icons.edit_outlined, color: p.muted, size: 20),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                GlassCard(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProScreen())),
+                  child: Row(children: [
+                    const GradientIcon('✦', colors: [Color(0xFF7048E8), Color(0xFFAE3EC9)], size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('SelfStacker Pro', style: TextStyle(fontWeight: FontWeight.w700, color: p.text)),
+                        Text('Coach, AI, streak protection and more. No ads, ever.', style: TextStyle(color: p.muted, fontSize: 12)),
+                      ]),
+                    ),
+                    Icon(Icons.chevron_right, color: p.muted),
                   ]),
                 ),
                 const SizedBox(height: 12),

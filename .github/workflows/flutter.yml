@@ -4,7 +4,7 @@ name: Flutter app
 
 on:
   pull_request:
-    paths: ["mobile/**", ".github/workflows/flutter.yml"]
+    paths: ["mobile/**", ".github/workflows/flutter.yml", ".github/workflows/flutter-release.yml"]
   push:
     branches: [main]
     paths: ["mobile/**", ".github/workflows/flutter.yml"]
@@ -31,6 +31,8 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug --dart-define=DEMO=true
+      # A release bundle too (shrunk by R8, debug-signed), to catch release-only problems early.
+      - run: flutter build appbundle --release --dart-define=DEMO=true
       - uses: actions/upload-artifact@v4
         with:
           name: selfstacker-demo-debug-apk

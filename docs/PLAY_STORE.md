@@ -143,5 +143,5 @@ Nothing is used for ads, analytics or personalisation outside the app.
 ## Technical notes
 
 - Package ID: `com.selfstacker.app` (permanent once uploaded).
-- The app starts at `/?app=play` so the site knows it's in the Play app and hides the Pro buy button, as Play's payment rules require. Pro bought on the website unlocks in the app.
+- The app starts at `/?app=play` so the site knows it's in the Play app and hides the Pro buy button, as Play's payment rules require. Pro bought on the website unlocks in the app. (This applies to the TWA. The native Flutter update sells Pro with Play Billing; see [FLUTTER_RELEASE.md](FLUTTER_RELEASE.md).)
 - Colours, splash and icons come from `android/twa-manifest.json` and `public/icons/`. `android/generate.mjs` turns them into an Android project with [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap); `.github/workflows/android.yml` builds and signs it. Pull requests that touch those files get a test build signed with a throwaway key.

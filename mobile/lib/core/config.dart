@@ -13,5 +13,11 @@ class Config {
   /// Authentication > URL Configuration > Redirect URLs.
   static const authRedirect = 'com.selfstacker.app://login-callback';
 
+  /// The website, for Play purchase checks (/api/play/verify) and account pages.
+  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://selfstacker.com');
+
+  /// The Pro subscription in Play Console, with base plans "monthly" and "yearly".
+  static const playProduct = String.fromEnvironment('PLAY_PRO_PRODUCT', defaultValue: 'selfstacker_pro');
+
   static bool get hasBackend => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 }

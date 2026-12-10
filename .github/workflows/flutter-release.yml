@@ -1,0 +1,128 @@
+# Builds the native Flutter app (mobile/) as a signed .aab for Google Play,
+# as an update to the existing SelfStacker listing (com.selfstacker.app).
+#
+# Run it from GitHub: Actions → "Flutter app release" → Run workflow.
+# Uses the same upload key as the current Play app (docs/PLAY_STORE.md, step 2):
+#   secret   ANDROID_KEYSTORE_BASE64    made by the "Android upload key" workflow
+#   secret   ANDROID_KEYSTORE_PASSWORD  its password
+# And your Supabase project, the same values as the website's
+# NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY:
+#   variable SUPABASE_URL
+#   variable SUPABASE_ANON_KEY
+# Optional variable APP_HOST (default selfstacker.com) for Play purchase checks.
+# The signed .aab is attached to the run under "Artifacts". See docs/FLUTTER_RELEASE.md.
+name: Flutter app release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version shown on the store page (e.g. 2.0.0)"
+        required: true
+        default: "2.0.0"
+      version_code:
+        description: "Version code: must be higher than every build already on Play (Play Console → App bundle explorer). Leave empty for 1000 + this run's number."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check settings
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          missing=0
+          [ -n "$KS" ] || { echo "::error::Secret ANDROID_KEYSTORE_BASE64 is missing. It's the same upload key as the current Play app (docs/PLAY_STORE.md, step 2)."; missing=1; }
+          [ -n "$KS_PASS" ] || { echo "::error::Secret ANDROID_KEYSTORE_PASSWORD is missing."; missing=1; }
+          [ -n "$SB_URL" ] || { echo "::error::Add a repository variable SUPABASE_URL (the website's NEXT_PUBLIC_SUPABASE_URL)."; missing=1; }
+          [ -n "$SB_KEY" ] || { echo "::error::Add a repository variable SUPABASE_ANON_KEY (the website's NEXT_PUBLIC_SUPABASE_ANON_KEY)."; missing=1; }
+          exit $missing
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.5
+          channel: stable
+          cache: true
+
+      - name: Put the signing key in place
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          printf '%s' "$KS" | base64 -d > android/app/upload-key.jks
+          keytool -list -keystore android/app/upload-key.jks -alias upload -storepass:env KS_PASS > /dev/null \
+            || { echo "::error::The key or its password is wrong (alias must be 'upload')."; exit 1; }
+          umask 077
+          {
+            echo "storeFile=upload-key.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=upload"
+            echo "keyPassword=$KS_PASS"
+          } > android/key.properties
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Build
+        env:
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          HOST: ${{ vars.APP_HOST || 'selfstacker.com' }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          code="${VERSION_CODE:-$((1000 + GITHUB_RUN_NUMBER))}"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          flutter build appbundle --release \
+            --build-name "$VERSION_NAME" --build-number "$code" \
+            --dart-define=SUPABASE_URL="$SB_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SB_KEY" \
+            --dart-define=SITE_URL="https://$HOST"
+
+      - name: Check the signature and clean up
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          mkdir -p out
+          out="out/selfstacker-flutter-${VERSION_NAME}-code${VERSION_CODE}.aab"
+          cp build/app/outputs/bundle/release/app-release.aab "$out"
+          jarsigner -verify "$out" | grep -q "jar verified" || { echo "::error::The bundle isn't signed"; exit 1; }
+          fp=$(keytool -list -v -keystore android/app/upload-key.jks -alias upload -storepass:env KS_PASS | sed -n 's/.*SHA256: *//p')
+          rm -f android/app/upload-key.jks android/key.properties
+          {
+            echo "## Flutter app built"
+            echo
+            echo "- File: \`$(basename "$out")\` (download it from **Artifacts** below)"
+            echo "- Version: ${VERSION_NAME} (version code ${VERSION_CODE})"
+            echo "- Upload key SHA-256: \`$fp\` (must match Play Console → App integrity → Upload key)"
+            echo
+            echo "Upload it to an **internal testing** track first. See docs/FLUTTER_RELEASE.md."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-play-aab
+          path: mobile/out/*.aab
+          retention-days: 30
+          if-no-files-found: error
