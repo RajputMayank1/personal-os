@@ -57,7 +57,7 @@ class _TodayScreenState extends State<TodayScreen> {
   Future<void> _refreshAll() => Future.wait([_load(), widget.habits.load(), widget.money.load()]);
 
   String get _greeting {
-    final h = DateTime.now().hour;
+    final h = AppClock.now().hour;
     final name = _profile?.name.split(' ').first ?? '';
     final hello = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     return name.isEmpty ? hello : '$hello, $name';

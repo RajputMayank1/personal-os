@@ -54,10 +54,18 @@ class _HomeShellState extends State<HomeShell> {
   final _habits = HabitsStore();
   final _money = MoneyStore();
   final _tasksReload = ValueNotifier(0);
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await Prefs.loadZone();
+    if (!mounted) return;
+    setState(() => _ready = true);
     _habits.load();
     _money.load();
     Prefs.load(widget.themeMode);
@@ -82,7 +90,9 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
+  Widget build(BuildContext context) => !_ready
+      ? const Scaffold(backgroundColor: Colors.transparent, body: Aurora(child: Center(child: CircularProgressIndicator())))
+      : ValueListenableBuilder(valueListenable: Prefs.hidden, builder: (context, hidden, _) => _build(context, hidden));
 
   Widget _build(BuildContext context, Set<String> hidden) {
     final p = context.pal;

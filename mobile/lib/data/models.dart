@@ -1,3 +1,5 @@
+import '../core/dates.dart';
+
 // Rows from the existing Supabase tables (see supabase/migrations at the repo root).
 
 num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
@@ -200,15 +202,15 @@ class TimeEntry {
   final bool deep;
   final int? plannedMin;
 
-  int get minutes => ((endedAt ?? DateTime.now()).difference(startedAt).inSeconds / 60).round();
+  int get minutes => ((endedAt ?? AppClock.now()).difference(startedAt).inSeconds / 60).round();
 
   static const columns = 'id,label,started_at,ended_at,deep,planned_min';
 
   factory TimeEntry.fromRow(Map<String, dynamic> r) => TimeEntry(
         id: r['id'] as String,
         label: r['label'] as String,
-        startedAt: DateTime.parse(r['started_at'] as String).toLocal(),
-        endedAt: r['ended_at'] == null ? null : DateTime.parse(r['ended_at'] as String).toLocal(),
+        startedAt: AppClock.wall(DateTime.parse(r['started_at'] as String)),
+        endedAt: r['ended_at'] == null ? null : AppClock.wall(DateTime.parse(r['ended_at'] as String)),
         deep: r['deep'] == true,
         plannedMin: (r['planned_min'] as num?)?.toInt(),
       );

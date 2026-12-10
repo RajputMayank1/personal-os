@@ -1,10 +1,47 @@
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
 /// Dates are 'YYYY-MM-DD' strings for the user's local calendar day, as in the web app.
 String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 DateTime parseIso(String s) => DateTime.utc(int.parse(s.substring(0, 4)), int.parse(s.substring(5, 7)), int.parse(s.substring(8, 10)));
 
-String todayIso() => isoDate(DateTime.now());
+/// The time zone from the profile (Settings > Time zone), as the website uses
+/// it: "today", greetings and the day a session counts towards all follow it,
+/// so a phone set to another zone still agrees with the website.
+class AppClock {
+  AppClock._();
+  static tz.Location? _zone;
+  static bool _loaded = false;
+
+  static String? get zone => _zone?.name;
+
+  static void setZone(String? name) {
+    if (!_loaded) {
+      tzdata.initializeTimeZones();
+      _loaded = true;
+    }
+    try {
+      _zone = name == null || name.isEmpty ? null : tz.getLocation(name);
+    } catch (_) {
+      _zone = null;
+    }
+  }
+
+  /// Wall-clock time in the profile's zone (the phone's own zone until set).
+  static DateTime now() => wall(DateTime.now());
+
+  /// The wall-clock reading of [instant] in the profile's zone.
+  static DateTime wall(DateTime instant) {
+    final z = _zone;
+    if (z == null) return instant.toLocal();
+    final t = tz.TZDateTime.from(instant.toUtc(), z);
+    return DateTime(t.year, t.month, t.day, t.hour, t.minute, t.second, t.millisecond);
+  }
+}
+
+String todayIso() => isoDate(AppClock.now());
 
 String addDays(String date, int days) => isoDate(parseIso(date).add(Duration(days: days)));
 

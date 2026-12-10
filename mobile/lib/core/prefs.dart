@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/api.dart';
+import 'dates.dart';
 
 /// Settings that change how the whole app looks: theme and which areas show.
 /// Loaded once after sign-in from user_settings, saved back when changed.
@@ -11,6 +12,16 @@ class Prefs {
 
   static ThemeMode _mode(String? s) => switch (s) { 'light' => ThemeMode.light, 'dark' => ThemeMode.dark, _ => ThemeMode.system };
   static String modeName(ThemeMode m) => switch (m) { ThemeMode.light => 'light', ThemeMode.dark => 'dark', _ => 'system' };
+
+  /// Reads the profile's time zone before any screen works out "today".
+  static Future<void> loadZone() async {
+    try {
+      final r = await Rows.instance.list('profiles').timeout(const Duration(seconds: 6));
+      AppClock.setZone(r.isEmpty ? null : r.first['timezone'] as String?);
+    } catch (_) {
+      AppClock.setZone(null);
+    }
+  }
 
   static Future<void> load(ValueNotifier<ThemeMode> mode) async {
     themeMode = mode;

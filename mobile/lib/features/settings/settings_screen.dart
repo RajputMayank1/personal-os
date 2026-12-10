@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
+import '../../core/dates.dart';
 import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
 import '../../core/prefs.dart';
@@ -115,7 +116,10 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
       'timezone': _profile['timezone'] ?? 'Asia/Kolkata',
     });
     if (v == null || !mounted) return;
-    if (await attempt(context, () => Rows.instance.update('profiles', {}, v), done: 'Saved. Some screens update next time you open them.')) reload();
+    if (await attempt(context, () => Rows.instance.update('profiles', {}, v), done: 'Saved. Some screens update next time you open them.')) {
+      AppClock.setZone(v['timezone'] as String?);
+      reload();
+    }
   }
 
   Future<void> _editGoals() async {

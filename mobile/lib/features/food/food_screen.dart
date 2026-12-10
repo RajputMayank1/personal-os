@@ -83,7 +83,7 @@ class _FoodDayState extends State<_FoodDay> with Loader {
   }
 
   Future<void> _addMeal([Map<String, dynamic>? m]) async {
-    final h = DateTime.now().hour;
+    final h = AppClock.now().hour;
     final guess = h < 11 ? 'breakfast' : h < 16 ? 'lunch' : h < 19 ? 'snack' : 'dinner';
     Map<String, dynamic> initial = m ?? {'meal': guess};
     if (m == null) {
