@@ -10,6 +10,8 @@
 #   variable SUPABASE_URL
 #   variable SUPABASE_ANON_KEY
 # Optional variable APP_HOST (default selfstacker.com) for Play purchase checks.
+# Optional variable GOOGLE_AUTH: set it to true once Google is turned on in Supabase
+# (Authentication → Sign In / Providers → Google); until then the Google button is hidden.
 # The signed .aab is attached to the run under "Artifacts". See docs/FLUTTER_RELEASE.md.
 name: Flutter app release
 
@@ -88,6 +90,7 @@ jobs:
           SB_URL: ${{ vars.SUPABASE_URL }}
           SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           HOST: ${{ vars.APP_HOST || 'selfstacker.com' }}
+          GOOGLE_AUTH: ${{ vars.GOOGLE_AUTH || 'false' }}
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
         run: |
@@ -101,7 +104,8 @@ jobs:
             --build-name "$VERSION_NAME" --build-number "$code" \
             --dart-define=SUPABASE_URL="$SB_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SB_KEY" \
-            --dart-define=SITE_URL="https://$HOST"
+            --dart-define=SITE_URL="https://$HOST" \
+            --dart-define=GOOGLE_AUTH="$(printf '%s' "$GOOGLE_AUTH" | tr -d '[:space:]')"
 
       - name: Check the signature and clean up
         env:
