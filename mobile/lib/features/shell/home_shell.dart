@@ -16,8 +16,10 @@ import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/supabase_api.dart';
 import '../checkin/checkin_screen.dart';
+import '../checkin/quick_checkin.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
+import '../insights/cross_life.dart';
 import '../insights/insights_screen.dart';
 import '../money/money_store.dart';
 import '../money/transaction_sheet.dart';
@@ -203,7 +205,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Future<void> _openCheckin() async {
     if (!mounted) return;
-    await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckinScreen(date: todayIso())));
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckinScreen(date: todayIso())));
+    if (saved == true) clearLifeLinks();
     _todayReload.value++;
     HomeWidgets.sync(_habits, _money);
   }
@@ -229,7 +232,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
               children: [
                 if (Prefs.shows('money')) _LogChoice('💸', 'Expense', 'expense'),
                 if (Prefs.shows('money')) _LogChoice('💰', 'Income', 'income'),
-                const _LogChoice('🌙', 'Check-in', 'checkin'),
+                const _LogChoice('⚡', '10-sec check-in', 'quick'),
+                const _LogChoice('🌙', 'Full check-in', 'checkin'),
                 const _LogChoice('☑️', 'Task', 'task'),
                 if (Prefs.shows('habits')) const _LogChoice('✅', 'New habit', 'habit'),
               ],
@@ -242,6 +246,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     switch (choice) {
       case 'expense' || 'income':
         if (await showTransactionSheet(context, type: choice) == true) _money.load();
+      case 'quick':
+        if (await showQuickCheckin(context, habits: _habits, money: _money) == true) _money.load();
+        _todayReload.value++;
+        HomeWidgets.sync(_habits, _money);
       case 'checkin':
         await _openCheckin();
       case 'task':

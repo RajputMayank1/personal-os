@@ -16,6 +16,7 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Sign in | Email and password (sign up, forgot password), email link, Google | Supabase Auth |
 | Today | Greeting, yesterday's focus for today, check-in status, quick log, top 3 tasks, today's habits by time of day, water (+1 glass) and steps, today's and this month's money, budget warnings | all below |
 | Check-in | Mood, energy, stress, sleep times and quality, water, steps, wins, gratitude, what to change, note, focus for tomorrow | `daily_entries` |
+| 10-second check-in | One sheet from Today or the +: mood, energy, today's spending (quick amounts and a category) and today's habits; the full check-in is one tap away | `daily_entries`, `transactions`, `habit_logs` |
 | Habits | Tick today (tap), skip (long-press), amount goals ("1.5 of 3 L" → partial/done), last 7 days per habit (tap to fix), streaks, new habit (emoji, build/quit, days, time of day, colour, goal), archive | `habits`, `habit_logs` |
 | Money | Month view (income, spent, net, savings rate), add money in/out, budgets with an even-pace marker, spending by category, transactions (swipe to delete, soft delete like the web) | `transactions`, `accounts`, `budgets` |
 | Quick log | "ran 5k, felt great, spent 200 on lunch": the offline parser is a Dart port of `src/lib/quicklog/parse.ts` with the same test cases; review, untick, save | all of the above, `add_water` |
@@ -30,6 +31,7 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Projects | Projects with colour, status, dates and progress; steps as a checklist | `projects`, `tasks` |
 | Journal | Every written check-in, search with highlights, filter by section, tap to edit | `daily_entries` |
 | Insights | 7/30/90 days against the period before, "what goes with a better day" patterns, charts | `daily_entries`, `habit_logs`, `transactions` |
+| Across your life | Links between areas worked out on the phone, e.g. "you spend 40% more on days after under 6h of sleep" or "your mood is lower after 3+ days without a workout"; the surest one shows on Today. Top link free, the rest with Pro | `daily_entries`, `transactions`, `habit_logs`, `workout_logs`, `synced_workouts` |
 | Food | Calorie ring and macros, meals by type with 41 common foods, caffeine and alcohol against your limit, fasting timer, groceries that move into the pantry, pantry low-stock and expiry | `meals`, `drinks`, `fasts`, `grocery_items`, `pantry_items` |
 | Life admin | Renewals that roll forward, people with birthdays and catch-up cadence, interactions and favors | `life_items`, `people`, `interactions`, `favors` |
 | Notes | Pinned-first grid, colours, search, checklist notes, archive | `notes` |
