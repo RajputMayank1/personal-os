@@ -93,9 +93,9 @@ class _CheckinScreenState extends State<CheckinScreen> {
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('How was today?'),
-                    _Rating(label: 'Mood', value: _ratings['mood'], faces: const ['😞', '🙁', '😐', '🙂', '😄'], onChanged: (v) => setState(() => _ratings['mood'] = v)),
-                    _Rating(label: 'Energy', value: _ratings['energy'], faces: const ['🪫', '😴', '😐', '⚡', '🚀'], onChanged: (v) => setState(() => _ratings['energy'] = v)),
-                    _Rating(label: 'Stress', value: _ratings['stress'], faces: const ['😌', '🙂', '😐', '😬', '🤯'], onChanged: (v) => setState(() => _ratings['stress'] = v)),
+                    RatingRow(label: 'Mood', value: _ratings['mood'], faces: const ['😞', '🙁', '😐', '🙂', '😄'], onChanged: (v) => setState(() => _ratings['mood'] = v)),
+                    RatingRow(label: 'Energy', value: _ratings['energy'], faces: const ['🪫', '😴', '😐', '⚡', '🚀'], onChanged: (v) => setState(() => _ratings['energy'] = v)),
+                    RatingRow(label: 'Stress', value: _ratings['stress'], faces: const ['😌', '🙂', '😐', '😬', '🤯'], onChanged: (v) => setState(() => _ratings['stress'] = v)),
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -108,7 +108,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
                       Expanded(child: _TimeField(label: 'Woke up', value: _wake, onChanged: (t) => setState(() => _wake = t))),
                     ]),
                     const SizedBox(height: 10),
-                    _Rating(label: 'Sleep quality', value: _ratings['sleep_quality'], faces: const ['1', '2', '3', '4', '5'], onChanged: (v) => setState(() => _ratings['sleep_quality'] = v)),
+                    RatingRow(label: 'Sleep quality', value: _ratings['sleep_quality'], faces: const ['1', '2', '3', '4', '5'], onChanged: (v) => setState(() => _ratings['sleep_quality'] = v)),
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -143,8 +143,8 @@ class _CheckinScreenState extends State<CheckinScreen> {
   }
 }
 
-class _Rating extends StatelessWidget {
-  const _Rating({required this.label, required this.value, required this.faces, required this.onChanged});
+class RatingRow extends StatelessWidget {
+  const RatingRow({super.key, required this.label, required this.value, required this.faces, required this.onChanged});
   final String label;
   final int? value;
   final List<String> faces;

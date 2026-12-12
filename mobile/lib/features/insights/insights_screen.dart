@@ -10,6 +10,8 @@ import '../../data/api.dart';
 import '../../data/models.dart';
 import '../patterns/patterns_card.dart';
 import '../patterns/patterns_data.dart';
+import 'cross_life.dart';
+import 'cross_life_card.dart';
 import 'insights_calc.dart';
 
 /// Mood, energy, stress, sleep and spending over 7, 30 or 90 days, compared
@@ -30,6 +32,7 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
   String _currency = 'INR';
   final _today = todayIso();
   PatternContext? _patterns;
+  LifeLinks? _links;
 
   @override
   Future<void> fetch() async {
@@ -45,11 +48,13 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
       _spent[t.date] = (_spent[t.date] ?? 0) + t.amount;
     }
     _currency = (r[2] as Profile).currency;
-    try {
-      _patterns = await loadPatterns();
-    } catch (_) {
-      _patterns = null;
-    }
+    clearLifeLinks();
+    final rp = await Future.wait<Object?>([
+      loadPatterns().then<Object?>((v) => v, onError: (_) => null),
+      loadLifeLinks().then<Object?>((v) => v, onError: (_) => null),
+    ]);
+    _patterns = rp[0] as PatternContext?;
+    _links = rp[1] as LifeLinks?;
   }
 
   List<String> _dates(int offset) => [for (var i = _range - 1; i >= 0; i--) addDays(_today, -i - offset)];
@@ -114,6 +119,8 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
                     ),
                   ]),
                 ),
+                const SizedBox(height: 12),
+                LifeLinksCard(data: _links),
                 const SizedBox(height: 12),
                 PatternsCard(data: _patterns),
                 const SizedBox(height: 12),

@@ -12,9 +12,13 @@ import '../../data/models.dart';
 import '../../data/supabase_api.dart';
 import '../capture/capture_screen.dart';
 import '../checkin/checkin_screen.dart';
+import '../checkin/quick_checkin.dart';
 import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
+import '../insights/cross_life.dart';
+import '../insights/cross_life_card.dart';
+import '../insights/insights_screen.dart';
 import '../memories/memories_card.dart';
 import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
@@ -40,6 +44,7 @@ class _TodayScreenState extends State<TodayScreen> {
   List<Task> _tasks = [];
   CheckinStreak? _streak;
   bool _freezeHidden = false;
+  LifeLink? _link;
   final _newTask = TextEditingController();
 
   @override
@@ -69,6 +74,7 @@ class _TodayScreenState extends State<TodayScreen> {
         _tasks = r[3] as List<Task>;
       });
       _loadStreak();
+      _loadLink();
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
     }
@@ -85,6 +91,13 @@ class _TodayScreenState extends State<TodayScreen> {
       final logged = {for (final e in r[0]) if (hasCheckin(e)) '${e['entry_date']}'};
       final frozen = {for (final f in r[1]) '${f['freeze_date']}'};
       if (mounted) setState(() => _streak = checkinStreak(logged, frozen, t, checkinFreezes()));
+    } catch (_) {}
+  }
+
+  Future<void> _loadLink() async {
+    try {
+      final l = (await loadLifeLinks()).top;
+      if (mounted) setState(() => _link = l);
     } catch (_) {}
   }
 
@@ -147,7 +160,18 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Future<void> _openCheckin() async {
     final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => CheckinScreen(date: todayIso())));
-    if (saved == true) _load();
+    if (saved == true) {
+      clearLifeLinks();
+      _load();
+    }
+  }
+
+  /// Not checked in yet: the 10-second version. Already in: edit the full one.
+  Future<void> _openQuick() async {
+    if (_today?.hasCheckin ?? false) return _openCheckin();
+    final saved = await showQuickCheckin(context, habits: widget.habits, money: widget.money);
+    if (saved == true) widget.money.load();
+    _load();
   }
 
   @override
@@ -204,6 +228,7 @@ class _TodayScreenState extends State<TodayScreen> {
           const SizedBox(height: 12),
         ],
         _checkinCard(p),
+        LifeLinkToday(link: _link, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
         MemoriesCard(habits: widget.habits, moodToday: _today?.rating('mood'), moodYesterday: _yesterday?.rating('mood'), onCheckin: _openCheckin),
         const SizedBox(height: 12),
         QuickLogCard(habits: widget.habits, onSaved: _refreshAll),
@@ -223,7 +248,7 @@ class _TodayScreenState extends State<TodayScreen> {
     const faces = ['😞', '🙁', '😐', '🙂', '😄'];
     final mood = e?.rating('mood');
     return GlassCard(
-      onTap: _openCheckin,
+      onTap: _openQuick,
       child: Row(children: [
         Container(
           width: 44,
@@ -238,9 +263,9 @@ class _TodayScreenState extends State<TodayScreen> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(done ? 'Checked in today' : 'Evening check-in', style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
+            Text(done ? 'Checked in today' : '10-second check-in', style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
             Text(
-              done ? [if (mood != null) 'Mood $mood/5', if (e!.rating('energy') != null) 'Energy ${e.rating('energy')}/5', 'Tap to edit'].join(' · ') : 'About a minute: mood, sleep and a short reflection',
+              done ? [if (mood != null) 'Mood $mood/5', if (e!.rating('energy') != null) 'Energy ${e.rating('energy')}/5', 'Tap to edit'].join(' · ') : 'Mood, energy, spending and habits in a few taps',
               style: TextStyle(color: p.muted, fontSize: 12),
             ),
           ]),
