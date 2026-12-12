@@ -38,6 +38,11 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Watchlist | Want to / in progress / done / dropped, by kind, ratings | `media_items` |
 | Travel | Trips with countdown, budget against trip spending, packing list, places; bucket list | `trips`, `packing_items`, `places`, `transactions` |
 | Things | What you own by collection, uses and cost per use, sold or gone | `possessions` |
+| Motivation vault | Photos of loved ones, their voice notes, dream goal photos (with a savings-goal progress meter), a "why I started" video and promises, shown as a vision board. When you stop logging, Today and an evening notification escalate: day 1 a dream, day 2 a loved one, days 3–4 their voice, day 5 on your video. Low-mood days stay gentle, coming back gets a welcome, names stay off the lock screen unless allowed, and nudges can be paused | on the phone only |
+| Selfie journal | A morning and a night selfie tagged with mood and energy, streak, Day 1 vs today with a wipe slider, a timelapse flip book (30/90 days or all), morning and night reminders | on the phone only |
+| Letters to future you | Write a letter and seal it for 30 days to a year; it can't be read until then, and a notification and a Today card say when it opens | on the phone only |
+| Gratitude jar | One good thing a day plus your check-ins' "grateful for", shake for a random older memory; shown on Today on low-mood days | on the phone, and `daily_entries` |
+| Wind down | Tomorrow's top 3, one good thing, the night selfie, then a calm sound and 5 minutes of slow breathing; a nightly reminder | `tasks`, on the phone |
 | Settings | Name, currency and time zone; theme saved to your account; daily goals; switch areas off (same list as the web); export, privacy and delete account links; sign out | `profiles`, `user_settings` |
 | Study | Exams with subjects and chapters (one line per subject), tap a chapter through to do → studied → practised → revised, weak chapters, pace to exam day, timed study sessions | `exams`, `exam_subjects`, `exam_chapters`, `study_sessions`, `create_exam` |
 | Family | Start or join a household with a code, shared groceries and to-dos, who added and who ticked, assign and date to-dos, leave | `households`, `household_members`, `household_items`, `create_household`, `join_household`, `leave_household` |

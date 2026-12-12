@@ -15,6 +15,7 @@ import '../checkin/checkin_screen.dart';
 import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
+import '../memories/memories_card.dart';
 import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
 import '../streaks/streaks.dart';
@@ -203,6 +204,7 @@ class _TodayScreenState extends State<TodayScreen> {
           const SizedBox(height: 12),
         ],
         _checkinCard(p),
+        MemoriesCard(habits: widget.habits, moodToday: _today?.rating('mood'), moodYesterday: _yesterday?.rating('mood'), onCheckin: _openCheckin),
         const SizedBox(height: 12),
         QuickLogCard(habits: widget.habits, onSaved: _refreshAll),
         const SizedBox(height: 12),
