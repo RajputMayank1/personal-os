@@ -23,6 +23,26 @@ there from the first Play release. The app uses the **same upload key**.
 In Supabase → **Authentication → URL Configuration → Redirect URLs**, add
 `com.selfstacker.app://login-callback` (for Google sign-in and email links).
 
+### If nobody can sign in to the app
+
+Password, email link and Google all go to the Supabase project baked into the
+build, so when every way fails the build has the wrong project or key.
+
+1. The release run now checks the pair before building. Open the latest
+   **Flutter app release** run: the summary names the **Supabase project**
+   (e.g. `byisryfhasvhdmcpjspd`). It must be the one in the website's
+   `NEXT_PUBLIC_SUPABASE_URL`. If the run failed at "Check the Supabase project",
+   the URL and key don't belong together or the project is paused.
+2. The app's sign-in error now ends with **Details:** and names the server it
+   talks to. "Invalid API key" means the key doesn't match the URL.
+3. After fixing the variables, build again, upload, and make sure testers and
+   users get the **new** version (Play → the release must be rolled out on the
+   track they're on, and they must update the app).
+4. Only Google fails: see [GOOGLE_SIGN_IN.md](GOOGLE_SIGN_IN.md) ("If Google
+   sign-in doesn't work"), and check `com.selfstacker.app://login-callback` is
+   in Supabase's Redirect URLs. No SHA-1 or Android OAuth client is needed:
+   the app signs in to Google through the browser, like the website.
+
 ## Step 2: Build
 
 GitHub → **Actions → Flutter app release → Run workflow**.

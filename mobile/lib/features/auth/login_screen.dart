@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,7 +28,50 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
   String? _sent;
 
+  StreamSubscription<AuthState>? _authSub;
+
   GoTrueClient get _auth => Supabase.instance.client.auth;
+
+  @override
+  void initState() {
+    super.initState();
+    // Google and email links come back through com.selfstacker.app://login-callback.
+    // When Supabase or Google refuses, the error arrives here, not from _google().
+    if (widget.onDemo == null && Config.hasBackend) {
+      _authSub = _auth.onAuthStateChange.listen((_) {}, onError: (Object e) {
+        if (mounted) setState(() => _error = _explain(e));
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  /// The sign-in server this build talks to, e.g. "abcd1234.supabase.co".
+  static String get _server => Uri.tryParse(Config.supabaseUrl)?.host ?? Config.supabaseUrl;
+
+  /// A message people can act on, always with the real reason underneath, so a
+  /// setup problem can be told apart from a wrong password or a bad connection.
+  static String _explain(Object e) {
+    if (e is AuthException) {
+      final m = e.message;
+      if (m == 'Invalid login credentials') {
+        return "Wrong email or password. If you joined with an email link or Google and haven't set a password yet, tap “Forgot password?”.";
+      }
+      if (m.contains('Invalid API key') || m.contains('No API key')) {
+        return "This version of the app can't talk to the SelfStacker server ($_server). Please update the app.\nDetails: $m";
+      }
+      if (m.contains('provider is not enabled')) return 'Google sign-in is switched off on the server right now. Use your email instead.\nDetails: $m';
+      if (m.contains('redirect')) return "Sign-in couldn't come back to the app.\nDetails: $m";
+      if (e is AuthRetryableFetchException) return "Couldn't reach the SelfStacker server ($_server). Check your connection and try again.\nDetails: $m";
+      return m;
+    }
+    final d = e.toString();
+    return "Couldn't reach the SelfStacker server ($_server). Check your connection and try again.\nDetails: ${d.length > 160 ? d.substring(0, 160) : d}";
+  }
 
   Future<void> _run(Future<void> Function() f) async {
     if (widget.onDemo != null) return widget.onDemo!();
@@ -36,12 +81,8 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await f();
-    } on AuthException catch (e) {
-      setState(() => _error = e.message == 'Invalid login credentials'
-          ? "Wrong email or password. If you joined with an email link or Google and haven't set a password yet, tap “Forgot password?”."
-          : e.message);
     } catch (e) {
-      setState(() => _error = "Couldn't reach SelfStacker. Check your connection and try again.");
+      if (mounted) setState(() => _error = _explain(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -73,12 +114,13 @@ class _LoginScreenState extends State<LoginScreen> {
       });
 
   Future<void> _google() => _run(() async {
-        await _auth.signInWithOAuth(
+        final opened = await _auth.signInWithOAuth(
           OAuthProvider.google,
           redirectTo: Config.authRedirect,
           authScreenLaunchMode: LaunchMode.externalApplication,
           queryParams: {'prompt': 'select_account'},
         );
+        if (!opened) throw const AuthException("Couldn't open the browser for Google sign-in. Use your email instead.");
       });
 
   @override
