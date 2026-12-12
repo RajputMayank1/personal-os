@@ -51,7 +51,8 @@ class _SelfStackerAppState extends State<SelfStackerApp> {
     if (_live) {
       final auth = Supabase.instance.client.auth;
       _signedIn = auth.currentSession != null;
-      _sub = auth.onAuthStateChange.listen((s) => setState(() => _signedIn = s.session != null));
+      // Sign-in errors are shown by the login screen; don't let them end this listener.
+      _sub = auth.onAuthStateChange.listen((s) => setState(() => _signedIn = s.session != null), onError: (_) {});
     }
   }
 

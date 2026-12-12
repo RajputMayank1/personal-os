@@ -52,6 +52,35 @@ jobs:
           [ -n "$SB_KEY" ] || { echo "::error::Add a repository variable SUPABASE_ANON_KEY (the website's NEXT_PUBLIC_SUPABASE_ANON_KEY)."; missing=1; }
           exit $missing
 
+      # Every sign-in (password, email link, Google) goes to this Supabase project
+      # with this key. A URL from one project and a key from another, a paused
+      # project or a typo makes every sign-in fail, so check before building.
+      - name: Check the Supabase project
+        env:
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          SB_URL="$(printf '%s' "$SB_URL" | tr -d '[:space:]')"; SB_URL="${SB_URL%/}"
+          SB_KEY="$(printf '%s' "$SB_KEY" | tr -d '[:space:]')"
+          host="${SB_URL#https://}"; ref="${host%%.*}"
+          code=$(curl -s -m 20 -o settings.json -w '%{http_code}' -H "apikey: $SB_KEY" "$SB_URL/auth/v1/settings" || echo 000)
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase at $SB_URL answered HTTP $code: $(head -c 300 settings.json 2>/dev/null). The SUPABASE_URL and SUPABASE_ANON_KEY variables must both come from the website's project (Vercel NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY), and the project must not be paused. A build like this can't sign anyone in."
+            exit 1
+          fi
+          google=$(jq -r '.external.google' settings.json)
+          email=$(jq -r '.external.email' settings.json)
+          rm -f settings.json
+          [ "$google" = "true" ] || echo "::warning::Google is switched off in Supabase project $ref (Authentication → Sign In / Providers → Google), so the app's Google button will fail."
+          [ "$email" = "true" ] || echo "::warning::Email sign-in is switched off in Supabase project $ref."
+          {
+            echo "## Supabase project: \`$ref\`"
+            echo
+            echo "This must be the same project as the website (its NEXT_PUBLIC_SUPABASE_URL in Vercel). Google: $google, email: $email."
+            echo "Supabase → Authentication → URL Configuration → Redirect URLs must list \`com.selfstacker.app://login-callback\`."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
