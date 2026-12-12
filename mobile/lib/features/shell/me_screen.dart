@@ -23,6 +23,11 @@ import '../insights/insights_screen.dart';
 import '../journal/journal_screen.dart';
 import '../learn/learn_screen.dart';
 import '../life/life_screen.dart';
+import '../memories/jar_screen.dart';
+import '../memories/letters_screen.dart';
+import '../memories/selfie_screen.dart';
+import '../memories/vault_screen.dart';
+import '../memories/winddown_screen.dart';
 import '../media/media_screen.dart';
 import '../money/money_store.dart';
 import '../money/plan_screen.dart';
@@ -63,6 +68,13 @@ const _slate = [Color(0xFF495057), Color(0xFF868E96)];
 
 /// Everything that isn't a daily tab, grouped. Areas switched off are left out.
 List<(String, List<Space>)> spaces(MoneyStore money) => [
+      ('Keep going', [
+        Space(null, '💖', 'Motivation vault', 'Loved ones, voices, dreams', _rose, () => const VaultScreen()),
+        Space(null, '🤳', 'Selfie journal', 'Morning and night, timelapse', _violet, () => const SelfieScreen()),
+        Space(null, '💌', 'Future letters', 'Write to future you', _amber, () => const LettersScreen()),
+        Space(null, '🫙', 'Gratitude jar', 'Shake out a good memory', _green, () => const JarScreen()),
+        Space(null, '🛏️', 'Wind down', 'Plan, calm sound, lights off', _indigo, () => const WindDownScreen()),
+      ]),
       ('Body and mind', [
         Space('health', '❤️', 'Health', 'Water, steps, sleep, weight', _rose, () => const HealthScreen()),
         Space('health', '🏋️', 'Fitness', 'Your workout plan', _amber, () => const FitnessScreen()),

@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>SelfStacker uses the camera to scan food barcodes and photograph meals for a calorie estimate.</string>
+	<string>SelfStacker uses the camera to scan food barcodes, photograph meals for a calorie estimate, and take selfies and vault photos that stay on your phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SelfStacker records voice notes for your motivation vault. They stay on your phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>SelfStacker reads a meal photo you pick to estimate its calories.</string>
+	<string>SelfStacker reads a meal photo you pick to estimate its calories, and keeps photos you add to your motivation vault on your phone.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

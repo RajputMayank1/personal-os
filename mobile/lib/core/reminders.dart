@@ -6,6 +6,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../data/api.dart';
+import '../features/memories/memories_data.dart';
 import 'config.dart';
 import 'dates.dart';
 
@@ -89,6 +90,35 @@ class Reminders {
     } catch (e) {
       debugPrint('Reminders not scheduled: $e');
     }
+    // Vault nudges, selfies, wind-down and letters (cancelAll above cleared them).
+    await MemoryReminders.apply();
+  }
+
+  /// A reminder every day at [hhmm], for features outside this file.
+  static Future<void> dailyAt(int id, String hhmm, String title, String body) async {
+    if (!supported || Config.demo) return;
+    await _init();
+    await _daily(id, hhmm, title, body);
+  }
+
+  /// A reminder on [date] at [hhmm], if that's still ahead.
+  static Future<void> onceAt(int id, String date, String hhmm, String title, String body) async {
+    if (!supported || Config.demo) return;
+    await _init();
+    final at = _at(date, hhmm);
+    if (at.isAfter(tz.TZDateTime.now(tz.local))) await _once(id, at, title, body);
+  }
+
+  /// Calls off reminders with ids from [from] up to (not including) [to].
+  static Future<void> cancelRange(int from, int to) async {
+    if (!supported || Config.demo) return;
+    await _init();
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final r in pending) {
+        if (r.id >= from && r.id < to) await _plugin.cancel(id: r.id);
+      }
+    } catch (_) {}
   }
 
   /// Study session alerts at given moments (break, back to focus, done). Replaces earlier ones.
