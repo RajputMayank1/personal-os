@@ -12,14 +12,17 @@ class DemoApi implements Api {
       Habit(id: 'h2', name: 'Morning walk', emoji: '🚶', startDate: addDays(t, -60), color: 'green', timeOfDay: 'morning'),
       Habit(id: 'h3', name: 'Read 10 pages', emoji: '📖', startDate: addDays(t, -60), color: 'violet', timeOfDay: 'evening'),
       Habit(id: 'h4', name: 'No sugar', emoji: '🍬', kind: 'quit', startDate: addDays(t, -60), color: 'rose'),
+      Habit(id: 'h5', name: 'Meditate', emoji: '🧘', startDate: addDays(t, -60), color: 'amber', timeOfDay: 'morning'),
+      Habit(id: 'h6', name: 'No-spend day', emoji: '💸', kind: 'quit', startDate: addDays(t, -60), color: 'violet'),
     ]);
     for (var i = 1; i < 40; i++) {
       final d = addDays(t, -i);
+      if (i == 4) continue; // a rest day, so the cairn shelf shows one
       for (final h in _habits) {
-        if ((i * h.id.codeUnitAt(1)) % 7 != 0) _logs['${h.id}|$d'] = HabitLog(habitId: h.id, date: d, status: 'done');
+        if ((i * h.id.codeUnitAt(1)) % 7 != 0) _logs['${h.id}|$d'] = HabitLog(habitId: h.id, date: d, status: 'done', at: _demoAt(d, h.id, i));
       }
     }
-    _logs['h2|$t'] = HabitLog(habitId: 'h2', date: t, status: 'done');
+    _logs['h2|$t'] = HabitLog(habitId: 'h2', date: t, status: 'done', at: _demoAt(t, 'h2', 0));
     _accounts.addAll([Account(id: 'a1', name: 'HDFC Savings', type: 'bank', openingBalance: 42000), Account(id: 'a2', name: 'Cash', type: 'cash', openingBalance: 3000)]);
     var n = 0;
     void tx(int daysAgo, String type, num amount, String cat, String desc) =>
@@ -122,7 +125,8 @@ class DemoApi implements Api {
     if (status == null) {
       _logs.remove('$habitId|$date');
     } else {
-      _logs['$habitId|$date'] = HabitLog(habitId: habitId, date: date, status: status, value: value);
+      final before = _logs['$habitId|$date'];
+      _logs['$habitId|$date'] = HabitLog(habitId: habitId, date: date, status: status, value: value, at: before?.status == status ? before?.at : DateTime.now());
     }
   }
 
@@ -247,4 +251,19 @@ class DemoApi implements Api {
     final o = _time[i];
     _time[i] = TimeEntry(id: o.id, label: o.label, startedAt: o.startedAt, endedAt: AppClock.now(), deep: o.deep, plannedMin: o.plannedMin);
   }
+}
+
+/// A believable tick time for demo logs: water and the walk in the morning,
+/// reading at night, the no-sugar check anywhere in the day.
+DateTime _demoAt(String date, String habitId, int salt) {
+  final d = parseIso(date);
+  final (h, m) = switch (habitId) {
+    'h1' => (7 + salt % 3, 10),
+    'h2' => (8, 5 + salt % 50),
+    'h3' => (21, 30),
+    'h5' => (6, 40 + salt % 15),
+    'h6' => (22, 0),
+    _ => (12 + salt % 9, 0),
+  };
+  return DateTime(d.year, d.month, d.day, h, m);
 }

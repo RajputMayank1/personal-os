@@ -7,6 +7,8 @@ import '../../core/prefs.dart';
 import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
+import '../cairn/cairn_calc.dart';
+import '../cairn/cairn_moment.dart';
 import '../habits/habits_store.dart';
 import '../insights/cross_life.dart';
 import '../money/money_store.dart';
@@ -117,6 +119,7 @@ class _QuickCheckinSheetState extends State<QuickCheckinSheet> {
       return Navigator.pop(context, false);
     }
     setState(() => _busy = true);
+    final stonesBefore = cairnDay(widget.habits.habits, widget.habits.logs, _today, _today);
     final failed = <String>[];
     final api = Api.instance;
     final r = c.ratings;
@@ -150,6 +153,11 @@ class _QuickCheckinSheetState extends State<QuickCheckinSheet> {
     setState(() => _busy = false);
     if (failed.isNotEmpty) return toast(context, "Couldn't save ${failed.join(', ')}. Please try again.");
     final secs = (_clock.elapsedMilliseconds / 1000).round();
+    final stonesAfter = cairnDay(widget.habits.habits, widget.habits.logs, _today, _today);
+    if (stonesAfter.stones.length > stonesBefore.stones.length) {
+      await showCairnDrop(context, before: stonesBefore, after: stonesAfter);
+      if (!mounted) return;
+    }
     toast(context, 'Checked in${secs > 0 && secs <= 60 ? ' in $secs seconds' : ''} ✨');
     Navigator.pop(context, true);
   }

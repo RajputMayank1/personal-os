@@ -43,7 +43,7 @@ class HabitsStore extends ChangeNotifier {
     if (status == null) {
       day.remove(date);
     } else {
-      day[date] = HabitLog(habitId: h.id, date: date, status: status, value: value);
+      day[date] = HabitLog(habitId: h.id, date: date, status: status, value: value, at: before?.status == status ? before?.at : DateTime.now());
     }
     notifyListeners();
     try {

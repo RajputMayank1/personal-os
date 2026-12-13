@@ -126,14 +126,23 @@ class Habit {
 }
 
 class HabitLog {
-  HabitLog({required this.habitId, required this.date, required this.status, this.value});
+  HabitLog({required this.habitId, required this.date, required this.status, this.value, this.at});
   final String habitId;
   final String date;
   final String status; // done | freeze | pause | skip | partial
   final num? value;
 
-  factory HabitLog.fromRow(Map<String, dynamic> r) =>
-      HabitLog(habitId: r['habit_id'] as String, date: r['log_date'] as String, status: r['status'] as String, value: _nn(r['value']));
+  /// When it was ticked (the row's created_at), so the Daily Cairn stacks a
+  /// day's stones in the order you lived it. Null on rows read without it.
+  final DateTime? at;
+
+  factory HabitLog.fromRow(Map<String, dynamic> r) => HabitLog(
+        habitId: r['habit_id'] as String,
+        date: r['log_date'] as String,
+        status: r['status'] as String,
+        value: _nn(r['value']),
+        at: r['created_at'] == null ? null : DateTime.tryParse('${r['created_at']}'),
+      );
 }
 
 class Account {

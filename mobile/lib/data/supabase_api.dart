@@ -49,7 +49,7 @@ class SupabaseApi implements Api {
 
   @override
   Future<List<HabitLog>> habitLogs(String from, String to) async {
-    final rows = await _db.from('habit_logs').select('habit_id,log_date,status,value').eq('user_id', _uid).gte('log_date', from).lte('log_date', to);
+    final rows = await _db.from('habit_logs').select('habit_id,log_date,status,value,created_at').eq('user_id', _uid).gte('log_date', from).lte('log_date', to);
     return rows.map(HabitLog.fromRow).toList();
   }
 
