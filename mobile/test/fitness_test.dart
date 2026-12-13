@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:selfstacker/features/fitness/exercises.dart';
 import 'package:selfstacker/features/fitness/figure.dart';
 import 'package:selfstacker/features/fitness/gym_exercises.dart';
 import 'package:selfstacker/features/fitness/plan.dart';
