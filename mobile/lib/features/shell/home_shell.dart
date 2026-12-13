@@ -355,7 +355,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final tab = tabs[index].$1;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Aurora(child: SafeArea(bottom: false, child: IndexedStack(index: index, children: [for (final t in tabs) t.$3]))),
+      body: Aurora(child: SafeArea(bottom: false, child: IndexedStack(index: index, children: [for (var i = 0; i < tabs.length; i++) TickerMode(enabled: i == index, child: tabs[i].$3)]))),
       floatingActionButton: switch (tab) {
         'today' => FloatingActionButton(
             tooltip: 'Log something',

@@ -74,10 +74,13 @@ class _ExerciseFigureState extends State<ExerciseFigure> with SingleTickerProvid
         borderRadius: BorderRadius.circular(12),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.accent.withValues(alpha: 0.08), p.surface2.withValues(alpha: 0.5)]),
       ),
-      child: AnimatedBuilder(
+      // Its own layer, so the figure moving doesn't repaint the card around it.
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
         animation: _c,
         builder: (_, _) => CustomPaint(
           painter: _FigurePainter(_at(widget.still ?? _c.value), p.accent, p.border, widget.exercise.prop == 'wall' ? wallX : null, kit, p.muted),
+        ),
         ),
       ),
     );
