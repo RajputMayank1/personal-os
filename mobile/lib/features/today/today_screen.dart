@@ -25,6 +25,7 @@ import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
 import '../streaks/streaks.dart';
 import 'coming_up.dart';
+import 'home_spaces.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, required this.habits, required this.money, this.refresh});
@@ -186,13 +187,20 @@ class _TodayScreenState extends State<TodayScreen> {
       onRefresh: _refreshAll,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
         PageHeader(
+          script: true,
           title: _greeting,
-          subtitle: '${longDate(t)}${(_streak?.streak ?? 0) > 0 ? ' · ${_streak!.streak}-day check-in streak' : ''}',
-          trailing: IconButton.filledTonal(
-            tooltip: 'Search and capture',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CaptureScreen())),
-            icon: const Icon(Icons.search),
-          ),
+          subtitle: longDate(t),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if ((_streak?.streak ?? 0) > 0) ...[
+              Semantics(label: '${_streak!.streak}-day check-in streak', excludeSemantics: true, child: StreakPill(text: '🔥 ${_streak!.streak}d')),
+              const SizedBox(width: 8),
+            ],
+            IconButton.filledTonal(
+              tooltip: 'Search and capture',
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CaptureScreen())),
+              icon: const Icon(Icons.search),
+            ),
+          ]),
         ),
         ValueListenableBuilder(
           valueListenable: streakSaved,
@@ -229,6 +237,9 @@ class _TodayScreenState extends State<TodayScreen> {
           const SizedBox(height: 12),
         ],
         _checkinCard(p),
+        const SizedBox(height: 8),
+        HomeSpacesGrid(money: widget.money),
+        const SizedBox(height: 20),
         LifeLinkToday(link: _link, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
         MemoriesCard(habits: widget.habits, moodToday: _today?.rating('mood'), moodYesterday: _yesterday?.rating('mood'), onCheckin: _openCheckin),
         const SizedBox(height: 12),
@@ -236,6 +247,8 @@ class _TodayScreenState extends State<TodayScreen> {
         QuickLogCard(habits: widget.habits, onSaved: _refreshAll),
         const SizedBox(height: 12),
         _tasksCard(p),
+        const SizedBox(height: 8),
+        TodayGlance(habits: widget.habits, money: widget.money, today: _today),
         ComingUp(currency: widget.money.currency),
         if (Prefs.shows('habits')) ...[const SizedBox(height: 12), TodayHabits(store: widget.habits)],
         if (Prefs.shows('health')) ...[const SizedBox(height: 12), _bodyCard(p)],
@@ -249,30 +262,56 @@ class _TodayScreenState extends State<TodayScreen> {
     final done = e?.hasCheckin ?? false;
     const faces = ['😞', '🙁', '😐', '🙂', '😄'];
     final mood = e?.rating('mood');
-    return GlassCard(
+    final icon = Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(colors: [p.accent, p.accent2], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        boxShadow: [BoxShadow(color: p.accent.withValues(alpha: 0.32), blurRadius: 14, offset: const Offset(0, 4))],
+      ),
+      child: Text(mood != null ? faces[mood - 1] : '🌙', style: const TextStyle(fontSize: 22)),
+    );
+    if (done) {
+      // Checked in: one calm row.
+      return GlassCard(
+        onTap: _openQuick,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Checked in ✓', style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
+              Text(
+                [if (mood != null) 'Mood $mood/5', if (e!.rating('energy') != null) 'Energy ${e.rating('energy')}/5', 'Edit or go deeper'].join(' · '),
+                style: TextStyle(color: p.muted, fontSize: 12, fontFeatures: AppType.tabular),
+              ),
+            ]),
+          ),
+          Icon(Icons.chevron_right, color: p.muted),
+        ]),
+      );
+    }
+    return HeroGlassCard(
       onTap: _openQuick,
       child: Row(children: [
-        Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(colors: [p.accent, p.accent2]),
-          ),
-          child: Text(mood != null ? faces[mood - 1] : '🌙', style: const TextStyle(fontSize: 22)),
-        ),
-        const SizedBox(width: 12),
+        icon,
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(done ? 'Checked in today' : '10-second check-in', style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
-            Text(
-              done ? [if (mood != null) 'Mood $mood/5', if (e!.rating('energy') != null) 'Energy ${e.rating('energy')}/5', 'Tap to edit'].join(' · ') : 'Mood, energy, spending and habits in a few taps',
-              style: TextStyle(color: p.muted, fontSize: 12),
-            ),
+            Text('10-second check-in', style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 2),
+            Text('Mood, energy, spending and habits in a few taps', style: TextStyle(color: p.muted, fontSize: 13)),
           ]),
         ),
-        Icon(Icons.chevron_right, color: p.muted),
+        const SizedBox(width: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 38), padding: const EdgeInsets.symmetric(horizontal: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
+          onPressed: _openQuick,
+          child: const Text('Start'),
+        ),
       ]),
     );
   }
@@ -308,15 +347,9 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Widget _bodyCard(Palette p) {
     final water = _today?.waterMl ?? 0;
-    final steps = _today?.steps;
     return GlassCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const CardTitle('Water & steps'),
-        Row(children: [
-          Expanded(child: Stat(label: 'Water', value: '${(water / 1000).toStringAsFixed(water % 1000 == 0 ? 0 : 2)} L')),
-          Expanded(child: Stat(label: 'Steps', value: steps == null ? '—' : '$steps')),
-        ]),
-        const SizedBox(height: 10),
+        CardTitle('Water & workouts', trailing: Text('${(water / 1000).toStringAsFixed(water % 1000 == 0 ? 0 : 2)} L', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600, fontFeatures: AppType.tabular))),
         Wrap(spacing: 8, children: [
           ActionChip(avatar: const Text('💧'), label: const Text('+1 glass'), onPressed: () => _water(250)),
           ActionChip(avatar: const Text('🍶'), label: const Text('+500 ml'), onPressed: () => _water(500)),
@@ -334,10 +367,9 @@ class _TodayScreenState extends State<TodayScreen> {
           final cur = m.month == monthStart(todayIso());
           return GlassCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const CardTitle('Money'),
+              const CardTitle('Money this month'),
               Row(children: [
-                Expanded(child: Stat(label: 'Spent today', value: cur ? formatMoney(m.spentOn(todayIso()), m.currency) : '—')),
-                Expanded(child: Stat(label: 'This month', value: cur ? formatMoney(m.spent, m.currency) : '—')),
+                Expanded(child: Stat(label: 'Spent', value: cur ? formatMoney(m.spent, m.currency) : '—')),
                 Expanded(child: Stat(label: 'Net', value: cur ? formatMoney(m.net, m.currency) : '—', color: m.net < 0 ? p.bad : p.good)),
               ]),
               for (final b in m.budgets.where((b) => m.spentFor(b) / b.limit >= 0.8))

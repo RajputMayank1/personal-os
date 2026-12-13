@@ -2,23 +2,49 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'prefs.dart';
 
-/// One thing a new user can say they want to improve, and the areas it turns on.
+/// One thing a new user can say they want to improve, the areas it turns on,
+/// and what it adds to the home page, so the picker can show that more picks
+/// mean a fuller home.
 class FocusArea {
-  const FocusArea(this.id, this.emoji, this.title, this.blurb, this.modules);
+  const FocusArea(this.id, this.emoji, this.title, this.blurb, this.modules, {this.cards = const [], this.spaces = const []});
   final String id;
   final String emoji;
   final String title;
   final String blurb;
   final Set<String> modules;
+
+  /// Cards and tiles this adds to Today.
+  final List<String> cards;
+
+  /// Spaces this adds to Today's "Your spaces" grid.
+  final List<String> spaces;
 }
 
 const focusAreas = <FocusArea>[
-  FocusArea('habits', '✅', 'Habits', 'Build streaks that stick', {'habits'}),
-  FocusArea('money', '💸', 'Money', 'See where it goes, stay on budget', {'money'}),
-  FocusArea('mood', '😊', 'Mood', 'Understand your ups and downs', {'journal'}),
-  FocusArea('study', '🎓', 'Study', 'Exams, focus sessions and learning', {'study', 'focus', 'learn'}),
-  FocusArea('fitness', '💪', 'Fitness', 'Workouts, steps, sleep and food', {'health', 'food'}),
+  FocusArea('habits', '✅', 'Habits', 'Build streaks that stick', {'habits'}, cards: ["Today's habits", 'Habits done'], spaces: ['Habits']),
+  FocusArea('money', '💸', 'Money', 'See where it goes, stay on budget', {'money'}, cards: ['Spent today', 'Month and budgets'], spaces: ['Money', 'Bills', 'Net worth']),
+  FocusArea('mood', '😊', 'Mood & journal', 'Understand your ups and downs', {'journal'}, cards: ['Mood today'], spaces: ['Journal']),
+  FocusArea('fitness', '💪', 'Fitness & health', 'Workouts, steps, sleep and food', {'health', 'food'},
+      cards: ['Water', 'Steps', 'Water and workouts'], spaces: ['Health', 'Fitness', 'Food', 'Connected apps']),
+  FocusArea('study', '🎓', 'Study & focus', 'Exams, focus sessions and learning', {'study', 'focus', 'learn'}, spaces: ['Study', 'Focus', 'Time log', 'Learn']),
+  FocusArea('goals', '🎯', 'Goals & projects', 'Big goals, broken into steps', {'goals', 'projects'}, spaces: ['Goals', 'Projects']),
+  FocusArea('notes', '📝', 'Notes & trackers', 'Ideas, lists and your own trackers', {'notes', 'trackers'}, spaces: ['Notes', 'Trackers']),
+  FocusArea('life', '🏡', 'Home & people', 'Family lists, renewals and birthdays', {'life', 'family'}, spaces: ['Life admin', 'Family']),
+  FocusArea('travel', '✈️', 'Travel & fun', 'Trips, watchlist and the things you own', {'travel', 'media', 'stuff'}, spaces: ['Travel', 'Watchlist', 'Things']),
 ];
+
+/// What every home page has, whatever you pick.
+const baseCards = ['10-second check-in', 'Quick log', 'Top 3 today', 'Across your life', 'Coming up'];
+
+/// Spaces that are always on (Motivation vault, Selfie journal, Future
+/// letters, Gratitude jar, Wind down, Tasks).
+const baseSpaces = 6;
+
+/// What the home page will show for a set of picks: (cards, spaces).
+(List<String>, List<String>) homeFor(Set<String> picked) => (
+      [...baseCards, for (final f in focusAreas) if (picked.contains(f.id)) ...f.cards],
+      [for (final f in focusAreas) if (picked.contains(f.id)) ...f.spaces],
+    );
 
 /// Always on: Insights (coach, reviews) works with whatever you track.
 const _alwaysOn = {'insights'};

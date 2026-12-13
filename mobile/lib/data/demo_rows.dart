@@ -170,7 +170,15 @@ class DemoRows implements Rows {
     }
     add('study_sessions', [
       for (var i = 1; i <= 5; i++)
-        {'started_at': DateTime.now().toUtc().subtract(Duration(days: i, hours: 3)).toIso8601String(), 'planned_min': 50, 'status': 'done', 'focus_min': 40 + i * 7, 'intent': 'Revision'},
+        {
+          'started_at': DateTime.now().toUtc().subtract(Duration(days: i, hours: 3)).toIso8601String(),
+          // Finished, so the demo doesn't open on the study lock.
+          'ended_at': DateTime.now().toUtc().subtract(Duration(days: i, hours: 2, minutes: 10)).toIso8601String(),
+          'planned_min': 50,
+          'status': 'done',
+          'focus_min': 40 + i * 7,
+          'intent': 'Revision',
+        },
     ]);
     add('households', [{'id': 'h1', 'name': 'Sharma home', 'invite_code': 'K7Q2M9XR4D'}]);
     _t('household_members').addAll([

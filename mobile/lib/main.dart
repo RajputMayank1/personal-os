@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config.dart';
@@ -19,6 +21,12 @@ import 'features/shell/home_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The bundled fonts' licences, for the licences page.
+  LicenseRegistry.addLicense(() async* {
+    for (final (pkg, file) in [('Dancing Script', 'OFL-DancingScript.txt'), ('Fraunces', 'OFL-Fraunces.txt')]) {
+      yield LicenseEntryWithLineBreaks([pkg], await rootBundle.loadString('assets/fonts/$file'));
+    }
+  });
   if (!Config.demo && Config.hasBackend) {
     await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseAnonKey);
     Api.instance = SupabaseApi();

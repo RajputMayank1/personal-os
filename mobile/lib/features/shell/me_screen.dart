@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config.dart';
 import '../../core/glass.dart';
 import '../../core/home_widgets.dart';
+import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -47,7 +48,7 @@ import '../travel/travel_screen.dart';
 
 /// One area: a tile in Spaces (Me) or in "Go deeper" (Insights).
 class Space {
-  const Space(this.id, this.emoji, this.title, this.sub, this.colors, this.page);
+  const Space(this.id, this.emoji, this.title, this.sub, this.colors, this.page, {this.tab});
   final String? id; // module id, or null when it's always on
   final String emoji;
   final String title;
@@ -55,7 +56,18 @@ class Space {
   final List<Color> colors;
   final Widget Function() page;
 
+  /// Lives in a tab (habits, money, tasks) rather than a page of its own.
+  final String? tab;
+
   bool get shown => id == null || Prefs.shows(id!);
+
+  void open(BuildContext context) {
+    if (tab != null) {
+      tabRequest.value = tab;
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page()));
+  }
 }
 
 const _rose = [Color(0xFFE64980), Color(0xFFF783AC)];
@@ -104,6 +116,20 @@ List<(String, List<Space>)> spaces(MoneyStore money) => [
         Space('family', '🏡', 'Family', 'Shared lists at home', _green, () => const FamilyScreen()),
       ]),
     ];
+
+/// Every space you have switched on, for the home page: the Log sections
+/// first, then your areas, then the always-on keepsakes.
+List<Space> homeSpaces(MoneyStore money) {
+  final groups = spaces(money);
+  final keep = groups.first.$2;
+  return [
+    Space('habits', '✅', 'Habits', 'Streaks and ticks', _green, () => const SizedBox(), tab: 'habits'),
+    Space('money', '💸', 'Money', 'Spending and budgets', _teal, () => const SizedBox(), tab: 'money'),
+    Space(null, '☑️', 'Tasks', 'Today and upcoming', _indigo, () => const SizedBox(), tab: 'tasks'),
+    for (final (_, list) in groups.skip(1)) ...list,
+    ...keep,
+  ].where((s) => s.shown).toList();
+}
 
 /// The deeper looks at your data, on top of the Insights tab.
 List<Space> deeperSpaces() => [

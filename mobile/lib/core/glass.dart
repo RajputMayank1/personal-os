@@ -38,30 +38,176 @@ class Aurora extends StatelessWidget {
   }
 }
 
-/// A frosted card: blurred, translucent, with a light edge.
+/// A frosted card: blurred, translucent, with a light edge and a soft shadow.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.onLongPress});
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.onLongPress, this.radius = 20, this.tint, this.borderColor});
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final double radius;
+
+  /// A wash of colour over the glass (HeroGlassCard).
+  final Gradient? tint;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final r = BorderRadius.circular(20);
-    return ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Material(
-          color: p.glass,
-          shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: p.glassBorder)),
-          child: InkWell(onTap: onTap, onLongPress: onLongPress, borderRadius: r, child: Padding(padding: padding, child: child)),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final r = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: [BoxShadow(color: p.shadow, blurRadius: dark ? 28 : 24, offset: Offset(0, dark ? 12 : 8))],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Material(
+            color: p.glass,
+            shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: borderColor ?? p.glassBorder)),
+            child: Ink(
+              decoration: tint == null ? null : BoxDecoration(gradient: tint, borderRadius: r),
+              child: InkWell(onTap: onTap, onLongPress: onLongPress, borderRadius: r, child: Padding(padding: padding, child: child)),
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// The card that leads a screen: bigger radius, an indigo-violet wash and an accent edge.
+class HeroGlassCard extends StatelessWidget {
+  const HeroGlassCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(18)});
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      radius: 24,
+      padding: padding,
+      onTap: onTap,
+      borderColor: p.accent.withValues(alpha: 0.25),
+      tint: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [p.accent.withValues(alpha: 0.10), p.accent2.withValues(alpha: 0.10), p.good.withValues(alpha: 0.04)],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// A small glass tile with one number and its label (Spent today, Water, Steps).
+class BentoMiniCard extends StatelessWidget {
+  const BentoMiniCard({super.key, required this.value, required this.label, this.emoji, this.color, this.onTap});
+  final String value;
+  final String label;
+  final String? emoji;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      radius: 18,
+      padding: const EdgeInsets.all(12),
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 16)), const SizedBox(height: 6)],
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: AppType.metric(color: color ?? p.text))),
+        const SizedBox(height: 2),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.faint, fontSize: 12, fontWeight: FontWeight.w500)),
+      ]),
+    );
+  }
+}
+
+/// An emoji on a soft square of its area's colour.
+class EmojiIconBox extends StatelessWidget {
+  const EmojiIconBox(this.emoji, {super.key, required this.color, this.size = 36});
+  final String emoji;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color.withValues(alpha: dark ? 0.18 : 0.12), borderRadius: BorderRadius.circular(size / 3)),
+      child: Text(emoji, style: TextStyle(fontSize: size / 2)),
+    );
+  }
+}
+
+/// "🔥 12d": a small rounded pill for streaks and counts.
+class StreakPill extends StatelessWidget {
+  const StreakPill({super.key, required this.text, this.color, this.onTap});
+  final String text;
+  final Color? color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? context.pal.warn;
+    return Material(
+      color: c.withValues(alpha: 0.14),
+      shape: StadiumBorder(side: BorderSide(color: c.withValues(alpha: 0.28))),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          child: Text(text, style: TextStyle(color: context.pal.text, fontSize: 13, fontWeight: FontWeight.w700, fontFeatures: AppType.tabular)),
+        ),
+      ),
+    );
+  }
+}
+
+/// An uppercase label over a group of cards, with an optional action on the right.
+class SectionKicker extends StatelessWidget {
+  const SectionKicker(this.text, {super.key, this.action, this.onAction});
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 0, 8),
+      child: Row(children: [
+        Expanded(child: Text(text.toUpperCase(), style: AppType.kicker(p.faint))),
+        if (action != null)
+          TextButton(
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: p.accent),
+            onPressed: onAction,
+            child: Text(action!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+      ]),
+    );
+  }
+}
+
+/// A 1px line at 12% under a script heading or a quote.
+class Hairline extends StatelessWidget {
+  const Hairline({super.key, this.width = 48});
+  final double width;
+  @override
+  Widget build(BuildContext context) => Container(width: width, height: 1, color: context.pal.text.withValues(alpha: 0.12));
 }
 
 class CardTitle extends StatelessWidget {
@@ -73,7 +219,7 @@ class CardTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(children: [
-          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: context.pal.text))),
+          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: context.pal.text))),
           ?trailing,
         ]),
       );
@@ -89,30 +235,38 @@ class Stat extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: TextStyle(fontSize: 12, color: context.pal.muted)),
         const SizedBox(height: 2),
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: color ?? context.pal.text)),
+        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, fontFeatures: AppType.tabular, color: color ?? context.pal.text)),
       ]);
 }
 
-/// Page title with a muted line underneath.
+/// Page title with a muted line underneath. With [script], the title is set
+/// in the calligraphy face (one warm moment a screen, like the greeting).
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, required this.title, this.subtitle, this.trailing});
+  const PageHeader({super.key, required this.title, this.subtitle, this.trailing, this.script = false});
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final bool script;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (subtitle != null) Text(subtitle!, style: TextStyle(color: context.pal.muted, fontSize: 13)),
-              Text(title, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: context.pal.text)),
-            ]),
-          ),
-          ?trailing,
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 20),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: script ? AppType.script(size: 32, color: p.text) : TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1.15, color: p.text)),
+            if (subtitle != null) ...[
+              const SizedBox(height: 4),
+              Text(subtitle!, style: TextStyle(color: p.muted, fontSize: 14)),
+            ],
+          ]),
+        ),
+        ?trailing,
+      ]),
+    );
+  }
 }
 
 void toast(BuildContext context, String message) =>
