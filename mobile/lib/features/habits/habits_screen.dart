@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
+import '../cairn/weekly_cairn_shelf.dart';
 import '../streaks/streaks.dart';
 import 'habit_calc.dart';
 import 'habit_colors.dart';
@@ -33,6 +34,10 @@ class HabitsScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
             children: [
+              if (!store.loading && store.habits.isNotEmpty) ...[
+                WeeklyCairnShelf(store: store),
+                const SizedBox(height: 4),
+              ],
               PageHeader(
                 title: 'Habits',
                 subtitle: due.isEmpty ? 'Nothing due today' : '$done of ${due.length} done today',
