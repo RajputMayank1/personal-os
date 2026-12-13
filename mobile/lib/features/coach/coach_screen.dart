@@ -11,6 +11,7 @@ import '../../data/models.dart';
 import '../insights/insights_screen.dart';
 import '../pro/pro_gate.dart';
 import '../review/review_screen.dart';
+import 'coach_adjust_card.dart';
 import 'coach_calc.dart';
 import 'coach_plan_card.dart';
 
@@ -160,6 +161,7 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
         ]),
       ),
       const SizedBox(height: 12),
+      CoachAdjustCard(onChanged: reload),
       const CoachPlanCard(),
       const SizedBox(height: 12),
       GlassCard(

@@ -5,7 +5,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>SelfStacker uses the camera to scan food barcodes, photograph meals for a calorie estimate, and take selfies and vault photos that stay on your phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>SelfStacker records voice notes for your motivation vault. They stay on your phone.</string>
+	<string>SelfStacker records voice notes for your motivation vault, and listens when you talk about your day so it can turn it into entries. Vault recordings stay on your phone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>SelfStacker turns what you say about your day into text, then into mood, spending and task entries you can check before saving.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SelfStacker reads a meal photo you pick to estimate its calories, and keeps photos you add to your motivation vault on your phone.</string>
 	<key>CFBundleURLTypes</key>

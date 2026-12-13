@@ -2,7 +2,7 @@
 
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
-import { localToday } from "@/lib/calc/dates";
+import { addDays, localToday } from "@/lib/calc/dates";
 import { saveLogSchema } from "@/lib/quicklog/schema";
 import { aiEnabled, aiParse } from "@/lib/quicklog/ai";
 import { isPro } from "@/lib/pro";
@@ -138,8 +138,22 @@ export async function saveQuickLog(input: unknown): Promise<ActionResult> {
     else saved.push(...habits.map(() => "habit"));
   }
 
+  // Tasks for tomorrow: tomorrow's top 3, then due tomorrow
+  const taskItems = items.filter((i) => i.kind === "task");
+  const later = taskItems.filter((t) => t.tomorrow);
+  if (later.length) {
+    const tomorrow = addDays(today, 1);
+    const { count } = await supabase.from("tasks").select("id", { count: "exact", head: true }).eq("focus_date", tomorrow).is("deleted_at", null);
+    const room = Math.max(0, 3 - (count ?? 0));
+    const { error } = await supabase
+      .from("tasks")
+      .insert(later.map((t, n) => ({ user_id: user.id, title: t.title, ...(n < room ? { focus_date: tomorrow } : { due_date: tomorrow }) })));
+    if (error) failed.push("tasks");
+    else saved.push(...later.map(() => "task"));
+  }
+
   // Tasks: today's top 3
-  const tasks = items.filter((i) => i.kind === "task");
+  const tasks = taskItems.filter((t) => !t.tomorrow);
   if (tasks.length) {
     const { count } = await supabase.from("tasks").select("id", { count: "exact", head: true }).eq("focus_date", today).is("deleted_at", null);
     const room = Math.max(0, 3 - (count ?? 0));
@@ -159,13 +173,15 @@ export async function saveQuickLog(input: unknown): Promise<ActionResult> {
 }
 
 /** Asks the AI to understand a note. Only works when an API key is set. */
-export async function understandWithAI(text: string, habits: HabitRef[]): Promise<{ ok: true; parsed: Parsed } | { ok: false; error: string }> {
+export async function understandWithAI(text: string, habits: HabitRef[], opts: { spoken?: boolean } = {}): Promise<{ ok: true; parsed: Parsed } | { ok: false; error: string }> {
   if (!aiEnabled()) return { ok: false, error: "AI isn't set up" };
-  if (typeof text !== "string" || !text.trim() || text.length > 2000) return { ok: false, error: "Write a short note first" };
+  // A spoken recap of the day runs longer than a typed note.
+  const max = opts.spoken ? 4000 : 2000;
+  if (typeof text !== "string" || !text.trim() || text.length > max) return { ok: false, error: opts.spoken ? "Say a little about your day first" : "Write a short note first" };
   const { supabase, user } = await requireUser();
   if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.ai };
   const { data: allowed, error } = await supabase.rpc("bump_ai_usage", { p_kind: "parse", p_limit: 40 });
   if (error) return { ok: false, error: "Couldn't reach the AI. Please try again." };
   if (!allowed) return { ok: false, error: "You've used today's AI help. The app's own reading still works." };
-  return aiParse(text, Array.isArray(habits) ? habits.slice(0, 40) : []);
+  return aiParse(text, Array.isArray(habits) ? habits.slice(0, 40) : [], opts);
 }

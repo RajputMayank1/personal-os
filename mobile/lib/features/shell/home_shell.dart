@@ -30,6 +30,7 @@ import '../study/study_lock.dart';
 import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
 import '../voice/voice_inbox.dart';
+import '../voice/voice_note_screen.dart';
 import 'log_screen.dart';
 import 'me_screen.dart';
 
@@ -240,6 +241,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 if (Prefs.shows('money')) _LogChoice('💸', 'Expense', 'expense'),
                 if (Prefs.shows('money')) _LogChoice('💰', 'Income', 'income'),
                 const _LogChoice('⚡', '10-sec check-in', 'quick'),
+                const _LogChoice('🎙️', 'Talk about your day', 'voice'),
                 const _LogChoice('🌙', 'Full check-in', 'checkin'),
                 const _LogChoice('☑️', 'Task', 'task'),
                 if (Prefs.shows('habits')) const _LogChoice('✅', 'New habit', 'habit'),
@@ -257,6 +259,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         if (await showQuickCheckin(context, habits: _habits, money: _money) == true) _money.load();
         _todayReload.value++;
         HomeWidgets.sync(_habits, _money);
+      case 'voice':
+        final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => VoiceNoteScreen(habits: _habits)));
+        if (saved == true) {
+          _money.load();
+          _habits.load();
+          _tasksReload.value++;
+          _todayReload.value++;
+          HomeWidgets.sync(_habits, _money);
+        }
       case 'checkin':
         await _openCheckin();
       case 'task':

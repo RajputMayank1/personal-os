@@ -19,7 +19,7 @@ export type LogItem =
   | { kind: "mood" | "energy" | "stress"; value: number }
   | { kind: "workout"; text: string }
   | { kind: "habit"; habitId: string; name: string }
-  | { kind: "task"; title: string }
+  | { kind: "task"; title: string; tomorrow?: boolean }
   | { kind: "win" | "grateful" | "note"; text: string };
 
 export type Parsed = { items: (LogItem & { source: string })[]; unknown: string[] };

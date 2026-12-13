@@ -1,6 +1,7 @@
 import '../core/dates.dart';
 import '../features/coach/coach_plan_card.dart';
 import '../features/quicklog/parse.dart';
+import '../features/voice/voice_text.dart';
 import 'api.dart';
 
 /// Sample answers for the server's helpers, so the demo build can show every
@@ -15,8 +16,10 @@ Future<Map<String, dynamic>> demoServer(String action, Map<String, dynamic> body
       return _wrapped(int.parse(today.substring(0, 4)), today);
     case 'share':
       return _share(today, body['month'] as String?);
-    case 'parse':
-      final parsed = parseLog('${body['text'] ?? ''}', habits: [for (final h in (body['habits'] as List? ?? const [])) HabitRef('${h['id']}', '${h['name']}', '${h['kind']}')]);
+    case 'parse' || 'voice':
+      final text = '${body['text'] ?? ''}';
+      final read = parseLog(action == 'voice' ? spokenForReader(text) : text, habits: [for (final h in (body['habits'] as List? ?? const [])) HabitRef('${h['id']}', '${h['name']}', '${h['kind']}')]);
+      final parsed = action == 'voice' ? markTomorrow(read) : read;
       return {
         'ok': true,
         'parsed': {
@@ -46,6 +49,21 @@ Future<Map<String, dynamic>> demoServer(String action, Map<String, dynamic> body
       await Rows.instance.delete('coach_plans', {'week_start': week});
       await Rows.instance.insert('coach_plans', {'week_start': week, 'plan': plan, 'created_at': at});
       return {'ok': true, 'plan': plan, 'at': at};
+    case 'coach-adjust':
+      final tasks = [for (final t in (body['tasks'] as List? ?? const [])) if (t is Map && t['repeats'] != true) t]
+        ..sort((a, b) => (a['priority'] as num).compareTo(b['priority'] as num));
+      final habits = [for (final h in (body['habits'] as List? ?? const [])) if (h is Map) h]..sort((a, b) => (a['streak'] as num).compareTo(b['streak'] as num));
+      return {
+        'ok': true,
+        'adjust': {
+          'headline': "A heavy week. Let's go easy ${body['which']}",
+          'message': 'Your sleep has been about an hour short and stress has stayed high. I kept the one thing that matters most and moved the rest to later in the week.',
+          'moves': [for (final (i, t) in tasks.skip(1).indexed) {'task_id': t['id'], 'days_later': 1 + i ~/ 2, 'why': 'Can wait a day or two'}],
+          'rests': [for (final h in habits.take(habits.length > 2 ? habits.length - 2 : 0)) {'habit_id': h['id'], 'why': 'Shortest streak, easy to restart'}],
+          'add_task': 'Go to bed by 10:30 tonight',
+          'add_why': 'Sleep is what is hurting most',
+        },
+      };
     case 'review':
       final end = '${body['end']}';
       const text = 'You showed up for most of the week and it shows. Habits held at 80%, with reading and water the most reliable, and you fit in three workouts.\n\nSleep was the weak spot: two short nights midweek, and your mood dipped the day after each. Spending was calm apart from one food delivery splurge.\n\nNext week, protect your sleep on work nights and keep the morning focus blocks. They were your best hours.';
@@ -294,7 +312,7 @@ Map<String, dynamic> _itemJson(LogItem i) => {
     'sleep' => {'bedtime': i.bedtime, 'wake_time': i.wakeTime},
     'mood' || 'energy' || 'stress' => {'value': i.value},
     'habit' => {'habitId': i.habitId, 'name': i.text},
-    'task' => {'title': i.text},
+    'task' => {'title': i.text, 'tomorrow': i.tomorrow},
     _ => {'text': i.text},
   },
 };
