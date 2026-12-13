@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_night"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <TextView
+            android:id="@+id/quote_text"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:textColor="#FFFFFFFF"
+            android:textSize="22sp"
+            android:layout_weight="1" android:gravity="center" android:fontFamily="cursive" android:textStyle="bold" android:ellipsize="end" android:maxLines="5" android:lineSpacingMultiplier="1.05" />
+    <TextView
+            android:id="@+id/quote_by"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#B3FFFFFF"
+            android:textSize="12sp"
+            android:gravity="center" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

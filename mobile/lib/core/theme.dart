@@ -109,6 +109,17 @@ class AppType {
         color: color,
       );
 
+  /// A bigger calligraphy heading with an optional glow (rewards, the day summary, Lantern Lift).
+  static TextStyle scriptHeading(double size, Color color, {FontWeight weight = FontWeight.w700, List<Shadow>? shadows}) => TextStyle(
+        fontFamily: scriptFamily,
+        fontSize: size,
+        height: 1.1,
+        fontWeight: weight,
+        fontVariations: [FontVariation('wght', weight.value.toDouble())],
+        color: color,
+        shadows: shadows,
+      );
+
   static TextStyle serif({double size = 20, Color? color, FontWeight weight = FontWeight.w600, bool italic = false}) => TextStyle(
         fontFamily: serifFamily,
         fontSize: size,

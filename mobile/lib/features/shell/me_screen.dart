@@ -36,6 +36,11 @@ import '../money/wealth_screen.dart';
 import '../notes/notes_screen.dart';
 import '../onboarding/focus_screen.dart';
 import '../projects/projects_screen.dart';
+import '../rewards/day_hero.dart';
+import '../rewards/lantern_screen.dart';
+import '../rewards/rewards_calc.dart';
+import '../rewards/rewards_screen.dart';
+import '../rewards/rewards_store.dart';
 import '../review/review_screen.dart';
 import '../settings/settings_screen.dart';
 import '../share/share_screen.dart';
@@ -139,6 +144,7 @@ List<Space> homeSpaces(MoneyStore money) {
 
 /// The deeper looks at your data, on top of the Insights tab.
 List<Space> deeperSpaces() => [
+      Space(null, '🏆', 'Rewards', 'Level, badges, game', _amber, () => const RewardsScreen()),
       Space('insights', '🧭', 'Coach', 'Life score', _indigo, () => const CoachScreen()),
       Space('insights', '🗓️', 'Review', 'Week, month, year', _violet, () => const ReviewScreen()),
       Space(null, '✨', 'Wrapped', 'Your year story', _rose, () => const WrappedScreen()),
@@ -150,6 +156,7 @@ List<Space> deeperSpaces() => [
 /// For demo builds that open an area by name (?open=Study).
 Widget? pageByTitle(String title, MoneyStore money) {
   if (title == 'Insights') return const InsightsScreen();
+  if (title == 'Lantern Lift') return const LanternScreen();
   final all = [for (final (_, s) in spaces(money)) ...s, ...deeperSpaces()];
   return all.where((s) => s.title == title).firstOrNull?.page();
 }
@@ -209,7 +216,7 @@ class _MeScreenState extends State<MeScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_name.isEmpty ? 'Me' : _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -0.5, color: p.text)),
+              Text(_name.isEmpty ? 'Me' : _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.scriptHeading(32, p.text)),
               if (_email.isNotEmpty) Text(_email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 13)),
             ]),
           ),
@@ -218,6 +225,34 @@ class _MeScreenState extends State<MeScreen> {
           IconButton.filledTonal(tooltip: 'Settings', onPressed: () => _open(SettingsScreen(onSignOut: widget.onSignOut)), icon: const Icon(Icons.settings_outlined)),
         ]),
       ),
+      ListenableBuilder(
+        listenable: RewardsStore.instance,
+        builder: (context, _) {
+          final l = LevelInfo(RewardsStore.instance.xp);
+          return GlassCard(
+            onTap: () => _open(const RewardsScreen()),
+            child: Row(children: [
+              const GradientIcon('🏆', colors: _amber, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Text('Level ${l.level} ', style: TextStyle(fontWeight: FontWeight.w700, color: p.text)),
+                    Text(l.title, style: AppType.scriptHeading(19, p.accent2)),
+                    const Spacer(),
+                    Text('${l.xp} XP', style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ]),
+                  const SizedBox(height: 6),
+                  XpBar(l.progress, height: 6),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.chevron_right, color: p.muted),
+            ]),
+          );
+        },
+      ),
+      const SizedBox(height: 18),
       _label(p, 'Your spaces'),
       const FeaturedSpaces(kicker: 'Featured'),
       const SizedBox(height: 14),
