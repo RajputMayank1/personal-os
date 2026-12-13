@@ -41,6 +41,7 @@ import '../settings/settings_screen.dart';
 import '../share/share_screen.dart';
 import '../share/wrapped_screen.dart';
 import '../study/study_screen.dart';
+import '../today/featured_spaces.dart';
 import '../stuff/stuff_screen.dart';
 import '../timelog/timelog_screen.dart';
 import '../trackers/trackers_screen.dart';
@@ -60,6 +61,9 @@ class Space {
   final String? tab;
 
   bool get shown => id == null || Prefs.shows(id!);
+
+  /// Fitness and Study stand out wherever spaces are listed.
+  bool get featured => tab == null && (title == 'Fitness' || title == 'Study');
 
   void open(BuildContext context) {
     if (tab != null) {
@@ -126,7 +130,9 @@ List<Space> homeSpaces(MoneyStore money) {
     Space('habits', '✅', 'Habits', 'Streaks and ticks', _green, () => const SizedBox(), tab: 'habits'),
     Space('money', '💸', 'Money', 'Spending and budgets', _teal, () => const SizedBox(), tab: 'money'),
     Space(null, '☑️', 'Tasks', 'Today and upcoming', _indigo, () => const SizedBox(), tab: 'tasks'),
-    for (final (_, list) in groups.skip(1)) ...list,
+    // Fitness and Study first among your areas, so they're never folded away.
+    for (final (_, list) in groups.skip(1)) ...list.where((s) => s.featured),
+    for (final (_, list) in groups.skip(1)) ...list.where((s) => !s.featured),
     ...keep,
   ].where((s) => s.shown).toList();
 }
@@ -213,6 +219,8 @@ class _MeScreenState extends State<MeScreen> {
         ]),
       ),
       _label(p, 'Your spaces'),
+      const FeaturedSpaces(kicker: 'Featured'),
+      const SizedBox(height: 14),
       for (final (title, list) in groups) ...[
         Padding(padding: const EdgeInsets.fromLTRB(4, 2, 4, 8), child: Text(title, style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 13))),
         _grid(list),
@@ -345,10 +353,15 @@ class SpaceTile extends StatelessWidget {
     return GlassCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
+      borderColor: space.featured ? space.colors.first.withValues(alpha: 0.55) : null,
       child: SizedBox(
         height: height,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          GradientIcon(space.emoji, colors: space.colors, size: 38),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            GradientIcon(space.emoji, colors: space.colors, size: 38),
+            const Spacer(),
+            if (space.featured) Text('★', style: TextStyle(color: space.colors.first, fontSize: 14)),
+          ]),
           const Spacer(),
           Text(space.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: p.text, fontSize: 15)),
           Text(space.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 11.5)),

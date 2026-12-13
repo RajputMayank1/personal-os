@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
 import 'exercise_figure.dart';
+import 'library.dart';
 import 'plan.dart';
 
 /// Your active fitness goal and the dates you've worked out for it.
@@ -30,8 +31,8 @@ Future<void> setWorkoutDone(String goalId, String date, bool done) async {
   }
 }
 
-/// A simple home workout plan for your goal, no equipment needed, with an
-/// animated guide for every exercise.
+/// A workout plan for your goal, at home with no equipment or at the gym,
+/// with an animated guide for every exercise and a library of both.
 class FitnessScreen extends StatefulWidget {
   const FitnessScreen({super.key});
   @override
@@ -52,6 +53,15 @@ class _FitnessScreenState extends State<FitnessScreen> with Loader {
       if (on) HapticFeedback.mediumImpact();
       setState(() => on ? f.done.add(_today) : f.done.remove(_today));
     }
+  }
+
+  /// Switch the plan between home and gym. Done workouts are kept.
+  Future<void> _setPlace(String place) async {
+    final g = _f?.goal;
+    if (g == null || g.place == place) return;
+    HapticFeedback.selectionClick();
+    final label = workoutPlaces.firstWhere((x) => x.id == place).label;
+    if (await attempt(context, () => Rows.instance.update('fitness_goals', {'id': g.id}, {'place': place}), done: 'Switched to $label')) reload();
   }
 
   Future<void> _end() async {
@@ -84,7 +94,7 @@ class _FitnessScreenState extends State<FitnessScreen> with Loader {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Text(
-                            "Tell us what you want to achieve and by when. You'll get a simple home workout plan, no equipment needed, with an animated guide for every exercise.",
+                            "Tell us what you want to achieve, by when, and whether you train at home or at the gym. You'll get a plan with an animated guide for every exercise.",
                             style: TextStyle(color: context.pal.muted, fontSize: 13),
                           ),
                         ),
@@ -101,6 +111,7 @@ class _FitnessScreenState extends State<FitnessScreen> with Loader {
                   )
                 else
                   ..._plan(context, _f!),
+                if (_f == null || _editing) ...[const SizedBox(height: 12), LibraryLink(place: _f?.goal.place ?? 'home', level: _f?.goal.level ?? 'beginner')],
               ]),
             ),
     );
@@ -151,6 +162,11 @@ class _FitnessScreenState extends State<FitnessScreen> with Loader {
           if (plan.length <= 70) ...[const SizedBox(height: 10), _Schedule(plan: plan, done: f.done, today: _today)],
         ]),
       ),
+      const SizedBox(height: 12),
+      PlacePicker(value: g.place, onChanged: _setPlace),
+      const SizedBox(height: 10),
+      LibraryLink(place: g.place, level: g.level),
+      const SizedBox(height: 8),
       const SizedBox(height: 12),
       if (ended)
         EmptyState(
@@ -272,7 +288,11 @@ class SessionView extends StatelessWidget {
           title: session.rounds > 1 ? 'Main workout · repeat ${session.rounds} times' : 'Main workout',
           icon: Icons.fitness_center,
           items: session.main,
-          note: session.rounds > 1 ? 'Do each exercise once, rest a minute, then go round again.' : 'Rest 30–60 seconds between sets.',
+          note: session.place == 'gym'
+              ? 'Rest 60–90 seconds between sets. Pick a weight where the last two reps feel hard but your form stays clean.'
+              : session.rounds > 1
+                  ? 'Do each exercise once, rest a minute, then go round again.'
+                  : 'Rest 30–60 seconds between sets.',
         ),
         _Part(title: 'Cool down', icon: Icons.flag_outlined, items: session.cooldown),
       ]);
@@ -298,14 +318,14 @@ class _Part extends StatelessWidget {
         ]),
         if (note != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(note!, style: TextStyle(color: p.muted, fontSize: 12))),
         const SizedBox(height: 8),
-        for (final it in items) Padding(padding: const EdgeInsets.only(bottom: 8), child: _ExerciseCard(item: it)),
+        for (final it in items) Padding(padding: const EdgeInsets.only(bottom: 8), child: ExerciseCard(item: it)),
       ]),
     );
   }
 }
 
-class _ExerciseCard extends StatelessWidget {
-  const _ExerciseCard({required this.item});
+class ExerciseCard extends StatelessWidget {
+  const ExerciseCard({super.key, required this.item});
   final Item item;
 
   @override
@@ -322,7 +342,7 @@ class _ExerciseCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(e.name, style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
             Text(formatDose(item.dose), style: TextStyle(color: p.accent, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
-            Text(e.area, style: TextStyle(color: p.muted, fontSize: 12)),
+            Text(e.kit == null ? e.area : '${e.area} · ${e.kit}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 12)),
           ]),
         ),
         Icon(Icons.chevron_right, color: p.muted),
@@ -348,6 +368,14 @@ class ExerciseSheet extends StatelessWidget {
           const SizedBox(height: 14),
           Text(e.name, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w700)),
           Text('${formatDose(item.dose)} · ${e.area}', style: TextStyle(color: p.accent, fontWeight: FontWeight.w600)),
+          if (e.kit != null) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              Icon(Icons.fitness_center, size: 14, color: p.muted),
+              const SizedBox(width: 6),
+              Expanded(child: Text("You'll need: ${e.kit}", style: TextStyle(color: p.muted, fontSize: 13))),
+            ]),
+          ],
           const SizedBox(height: 12),
           for (final (i, s) in e.steps.indexed)
             Padding(
@@ -524,6 +552,7 @@ class _GoalFormState extends State<GoalForm> {
   late String _level = widget.current?.level ?? 'beginner';
   late int _days = widget.current?.daysPerWeek ?? 3;
   late int _minutes = widget.current?.minutes ?? 20;
+  late String _place = widget.current?.place ?? 'home';
   late int _by = () {
     final c = widget.current;
     if (c == null) return 30;
@@ -556,6 +585,7 @@ class _GoalFormState extends State<GoalForm> {
         'start_date': widget.today,
         'end_date': addDays(widget.today, _by - 1),
         'active': true,
+        'place': _place,
       });
     }, done: 'Your plan is ready');
     if (!mounted) return;
@@ -575,6 +605,8 @@ class _GoalFormState extends State<GoalForm> {
       TextField(controller: _text, maxLength: 200, onChanged: _type, decoration: const InputDecoration(labelText: 'What do you want to achieve?', hintText: 'e.g. Lose 3 kg, or do 20 push-ups')),
       if (_text.text.isEmpty)
         Wrap(spacing: 6, runSpacing: 6, children: [for (final ex in _examples) ActionChip(label: Text(ex, style: const TextStyle(fontSize: 12)), onPressed: () => _type(ex))]),
+      label('Where do you work out?'),
+      PlacePicker(value: _place, compact: true, onChanged: (v) => setState(() => _place = v)),
       label(_category != null && !_picked ? 'Focus (we guessed from what you wrote, tap to change)' : 'Focus'),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final c in fitnessCategories)
@@ -654,7 +686,7 @@ class _WorkoutStripState extends State<WorkoutStrip> {
         final done = f.done.contains(today);
         icon = done ? Icons.check_circle : Icons.fitness_center;
         iconColor = done ? p.good : p.accent;
-        text = done ? "Today's workout is done" : "Today's workout: ${s.main.length} exercises · ${f.goal.minutes} min";
+        text = done ? "Today's workout is done" : "Today's ${f.goal.place == 'gym' ? 'gym' : 'home'} workout: ${s.main.length} exercises · ${f.goal.minutes} min";
         strong = !done;
         action = done ? 'See plan' : 'Start';
       } else {
