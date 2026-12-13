@@ -127,3 +127,16 @@ Future<Saved> protectStreaks(List<Habit> habits, Map<String, Map<String, HabitLo
     return none;
   }
 }
+
+/// The daily check-in streak, from the last 400 days of check-ins and freezes.
+Future<CheckinStreak> loadCheckinStreak() async {
+  final t = todayIso();
+  final since = addDays(t, -400);
+  final r = await Future.wait([
+    Rows.instance.list('daily_entries', gteColumn: 'entry_date', gteValue: since),
+    Rows.instance.list('checkin_freezes', gteColumn: 'freeze_date', gteValue: since),
+  ]);
+  final logged = {for (final e in r[0]) if (hasCheckin(e)) '${e['entry_date']}'};
+  final frozen = {for (final f in r[1]) '${f['freeze_date']}'};
+  return checkinStreak(logged, frozen, t, checkinFreezes());
+}

@@ -25,6 +25,8 @@ import '../insights/insights_screen.dart';
 import '../money/money_store.dart';
 import '../money/transaction_sheet.dart';
 import '../onboarding/focus_screen.dart';
+import '../rewards/day_summary_screen.dart';
+import '../rewards/rewards_store.dart';
 import '../settings/settings_screen.dart';
 import '../streaks/streaks.dart';
 import '../study/study_lock.dart';
@@ -94,7 +96,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     tabRequest.addListener(_onTabRequest);
     final pro = Pro.refresh();
     // Areas decide the tabs, and whether to ask what to focus on, so load them first.
-    await Future.wait([Prefs.loadZone(), Prefs.load(widget.themeMode).timeout(const Duration(seconds: 6), onTimeout: () {})]);
+    await Future.wait([Prefs.loadZone(), Prefs.load(widget.themeMode).timeout(const Duration(seconds: 6), onTimeout: () {}), RewardsStore.instance.open(_user)]);
     final open = Config.demo ? Uri.base.queryParameters['open'] : null;
     final ask = open == null && await FocusOnboarding.shouldAsk(_user);
     if (!mounted) return;
@@ -167,7 +169,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _handleWidgetTap();
   }
 
-  /// selfstacker://widget/habit?id=…, mood?v=3, expense, checkin, open?to=habits
+  /// selfstacker://widget/habit?id=…, task?id=…, water?ml=250, mood?v=3, expense, checkin, open?to=habits
   Future<void> _handleWidgetTap() async {
     final uri = _pendingWidgetTap;
     if (uri == null || !_ready || _askFocus || !mounted) return;
@@ -204,6 +206,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       case 'checkin':
         _go('today');
         await _openCheckin();
+      case 'task':
+        _go('today');
+        final id = uri.queryParameters['id'];
+        if (id == null) return;
+        try {
+          await Api.instance.setTaskDone(id, true);
+          _todayReload.value++;
+          if (mounted) toast(context, '☑️ Done. +10 XP');
+        } catch (e) {
+          if (mounted) toast(context, friendlyError(e));
+        }
+      case 'water':
+        _go('today');
+        final ml = int.tryParse(uri.queryParameters['ml'] ?? '') ?? 250;
+        try {
+          final total = await Api.instance.addWater(today, ml.clamp(50, 1000));
+          _todayReload.value++;
+          if (mounted) toast(context, '💧 ${(total / 1000).toStringAsFixed(2)} L today');
+        } catch (e) {
+          if (mounted) toast(context, friendlyError(e));
+        }
       case 'expense':
         _go('money');
         if (await showTransactionSheet(context) == true) _money.load();
@@ -218,6 +241,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (saved == true) clearLifeLinks();
     _todayReload.value++;
     HomeWidgets.sync(_habits, _money);
+    if (saved == true && mounted) await showDaySummary(context, _habits);
   }
 
   /// The + on Today: one place to log anything.

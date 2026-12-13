@@ -62,6 +62,41 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_money_info" />
         </receiver>
+        <!-- Home-screen widget: life score and level (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.ScoreWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_score_info" />
+        </receiver>
+        <!-- Home-screen widget: check-in streak (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.StreakWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_streak_info" />
+        </receiver>
+        <!-- Home-screen widget: top 3 tasks (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.TasksWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasks_info" />
+        </receiver>
+        <!-- Home-screen widget: water and +1 glass (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.WaterWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_water_info" />
+        </receiver>
+        <!-- Home-screen widget: quote of the day (widgets/Widgets.kt). -->
+        <receiver android:name=".widgets.QuoteWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quote_info" />
+        </receiver>
         <!-- Home-screen widget: one-tap mood check-in (widgets/Widgets.kt). -->
         <receiver android:name=".widgets.MoodWidget" android:exported="false">
             <intent-filter>

@@ -2,17 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../../data/api.dart';
 import '../../data/models.dart';
 import '../insights/insights_screen.dart';
 import '../pro/pro_gate.dart';
 import '../review/review_screen.dart';
 import 'coach_adjust_card.dart';
 import 'coach_calc.dart';
+import 'coach_data.dart';
 import 'coach_plan_card.dart';
 
 /// Your life score for the week across six areas, how it's moving, and what
@@ -30,46 +29,9 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
 
   @override
   Future<void> fetch() async {
-    final t = todayIso();
-    final from = addDays(t, -34);
-    final api = Api.instance;
-    final r = await Future.wait([
-      api.entries(from, t),
-      api.goals(),
-      api.habits(),
-      api.habitLogs(from, t),
-      api.timeEntries(DateTime(parseIso(from).year, parseIso(from).month, parseIso(from).day)),
-      api.transactions(from, t),
-      api.budgets(),
-    ]);
-    _goals = r[1] as Goals;
-    final entries = {for (final e in r[0] as List<DailyEntry>) e.date: e};
-    final done = {for (final l in r[3] as List<HabitLog>) if (l.status == 'done') '${l.habitId}|${l.date}'};
-    final deep = <String, int>{};
-    for (final te in r[4] as List<TimeEntry>) {
-      if (!te.deep) continue;
-      final d = isoDate(DateTime.utc(te.startedAt.year, te.startedAt.month, te.startedAt.day));
-      deep[d] = (deep[d] ?? 0) + te.minutes;
-    }
-    final spend = <String, num>{};
-    for (final x in r[5] as List<Txn>) {
-      if (x.type == 'expense') spend[x.date] = (spend[x.date] ?? 0) + x.amount;
-    }
-    final budget = (r[6] as List<Budget>).where((b) => b.category == null).firstOrNull?.limit;
-    _weeks = [
-      for (var i = 4; i >= 0; i--)
-        weekScore(
-          start: addDays(t, -6 - 7 * i),
-          end: addDays(t, -7 * i),
-          entries: entries,
-          goals: _goals,
-          habits: r[2] as List<Habit>,
-          doneLogs: done,
-          deepByDay: deep,
-          spendByDay: spend,
-          monthlyBudget: budget,
-        ),
-    ];
+    final (weeks, goals) = await loadWeekScores();
+    _weeks = weeks;
+    _goals = goals;
   }
 
   @override
