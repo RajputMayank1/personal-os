@@ -25,6 +25,7 @@ import '../money/money_store.dart';
 import '../quicklog/quicklog_card.dart';
 import '../streaks/streaks.dart';
 import 'coming_up.dart';
+import 'featured_spaces.dart';
 import 'home_spaces.dart';
 
 class TodayScreen extends StatefulWidget {
@@ -237,6 +238,8 @@ class _TodayScreenState extends State<TodayScreen> {
           const SizedBox(height: 12),
         ],
         _checkinCard(p),
+        const SizedBox(height: 8),
+        FeaturedSpaces(key: ValueKey('featured-$_stripKey')),
         const SizedBox(height: 8),
         HomeSpacesGrid(money: widget.money),
         const SizedBox(height: 20),

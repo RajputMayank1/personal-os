@@ -247,6 +247,13 @@ class _Choice extends StatelessWidget {
                   Row(children: [
                     EmojiIconBox(area.emoji, color: color, size: 40),
                     const Spacer(),
+                    if (area.featured)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+                        child: Text('★ Popular', style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                      ),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 160),
                       child: selected

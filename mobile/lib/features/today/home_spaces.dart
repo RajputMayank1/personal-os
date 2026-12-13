@@ -82,6 +82,8 @@ class _SpaceButton extends StatelessWidget {
         radius: 18,
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
         onTap: () => space.open(context),
+        borderColor: space.featured ? space.colors.first.withValues(alpha: 0.6) : null,
+        tint: space.featured ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [space.colors.first.withValues(alpha: 0.14), space.colors.last.withValues(alpha: 0.04)]) : null,
         child: Column(children: [
           EmojiIconBox(space.emoji, color: space.colors.first, size: 40),
           const SizedBox(height: 8),

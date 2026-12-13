@@ -6,7 +6,10 @@ import 'prefs.dart';
 /// and what it adds to the home page, so the picker can show that more picks
 /// mean a fuller home.
 class FocusArea {
-  const FocusArea(this.id, this.emoji, this.title, this.blurb, this.modules, {this.cards = const [], this.spaces = const []});
+  const FocusArea(this.id, this.emoji, this.title, this.blurb, this.modules, {this.cards = const [], this.spaces = const [], this.featured = false});
+
+  /// Fitness and Study are highlighted in the picker and on the home page.
+  final bool featured;
   final String id;
   final String emoji;
   final String title;
@@ -24,9 +27,9 @@ const focusAreas = <FocusArea>[
   FocusArea('habits', '✅', 'Habits', 'Build streaks that stick', {'habits'}, cards: ["Today's habits", 'Habits done'], spaces: ['Habits']),
   FocusArea('money', '💸', 'Money', 'See where it goes, stay on budget', {'money'}, cards: ['Spent today', 'Month and budgets'], spaces: ['Money', 'Bills', 'Net worth']),
   FocusArea('mood', '😊', 'Mood & journal', 'Understand your ups and downs', {'journal'}, cards: ['Mood today'], spaces: ['Journal']),
-  FocusArea('fitness', '💪', 'Fitness & health', 'Workouts, steps, sleep and food', {'health', 'food'},
-      cards: ['Water', 'Steps', 'Water and workouts'], spaces: ['Health', 'Fitness', 'Food', 'Connected apps']),
-  FocusArea('study', '🎓', 'Study & focus', 'Exams, focus sessions and learning', {'study', 'focus', 'learn'}, spaces: ['Study', 'Focus', 'Time log', 'Learn']),
+  FocusArea('fitness', '💪', 'Fitness & health', 'Home or gym workouts, sleep, food', {'health', 'food'},
+      cards: ['Water', 'Steps', 'Water and workouts'], spaces: ['Health', 'Fitness', 'Food', 'Connected apps'], featured: true),
+  FocusArea('study', '🎓', 'Study & focus', 'Exam prep, focus sessions, learning', {'study', 'focus', 'learn'}, spaces: ['Study', 'Focus', 'Time log', 'Learn'], featured: true),
   FocusArea('goals', '🎯', 'Goals & projects', 'Big goals, broken into steps', {'goals', 'projects'}, spaces: ['Goals', 'Projects']),
   FocusArea('notes', '📝', 'Notes & trackers', 'Ideas, lists and your own trackers', {'notes', 'trackers'}, spaces: ['Notes', 'Trackers']),
   FocusArea('life', '🏡', 'Home & people', 'Family lists, renewals and birthdays', {'life', 'family'}, spaces: ['Life admin', 'Family']),

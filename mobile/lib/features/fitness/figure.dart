@@ -31,6 +31,8 @@ class Exercise {
     required this.poses,
     required this.loop,
     this.prop,
+    this.place = 'home',
+    this.kit,
     required this.role,
     required this.goals,
     required this.levels,
@@ -41,8 +43,18 @@ class Exercise {
   final String id, name, area, view, role, tip;
   final List<Pose> poses;
   final double loop;
+  /// What to draw with the figure: 'wall', or gym kit joined by '+', such as
+  /// 'bench+barbell' or 'cable-high'.
   final String? prop;
+
+  /// 'home' (no equipment) or 'gym'. Home warm-ups and stretches suit the gym too.
+  final String place;
+
+  /// The equipment a gym exercise needs, shown on its card: "Barbell and bench".
+  final String? kit;
   final List<String> goals, levels, steps;
+
+  bool has(String p) => prop?.split('+').contains(p) ?? false;
   final Map<String, Dose> dose;
 }
 

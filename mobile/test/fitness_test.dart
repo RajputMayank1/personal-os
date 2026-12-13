@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:selfstacker/features/fitness/exercises.dart';
 import 'package:selfstacker/features/fitness/figure.dart';
+import 'package:selfstacker/features/fitness/gym_exercises.dart';
 import 'package:selfstacker/features/fitness/plan.dart';
 
-FitnessGoal goal({String category = 'lose_weight', String level = 'beginner', int minutes = 20}) => FitnessGoal.fromRow({
+FitnessGoal goal({String category = 'lose_weight', String level = 'beginner', int minutes = 20, String? place}) => FitnessGoal.fromRow({
+      'place': place,
       'id': 'g',
       'goal_text': 'x',
       'category': category,
@@ -73,7 +75,7 @@ void main() {
   test('formats doses and every exercise is complete', () {
     expect(formatDose(const Dose(sets: 3, reps: 12)), '3 × 12');
     expect(formatDose(const Dose(sets: 2, seconds: 30, perSide: true)), '2 × 30 s each side');
-    for (final e in exercises) {
+    for (final e in allExercises) {
       expect(e.steps.length, 3);
       for (final l in e.levels) {
         expect(e.dose[l]!.reps ?? e.dose[l]!.seconds, greaterThan(0));
@@ -85,5 +87,51 @@ void main() {
         }
       }
     }
+  });
+
+  test('reads where you work out, home by default', () {
+    expect(goal().place, 'home');
+    expect(goal(place: 'gym').place, 'gym');
+    expect(goal(place: 'park').place, 'home');
+  });
+
+  test('gym plans use gym exercises, home plans need no equipment', () {
+    for (final c in fitnessCategories) {
+      for (final l in fitnessLevels) {
+        for (final m in sessionMinutes) {
+          final home = sessionFor(goal(category: c.id, level: l.id, minutes: m), '2026-11-25')!;
+          expect([...home.warmup, ...home.main, ...home.cooldown].where((i) => i.exercise.place == 'gym'), isEmpty);
+          final gym = sessionFor(goal(category: c.id, level: l.id, minutes: m, place: 'gym'), '2026-11-25')!;
+          expect(gym.place, 'gym');
+          expect(gym.warmup, isNotEmpty, reason: '${c.id} ${l.id} $m');
+          expect(gym.main.length, greaterThanOrEqualTo(3), reason: '${c.id} ${l.id} $m');
+          expect(gym.cooldown, isNotEmpty);
+          expect(gym.rounds, 1);
+          expect({for (final i in gym.main) i.exercise.id}.length, gym.main.length);
+          for (final i in gym.main) {
+            expect(i.exercise.levels, contains(l.id));
+          }
+          if (c.id == 'strength') expect(gym.main.every((i) => i.exercise.place == 'gym'), isTrue);
+        }
+      }
+    }
+    expect(sessionFor(goal(place: 'gym'), '2026-11-25')!.warmup.first.exercise.id, 'gym-treadmill-walk');
+  });
+
+  test('the gym library is complete and every move has its kit', () {
+    final ids = {for (final e in allExercises) e.id};
+    expect(ids.length, allExercises.length);
+    expect(gymExercises.length, greaterThanOrEqualTo(20));
+    for (final e in gymExercises) {
+      expect(e.place, 'gym');
+      expect(e.kit, isNotNull, reason: e.id);
+      expect(e.prop, isNotNull, reason: e.id);
+      expect(fitnessLevels.every((l) => e.dose.containsKey(l.id)), isTrue, reason: e.id);
+      expect(bodyGroups, contains(bodyGroup(e)));
+    }
+    for (final g in ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs and glutes', 'Core']) {
+      expect(libraryFor('gym').where((e) => bodyGroup(e) == g), isNotEmpty, reason: g);
+    }
+    expect(libraryFor('home').every((e) => e.place == 'home'), isTrue);
   });
 }

@@ -37,6 +37,15 @@ begin
   exception when check_violation then null;
   end;
 
+  -- home by default, gym allowed, nothing else
+  assert (select place from public.fitness_goals where id = g) = 'home', 'place should default to home';
+  update public.fitness_goals set place = 'gym' where id = g;
+  begin
+    update public.fitness_goals set place = 'park' where id = g;
+    assert false, 'unknown place accepted';
+  exception when check_violation then null;
+  end;
+
   -- one log per day per goal
   insert into public.workout_logs (goal_id, done_on) values (g, current_date);
   begin
