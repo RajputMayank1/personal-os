@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tells Gemini what SelfStacker's AppFunctions are for (voice/GeminiFunctions.kt). -->
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="SelfStacker is the user's personal tracker. Use it to save notes and to set reminders. A reminder becomes a task with an alert at the given time."
+    appfn:displayDescription="@string/appfunctions_description" />

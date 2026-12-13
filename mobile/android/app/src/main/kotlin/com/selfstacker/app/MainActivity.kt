@@ -2,6 +2,7 @@ package com.selfstacker.app
 
 import android.content.Intent
 import android.os.Bundle
+import com.selfstacker.app.voice.VoiceAlarms
 import com.selfstacker.app.voice.VoiceInbox
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,7 +33,11 @@ class MainActivity : FlutterActivity() {
         when (call.method) {
           "pending" -> result.success(VoiceInbox.pending(this@MainActivity))
           "done" -> {
-            call.argument<String>("id")?.let { VoiceInbox.done(this@MainActivity, it) }
+            call.argument<String>("id")?.let {
+              VoiceInbox.done(this@MainActivity, it)
+              // The app's own task reminder covers it now.
+              if (call.argument<Boolean>("keepAlarm") != true) VoiceAlarms.cancel(this@MainActivity, it)
+            }
             result.success(null)
           }
           else -> result.notImplemented()

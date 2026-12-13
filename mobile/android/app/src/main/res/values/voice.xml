@@ -2,6 +2,7 @@
 <!-- What people can say to Google Assistant (xml/shortcuts.xml). $text1 is the
      note or the reminder; "in SelfStacker" is added by the person. en-US only. -->
 <resources>
+    <string name="appfunctions_description">Save notes and set reminders in SelfStacker</string>
     <string-array name="voice_note_queries">
         <item>add a note $text1</item>
         <item>add a note that says $text1</item>

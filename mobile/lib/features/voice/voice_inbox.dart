@@ -14,7 +14,7 @@ import '../../data/api.dart';
 import '../capture/capture_parse.dart';
 
 /// Notes and reminders said to Google Assistant ("Hey Google, add a note in
-/// SelfStacker…") or Gemini. Android hands them to MainActivity, which keeps
+/// SelfStacker…") or Gemini (AppFunctions, saved even with the app closed). Android hands them to MainActivity, which keeps
 /// them in a small queue on the phone (android/…/voice/VoiceInbox.kt); this
 /// saves each one to the account as a note or a task, then takes it off the
 /// queue. Nothing is lost when the phone is offline: it stays queued.
@@ -111,6 +111,7 @@ class VoiceInbox {
   static bool get supported => !kIsWeb && Platform.isAndroid;
 
   static bool _busy = false, _again = false;
+  static _Resume? _resume;
 
   /// Saves what's waiting now, and whatever arrives while the app is open.
   /// [onSaved] gets a line to show and whether a task was added.
@@ -119,11 +120,22 @@ class VoiceInbox {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'changed') unawaited(drain(onSaved));
     });
+    // Gemini saves while the app is in the background: pick those up on return.
+    detachResume();
+    _resume = _Resume(() => drain(onSaved));
+    WidgetsBinding.instance.addObserver(_resume!);
     unawaited(drain(onSaved));
   }
 
   static void detach() {
-    if (supported) _channel.setMethodCallHandler(null);
+    if (!supported) return;
+    _channel.setMethodCallHandler(null);
+    detachResume();
+  }
+
+  static void detachResume() {
+    if (_resume != null) WidgetsBinding.instance.removeObserver(_resume!);
+    _resume = null;
   }
 
   static Future<void> drain(void Function(String message, bool task) onSaved) async {
@@ -142,7 +154,10 @@ class VoiceInbox {
           final c = voiceCapture(v, today);
           try {
             if (c != null) await _save(c);
-            await _channel.invokeMethod('done', {'id': v.id});
+            // A reminder Gemini set while the app was closed has its own alert;
+            // task reminders cover the next week, so drop that alert then.
+            final covered = c is TaskCapture && c.dueTime != null && c.dueDate != null && c.dueDate!.compareTo(addDays(today, 7)) <= 0;
+            await _channel.invokeMethod('done', {'id': v.id, 'keepAlarm': c != null && !covered});
             if (c != null) onSaved(voiceSavedMessage(c, today), c is TaskCapture);
           } catch (e) {
             // Offline or signed out: it stays queued for next time.
@@ -182,6 +197,16 @@ class VoiceInbox {
   }
 }
 
+class _Resume with WidgetsBindingObserver {
+  _Resume(this.onResume);
+  final VoidCallback onResume;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) onResume();
+  }
+}
+
 /// Settings: what to say to Google Assistant and Gemini.
 class VoiceAssistantCard extends StatelessWidget {
   const VoiceAssistantCard({super.key});
@@ -198,7 +223,7 @@ class VoiceAssistantCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const CardTitle('Google Assistant'),
+            const CardTitle('Google Assistant & Gemini'),
             Text('Ask your assistant to save a note or set a reminder. Say "in SelfStacker" so it knows where to put it. Reminders become tasks with an alert at that time.', style: TextStyle(color: p.muted, fontSize: 12)),
             const SizedBox(height: 10),
             for (final (emoji, line) in examples)
