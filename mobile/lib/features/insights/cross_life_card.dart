@@ -141,15 +141,18 @@ class LifeLinkToday extends StatelessWidget {
     final p = context.pal;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
-      child: GlassCard(
+      child: HeroGlassCard(
         onTap: onTap,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('💡 Across your life', style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w600))),
+            Expanded(child: Text('ACROSS YOUR LIFE', style: AppType.kicker(p.faint))),
             _Areas(l),
           ]),
-          const SizedBox(height: 8),
-          Text(l.text, style: TextStyle(color: p.text, fontSize: 15, fontWeight: FontWeight.w600, height: 1.3)),
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: Text(l.text, style: AppType.serif(size: 19, color: p.text))),
+            Icon(Icons.chevron_right, color: p.muted),
+          ]),
         ]),
       ),
     );

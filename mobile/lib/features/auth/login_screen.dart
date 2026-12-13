@@ -145,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('SelfStacker', textAlign: TextAlign.center, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: p.text)),
+                  Text('SelfStacker', textAlign: TextAlign.center, style: AppType.script(size: 44, color: p.text)),
                   const SizedBox(height: 4),
                   Text('Your day in about a minute.', textAlign: TextAlign.center, style: TextStyle(color: p.muted)),
                   const SizedBox(height: 24),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -341,12 +342,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ),
         _ => null,
       },
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: p.surface,
-        indicatorColor: p.accentSoft,
-        selectedIndex: index,
-        onDestinationSelected: (i) => setState(() => _tab = tabs[i].$1),
-        destinations: [for (final t in tabs) t.$2],
+      extendBody: true,
+      bottomNavigationBar: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: p.navFill, border: Border(top: BorderSide(color: p.text.withValues(alpha: 0.08)))),
+            child: NavigationBar(
+              selectedIndex: index,
+              onDestinationSelected: (i) => setState(() => _tab = tabs[i].$1),
+              destinations: [for (final t in tabs) t.$2],
+            ),
+          ),
+        ),
       ),
     );
   }

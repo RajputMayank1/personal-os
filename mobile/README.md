@@ -14,7 +14,7 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Area | What it does | Tables |
 | --- | --- | --- |
 | Sign in | Email and password (sign up, forgot password), email link, Google | Supabase Auth |
-| Today | Greeting, yesterday's focus for today, check-in status, quick log, top 3 tasks, today's habits by time of day, water (+1 glass) and steps, today's and this month's money, budget warnings | all below |
+| Today | Greeting (in script), check-in streak pill, "Your spaces" (every space you switched on, one tap to its page; 12 shown, the rest behind "more"), "Today at a glance" tiles for the spaces you track (spent today, habits done, water, steps, mood), yesterday's focus for today, check-in status, quick log, top 3 tasks, today's habits by time of day, water (+1 glass) and steps, today's and this month's money, budget warnings | all below |
 | Check-in | Mood, energy, stress, sleep times and quality, water, steps, wins, gratitude, what to change, note, focus for tomorrow | `daily_entries` |
 | 10-second check-in | One sheet from Today or the +: mood, energy, today's spending (quick amounts and a category) and today's habits; the full check-in is one tap away | `daily_entries`, `transactions`, `habit_logs` |
 | Habits | Tick today (tap), skip (long-press), amount goals ("1.5 of 3 L" → partial/done), last 7 days per habit (tap to fix), streaks, new habit (emoji, build/quit, days, time of day, colour, goal), archive | `habits`, `habit_logs` |
@@ -54,8 +54,23 @@ this can ship later as an update to that listing (with a higher `versionCode`:
 | Streak freezes | Long-press any day of a habit: done, skip, use a freeze (2 a month, the database enforces it) or clear | `habit_logs` |
 | Reminders | Evening check-in, morning habits, bills on the day they're due, tasks at their due time; scheduled on the phone, so they work offline (Settings → Reminders) | `recurring_rules`, `tasks` |
 | Tabs | Four tabs: Today, Log (habits, money and tasks), Insights (with Coach, Review, Wrapped, Share, Experiments and History on top) and Me (your spaces, home-screen widgets, settings). Today's + opens "Log something" | |
-| First run | "What do you want to improve?" (habits, money, mood, study, fitness) sets which areas show at first, saved as `hidden_modules` like the web's own area switches. Asked once per account on each phone, and only while every area is still on. Me → Add more spaces switches the rest on | `user_settings` |
+| First run | "Make it yours": nine spaces to pick from (habits, money, mood & journal, fitness & health, study & focus, goals & projects, notes & trackers, home & people, travel & fun). A live "Your home page" panel counts the cards and spaces each pick adds, so more picks visibly mean a fuller home. Saved as `hidden_modules` like the web's own area switches. Asked once per account on each phone, and only while every area is still on. Today → Your spaces → Edit, or Me → Add more spaces, switches the rest on | `user_settings` |
 | Home-screen widgets (Android) | Habits (tap one to tick it), Spending (today, budget left, + Add expense) and Mood (tap a face to check in). The app writes a snapshot when data changes and when you leave the app; the widgets say "tap to refresh" on a new day. Me → On your home screen adds them | `lib/core/home_widgets.dart`, `android/.../widgets/Widgets.kt` |
+
+## Look
+
+Follows the SelfStacker Flutter UI spec: a cool canvas with indigo, violet and
+teal aurora glows, frosted glass cards with soft shadows, a frosted navigation
+bar, and three type voices. Roboto (the system face) for everything you read and
+tap, with tabular figures for amounts and counts; Dancing Script, a calligraphy
+face, for one or two warm moments a screen (the greeting, the first-run
+welcome, the sign-in wordmark); Fraunces, an editorial serif, for reflective
+lines such as the "Across your life" insight. Both accent fonts are bundled in
+`assets/fonts` under the SIL Open Font License (shown on the licences page),
+so nothing is downloaded at run time. Tokens and type styles live in
+`lib/core/theme.dart` (`Palette`, `AppType`); shared cards (GlassCard,
+HeroGlassCard, BentoMiniCard, EmojiIconBox, StreakPill, SectionKicker) in
+`lib/core/glass.dart`.
 
 ## Run it
 

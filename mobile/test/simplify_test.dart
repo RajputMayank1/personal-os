@@ -7,6 +7,7 @@ import 'package:selfstacker/data/models.dart';
 import 'package:selfstacker/features/habits/habits_store.dart';
 import 'package:selfstacker/features/money/money_store.dart';
 import 'package:selfstacker/features/shell/log_screen.dart';
+import 'package:selfstacker/features/shell/me_screen.dart';
 
 void main() {
   group('focus areas', () {
@@ -26,10 +27,30 @@ void main() {
       }
     });
 
-    test('picking everything hides only the extras', () {
+    test('picking everything shows every area', () {
       final hidden = hiddenForFocus({for (final f in focusAreas) f.id});
-      expect(hidden, containsAll(['travel', 'stuff', 'media', 'family']));
-      expect(hidden.intersection({'habits', 'money', 'journal', 'study', 'health'}), isEmpty);
+      expect(hidden, isEmpty);
+    });
+
+    test('each pick adds to the home page', () {
+      final (c0, s0) = homeFor({});
+      final (c1, s1) = homeFor({'money'});
+      final (c2, s2) = homeFor({'money', 'fitness'});
+      expect(c0, baseCards);
+      expect(s0, isEmpty);
+      expect(c1.length + s1.length, greaterThan(c0.length + s0.length));
+      expect(c2.length + s2.length, greaterThan(c1.length + s1.length));
+      expect(s2, containsAll(['Money', 'Health', 'Food']));
+    });
+
+    test("the picker's promises match the home page's spaces", () {
+      for (final f in focusAreas) {
+        Prefs.hidden.value = hiddenForFocus({f.id});
+        final home = homeSpaces(MoneyStore());
+        expect([for (final s in home) if (s.id != null) s.title], unorderedEquals(f.spaces), reason: f.id);
+        expect(home.where((s) => s.id == null).length, baseSpaces, reason: f.id);
+      }
+      Prefs.hidden.value = {};
     });
   });
 
