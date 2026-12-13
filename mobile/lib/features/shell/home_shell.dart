@@ -30,6 +30,7 @@ import '../streaks/streaks.dart';
 import '../study/study_lock.dart';
 import '../tasks/tasks_screen.dart';
 import '../today/today_screen.dart';
+import '../voice/voice_inbox.dart';
 import '../voice/voice_note_screen.dart';
 import 'log_screen.dart';
 import 'me_screen.dart';
@@ -127,6 +128,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _handleWidgetTap();
     });
     _handleWidgetTap();
+    // Notes and reminders said to Google Assistant.
+    VoiceInbox.attach((message, task) {
+      if (task) _tasksReload.value++;
+      if (mounted) toast(context, message);
+    });
     // Demo builds can open an area straight away (?open=Study), for screenshots.
     if (open != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -148,6 +154,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     tabRequest.removeListener(_onTabRequest);
     Prefs.hidden.removeListener(_syncWidgets);
     _widgetTaps?.cancel();
+    VoiceInbox.detach();
     _habits.dispose();
     _money.dispose();
     super.dispose();

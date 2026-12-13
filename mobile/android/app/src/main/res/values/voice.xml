@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What people can say to Google Assistant (xml/shortcuts.xml). $text1 is the
+     note or the reminder; "in SelfStacker" is added by the person. en-US only. -->
+<resources>
+    <string name="appfunctions_description">Save notes and set reminders in SelfStacker</string>
+    <string-array name="voice_note_queries">
+        <item>add a note $text1</item>
+        <item>add a note that says $text1</item>
+        <item>add a note saying $text1</item>
+        <item>write a note $text1</item>
+        <item>write a note that says $text1</item>
+        <item>take a note $text1</item>
+        <item>make a note $text1</item>
+        <item>make a note of $text1</item>
+        <item>new note $text1</item>
+        <item>note $text1</item>
+        <item>note down $text1</item>
+        <item>write down $text1</item>
+        <item>jot down $text1</item>
+        <item>save a note $text1</item>
+        <item>save the note $text1</item>
+    </string-array>
+    <string-array name="voice_reminder_queries">
+        <item>remind me to $text1</item>
+        <item>remind me about $text1</item>
+        <item>remind me $text1</item>
+        <item>set a reminder to $text1</item>
+        <item>set a reminder for $text1</item>
+        <item>set reminder $text1</item>
+        <item>add a reminder to $text1</item>
+        <item>add a reminder for $text1</item>
+        <item>create a reminder to $text1</item>
+        <item>create a reminder for $text1</item>
+        <item>new reminder $text1</item>
+        <item>reminder $text1</item>
+    </string-array>
+</resources>
