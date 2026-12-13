@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google Assistant App Actions: "Hey Google, add a note in SelfStacker",
+     "Hey Google, remind me to pay rent tomorrow at 5 PM in SelfStacker".
+     Each one opens MainActivity with selfstacker://voice/…, which queues it
+     (voice/VoiceInbox.kt); the app then saves it to the account
+     (lib/features/voice/voice_inbox.dart). Phrases are in values/voice.xml. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <capability
+        android:name="custom.actions.intent.ADD_NOTE"
+        app:queryPatterns="@array/voice_note_queries">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.selfstacker.app"
+            android:targetClass="com.selfstacker.app.MainActivity">
+            <url-template android:value="selfstacker://voice/note{?text}" />
+            <parameter
+                android:name="text"
+                android:key="text"
+                android:mimeType="https://schema.org/Text" />
+        </intent>
+    </capability>
+
+    <capability
+        android:name="custom.actions.intent.ADD_REMINDER"
+        app:queryPatterns="@array/voice_reminder_queries">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.selfstacker.app"
+            android:targetClass="com.selfstacker.app.MainActivity">
+            <url-template android:value="selfstacker://voice/remind{?text}" />
+            <parameter
+                android:name="text"
+                android:key="text"
+                android:mimeType="https://schema.org/Text" />
+        </intent>
+    </capability>
+
+    <!-- Built-in "save … to SelfStacker": works in more languages than the custom phrases. -->
+    <capability android:name="actions.intent.CREATE_THING">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.selfstacker.app"
+            android:targetClass="com.selfstacker.app.MainActivity">
+            <url-template android:value="selfstacker://voice/note{?text,details}" />
+            <parameter
+                android:name="thing.name"
+                android:key="text" />
+            <parameter
+                android:name="thing.description"
+                android:key="details" />
+        </intent>
+    </capability>
+</shortcuts>

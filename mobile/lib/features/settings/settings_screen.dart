@@ -15,6 +15,7 @@ import '../backup/data_screen.dart';
 import '../pin/pin_lock.dart';
 import '../pro/pro_screen.dart';
 import '../streaks/streak_settings.dart';
+import '../voice/voice_inbox.dart';
 
 const _currencies = {'INR': '₹ Indian rupee', 'USD': '\$ US dollar', 'EUR': '€ Euro', 'GBP': '£ British pound', 'AED': 'AED UAE dirham', 'SGD': 'S\$ Singapore dollar', 'AUD': 'A\$ Australian dollar', 'CAD': 'C\$ Canadian dollar', 'JPY': '¥ Japanese yen'};
 const _zones = {
@@ -283,6 +284,7 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 const SizedBox(height: 12),
                 const StreakSettingsCard(),
                 const SizedBox(height: 12),
+                const VoiceAssistantCard(),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Areas'),
