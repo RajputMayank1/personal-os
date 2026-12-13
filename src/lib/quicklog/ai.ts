@@ -31,6 +31,7 @@ const AiItem = z.object({
   wake_time: z.string().nullable().describe("HH:MM 24-hour, for sleep"),
   text: z.string().nullable().describe("For workout, task, win, grateful or note: short text in the user's words"),
   habit_id: z.string().nullable().describe("For habit: the id of the matching habit from the list"),
+  for_tomorrow: z.boolean().nullable().describe("For task: true when they said it's for tomorrow"),
 });
 const AiResult = z.object({ items: z.array(AiItem), unknown: z.array(z.string()) });
 
@@ -49,12 +50,22 @@ Split the note into separate things that happened today and return one item for 
 
 Only include what the note actually says; never guess numbers. Put anything you can't place in "unknown", word for word.`;
 
+/** Extra guidance when the note is a spoken recap of the day, written down by the phone's speech recognizer. */
+const SPOKEN = `
+
+This note was spoken aloud and turned into text by the phone, so it may ramble, repeat itself, have filler words ("um", "like", "you know") and misheard words. Read it as someone talking about their day:
+- Give mood, energy and stress a 1-5 rating when they describe how they felt, even in plain words: "awful day" is mood 1-2, "pretty good" is mood 4, "exhausted" or "drained" is energy 1-2, "so much pressure" or "anxious" is stress 4-5, "relaxed" is stress 1-2. Give each at most once, for the day overall. Leave them out when they don't say.
+- A task is something they still need to do. Set for_tomorrow to true when they say it's for tomorrow. Write task text as a short to-do starting with a verb ("Call the bank"), without "tomorrow".
+- Keep spending items separate, one per amount.
+- Fix obvious mishearings only when the meaning is clear; ignore filler and small talk. Don't put whole sentences in "unknown"; leave out chatter that isn't worth logging.`;
+
 /** Reads a note with the AI and returns items in the same shape as the built-in reader. */
-export async function aiParse(text: string, habits: HabitRef[]): Promise<{ ok: true; parsed: Parsed } | { ok: false; error: string }> {
+export async function aiParse(text: string, habits: HabitRef[], opts: { spoken?: boolean } = {}): Promise<{ ok: true; parsed: Parsed } | { ok: false; error: string }> {
   const habitList = habits.length ? habits.map((h) => `- id ${h.id}: "${h.name}" (${h.kind})`).join("\n") : "(none)";
-  const prompt = `My habits:\n${habitList}\n\nMy note:\n${text}`;
+  const system = opts.spoken ? SYSTEM + SPOKEN : SYSTEM;
+  const prompt = `My habits:\n${habitList}\n\n${opts.spoken ? "What I said about my day" : "My note"}:\n${text}`;
   if (aiProvider() === "gemini") {
-    const r = await geminiJson(AiResult, SYSTEM, [{ text: prompt }]);
+    const r = await geminiJson(AiResult, system, [{ text: prompt }]);
     if (r.ok) return { ok: true, parsed: toParsed(r.data, habits) };
     return { ok: false, error: geminiMessage(r.reason) || "The AI couldn't read that. Your note was read by the app instead." };
   }
@@ -65,7 +76,7 @@ export async function aiParse(text: string, habits: HabitRef[]): Promise<{ ok: t
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(AiResult) },
-      system: SYSTEM,
+      system,
       messages: [{ role: "user", content: prompt }],
     });
     if (res.stop_reason === "refusal" || !res.parsed_output) return { ok: false, error: "The AI couldn't read that. Your note was read by the app instead." };
@@ -119,7 +130,7 @@ function toItem(a: z.infer<typeof AiItem>, habits: HabitRef[]): LogItem | null {
       return h ? { kind: "habit", habitId: h.id, name: h.name } : null;
     }
     case "task":
-      return a.text ? { kind: "task", title: a.text } : null;
+      return a.text ? { kind: "task", title: a.text, ...(a.for_tomorrow ? { tomorrow: true } : {}) } : null;
     case "workout":
     case "win":
     case "grateful":

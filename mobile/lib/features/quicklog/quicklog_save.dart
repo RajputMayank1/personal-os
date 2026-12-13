@@ -97,8 +97,24 @@ Future<String> saveQuickLog(List<LogItem> items) async {
     });
   }
 
+  // Tasks for tomorrow: tomorrow's top 3, then due tomorrow.
+  final later = items.where((i) => i.kind == 'task' && i.tomorrow).toList();
+  if (later.isNotEmpty) {
+    final tomorrow = addDays(today, 1);
+    await attempt('task', later.length, () async {
+      final room = (3 - (await api.topTasks(tomorrow)).length).clamp(0, 3);
+      for (final (n, t) in later.indexed) {
+        if (n < room) {
+          await api.addTopTask(t.text!, tomorrow);
+        } else {
+          await api.addTask(title: t.text!, dueDate: tomorrow);
+        }
+      }
+    });
+  }
+
   // Tasks: today's top 3.
-  final tasks = items.where((i) => i.kind == 'task').toList();
+  final tasks = items.where((i) => i.kind == 'task' && !i.tomorrow).toList();
   if (tasks.isNotEmpty) {
     final existing = await api.topTasks(today);
     final room = (3 - existing.length).clamp(0, 3);

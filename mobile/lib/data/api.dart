@@ -40,7 +40,10 @@ abstract class Api {
   Future<void> stopTimer(String id);
 
   Future<List<Task>> topTasks(String date);
-  Future<void> addTopTask(String title, String date);
+  /// Adds a task to a day's top 3 and returns its id.
+  Future<String> addTopTask(String title, String date);
+  /// Moves a task to another day: its place in a day's top 3, its due date, or both.
+  Future<void> rescheduleTask(String id, {String? focusDate, String? dueDate});
   Future<void> setTaskDone(String id, bool done);
 }
 

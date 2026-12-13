@@ -235,8 +235,16 @@ class SupabaseApi implements Api {
   }
 
   @override
-  Future<void> addTopTask(String title, String date) async {
-    await _db.from('tasks').insert({'user_id': _uid, 'title': title, 'focus_date': date});
+  Future<String> addTopTask(String title, String date) async {
+    final row = await _db.from('tasks').insert({'user_id': _uid, 'title': title, 'focus_date': date}).select('id').single();
+    return row['id'] as String;
+  }
+
+  @override
+  Future<void> rescheduleTask(String id, {String? focusDate, String? dueDate}) async {
+    final values = {'focus_date': ?focusDate, 'due_date': ?dueDate};
+    if (values.isEmpty) return;
+    await _db.from('tasks').update(values).eq('id', id).eq('user_id', _uid);
   }
 
   @override

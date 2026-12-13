@@ -54,6 +54,7 @@ dependencies:
   path_provider: ^2.1.6
   record: ^6.2.1
   video_player: ^2.11.1
+  speech_to_text: ^7.4.0
 
 dev_dependencies:
   flutter_test:

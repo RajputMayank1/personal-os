@@ -4,7 +4,7 @@ import { getEntitlement, gatingOn } from "@/lib/pro";
 import { aiEnabled } from "@/lib/ai/provider";
 import { understandWithAI } from "@/features/quicklog/actions";
 import { writeAiReview } from "@/features/quicklog/review-actions";
-import { writeCoachPlan } from "@/features/coach/actions";
+import { adjustDay, writeCoachPlan } from "@/features/coach/actions";
 import { estimateMealAction, lookupBarcode } from "@/features/food/actions";
 import { freezeCheckin, setAutoFreeze } from "@/features/streaks/actions";
 import { getProfile } from "@/lib/profile";
@@ -63,6 +63,15 @@ export async function POST(
             Array.isArray(body.habits) ? body.habits : [],
           ),
         );
+      case "voice":
+        // A spoken recap of the day, written down by the phone's speech recognizer.
+        return NextResponse.json(
+          await understandWithAI(
+            String(body.text ?? ""),
+            Array.isArray(body.habits) ? body.habits : [],
+            { spoken: true },
+          ),
+        );
       case "food": {
         const fd = new FormData();
         fd.set("text", String(body.text ?? ""));
@@ -86,6 +95,8 @@ export async function POST(
         return NextResponse.json(await writeAiReview(String(body.end ?? "")));
       case "coach":
         return NextResponse.json(await writeCoachPlan());
+      case "coach-adjust":
+        return NextResponse.json(await adjustDay(body));
       case "freeze":
         return NextResponse.json(await freezeCheckin(String(body.date ?? "")));
       case "auto-freeze":

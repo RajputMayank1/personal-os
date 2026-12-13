@@ -16,6 +16,9 @@ class LogItem {
   final String? habitId;
   String source;
 
+  /// A task for tomorrow rather than today (from a spoken recap of the day).
+  bool tomorrow = false;
+
   LogItem withSource(String s) => this..source = s;
 
   /// What the review list shows.
@@ -29,7 +32,7 @@ class LogItem {
         'mood' || 'energy' || 'stress' => '${kind[0].toUpperCase()}${kind.substring(1)} ${value!.toInt()}/5',
         'workout' => 'Workout · $text',
         'habit' => 'Habit done · $text',
-        'task' => 'Top task · $text',
+        'task' => tomorrow ? 'Task for tomorrow · $text' : 'Top task · $text',
         'win' => 'Win · $text',
         'grateful' => 'Grateful · $text',
         _ => 'Note · $text',
@@ -391,7 +394,7 @@ Parsed parsedFromJson(Map<String, dynamic> j) {
       'mood' || 'energy' || 'stress' => LogItem('${m['kind']}', value: n('value')),
       'workout' => LogItem('workout', text: t('text')),
       'habit' => LogItem('habit', habitId: t('habitId'), text: t('name')),
-      'task' => LogItem('task', text: t('title')),
+      'task' => LogItem('task', text: t('title'))..tomorrow = m['tomorrow'] == true,
       'win' || 'grateful' || 'note' => LogItem('${m['kind']}', text: t('text')),
       _ => null,
     };
