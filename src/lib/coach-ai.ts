@@ -5,6 +5,7 @@ import { z } from "zod";
 import { aiProvider } from "@/lib/ai/provider";
 import { geminiJson, geminiMessage, type GeminiFailure } from "@/lib/ai/gemini";
 import { cleanPlan, MAX_INSIGHTS, MAX_STEPS, type CoachPlan } from "@/lib/calc/coach";
+import { AiAdjust, cleanAdjust, type AdjustInput } from "@/lib/calc/coach-adjust";
 
 const AiPlan = z.object({
   summary: z.string().describe("Two or three sentences on how the week went overall, using the life score and areas"),
@@ -65,6 +66,61 @@ export async function aiCoachPlan(facts: string): Promise<CoachAiResult> {
     return plan ? { ok: true, plan } : fail();
   } catch (e) {
     console.error("Coach AI failed:", e instanceof Error ? e.message : e);
+    return fail();
+  }
+}
+
+const ADJUST_SYSTEM = `You are a warm, practical life coach inside a personal tracking app, and you can change the person's plan. They've had a rough week, shown by the numbers given (ratings are 1-5; stress 5 = very high; sleep in minutes; habit rates in percent). Lighten the day named so they can recover, without letting anything important slip.
+
+- Keep their most important task: the highest priority (1 is highest), anything due that day with priority 1, and anything with a set time. Move most of the rest, aiming to leave one or two tasks. Spread moved tasks over the next days instead of piling them onto one day; put less important ones later.
+- Never move a repeating task.
+- Rest habits that matter least today: keep the ones with the longest streaks and anything already easy. Resting is a pause, which never breaks a streak. Rest none if they only have one or two.
+- Add one small, kind recovery step that fits what's hurting most (sleep, stress, mood or energy).
+- If the day is already light, change little.
+- In message, address them as "you", be kind and plain. Quote the numbers given; never invent any. No medical advice; if mood has been very low, add that talking to someone they trust can help. No emoji, no markdown.
+
+Use only ids from the lists given.`;
+
+export type AdjustAiResult = { ok: true; adjust: AiAdjust } | { ok: false; error: string };
+
+/** Asks the AI which changes would lighten the day. */
+export async function aiAdjustDay(input: AdjustInput): Promise<AdjustAiResult> {
+  const provider = aiProvider();
+  if (!provider) return { ok: false, error: "AI isn't set up" };
+  const fail = (reason?: GeminiFailure): AdjustAiResult => ({
+    ok: false,
+    error: (reason && geminiMessage(reason)) || "The coach couldn't plan that right now.",
+  });
+  const facts = [
+    `The day to lighten: ${input.which} (${input.day}).`,
+    `Last 7 days: ${Object.entries(input.facts).map(([k, v]) => `${k} ${v}`).join(", ")}.`,
+    input.reasons.length ? `What stood out: ${input.reasons.join("; ")}.` : "",
+    `Tasks that day:\n${input.tasks.map((t) => `- id ${t.id}: "${t.title}", priority ${t.priority}${t.due_that_day ? ", due that day" : ""}${t.time ? `, at ${t.time}` : ""}${t.repeats ? ", repeats" : ""}`).join("\n") || "(none)"}`,
+    `Habits due that day:\n${input.habits.map((h) => `- id ${h.id}: "${h.name}", ${h.streak}-day streak`).join("\n") || "(none)"}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  if (provider === "gemini") {
+    const r = await geminiJson(AiAdjust, ADJUST_SYSTEM, [{ text: facts }]);
+    if (!r.ok) return fail(r.reason);
+    const adjust = cleanAdjust(r.data, input);
+    return adjust ? { ok: true, adjust } : fail();
+  }
+  try {
+    const res = await new Anthropic({ timeout: 60_000, maxRetries: 1 }).beta.messages.parse({
+      model: process.env.AI_MODEL || "claude-opus-5-5",
+      max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: betaZodOutputFormat(AiAdjust) },
+      system: ADJUST_SYSTEM,
+      messages: [{ role: "user", content: facts }],
+    });
+    if (res.stop_reason === "refusal" || !res.parsed_output) return fail();
+    const adjust = cleanAdjust(res.parsed_output, input);
+    return adjust ? { ok: true, adjust } : fail();
+  } catch (e) {
+    console.error("Coach adjust AI failed:", e instanceof Error ? e.message : e);
     return fail();
   }
 }

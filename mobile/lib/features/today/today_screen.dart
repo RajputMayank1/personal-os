@@ -13,6 +13,7 @@ import '../../data/supabase_api.dart';
 import '../capture/capture_screen.dart';
 import '../checkin/checkin_screen.dart';
 import '../checkin/quick_checkin.dart';
+import '../coach/coach_adjust_card.dart';
 import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
@@ -231,6 +232,7 @@ class _TodayScreenState extends State<TodayScreen> {
         LifeLinkToday(link: _link, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InsightsScreen()))),
         MemoriesCard(habits: widget.habits, moodToday: _today?.rating('mood'), moodYesterday: _yesterday?.rating('mood'), onCheckin: _openCheckin),
         const SizedBox(height: 12),
+        CoachAdjustCard(key: ValueKey('adjust-$_stripKey'), onChanged: _refreshAll),
         QuickLogCard(habits: widget.habits, onSaved: _refreshAll),
         const SizedBox(height: 12),
         _tasksCard(p),

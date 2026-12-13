@@ -5,6 +5,7 @@ import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../habits/habits_store.dart';
 import '../pro/pro_gate.dart';
+import '../voice/voice_note_screen.dart';
 import 'parse.dart';
 import 'quicklog_save.dart';
 
@@ -44,6 +45,11 @@ class _QuickLogCardState extends State<QuickLogCard> {
       }
     });
     if (r['ok'] != true) toast(context, '${r['error'] ?? "Couldn't reach the AI."}');
+  }
+
+  Future<void> _talk() async {
+    final saved = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => VoiceNoteScreen(habits: widget.habits)));
+    if (saved == true) widget.onSaved();
   }
 
   void _read() {
@@ -93,6 +99,7 @@ class _QuickLogCardState extends State<QuickLogCard> {
           decoration: InputDecoration(
             hintText: 'ran 5k, felt great, spent 200 on lunch',
             counterText: '',
+            prefixIcon: IconButton(icon: const Icon(Icons.mic_none), tooltip: 'Talk about your day', onPressed: _talk),
             suffixIcon: IconButton(icon: const Icon(Icons.auto_awesome), tooltip: 'Read it', onPressed: _read),
           ),
           onSubmitted: (_) => _read(),

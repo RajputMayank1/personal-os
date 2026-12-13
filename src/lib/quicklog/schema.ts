@@ -15,7 +15,7 @@ export const logItemSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.enum(["mood", "energy", "stress"]), value: z.number().int().min(1).max(5) }),
   z.object({ kind: z.literal("workout"), text: text(200) }),
   z.object({ kind: z.literal("habit"), habitId: z.string().uuid(), name: z.string().max(60) }),
-  z.object({ kind: z.literal("task"), title: text(200) }),
+  z.object({ kind: z.literal("task"), title: text(200), tomorrow: z.boolean().optional() }),
   z.object({ kind: z.enum(["win", "grateful", "note"]), text: text(4000) }),
 ]);
 

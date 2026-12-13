@@ -180,7 +180,18 @@ class DemoApi implements Api {
   Future<List<Task>> topTasks(String date) => _ok(_tasks.where((t) => t.focusDate == date).toList());
 
   @override
-  Future<void> addTopTask(String title, String date) => addTask(title: title, focusDate: date);
+  Future<String> addTopTask(String title, String date) async {
+    await addTask(title: title, focusDate: date);
+    return _tasks.last.id;
+  }
+
+  @override
+  Future<void> rescheduleTask(String id, {String? focusDate, String? dueDate}) async {
+    final i = _tasks.indexWhere((t) => t.id == id);
+    if (i < 0) return;
+    final o = _tasks[i];
+    _tasks[i] = Task(id: id, title: o.title, done: o.done, dueDate: dueDate ?? o.dueDate, dueTime: o.dueTime, focusDate: focusDate ?? o.focusDate, priority: o.priority, repeat: o.repeat, tags: o.tags);
+  }
 
   @override
   Future<void> setTaskDone(String id, bool done) async {
