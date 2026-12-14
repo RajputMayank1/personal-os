@@ -49,6 +49,28 @@ Future<Map<String, dynamic>> demoServer(String action, Map<String, dynamic> body
       await Rows.instance.delete('coach_plans', {'week_start': week});
       await Rows.instance.insert('coach_plans', {'week_start': week, 'plan': plan, 'created_at': at});
       return {'ok': true, 'plan': plan, 'at': at};
+    case 'chat':
+      final msgs = body['messages'] as List? ?? const [];
+      final q = msgs.isEmpty ? '' : '${(msgs.last as Map)['text']}'.toLowerCase();
+      if (q.contains('sleep')) {
+        return {
+          'ok': true,
+          'reply': 'Your sleep has averaged 6.4 hours over the last two weeks, down from 7.1 the two weeks before. The short nights are mostly Tuesday and Wednesday, and they line up with late focus sessions after 10 pm. On the mornings after, your mood check-in is about a point lower.',
+          'suggestions': ['How do I wind down faster?', 'Does caffeine affect my sleep?', 'Set a bedtime goal for me'],
+        };
+      }
+      if (q.contains('spend') || q.contains('money')) {
+        return {
+          'ok': true,
+          'reply': 'You spent about 18% more this month than last, and most of the jump is food delivery on weeknights. Those orders cluster on days after a short night, so sleep and spending are moving together.',
+          'suggestions': ['Where else can I cut back?', 'How am I doing on my budget?', 'Show my biggest expenses'],
+        };
+      }
+      return {
+        'ok': true,
+        'reply': 'This week, put sleep first. It is your weakest area at 58, and your mood and focus both dip after short nights. Your habits are strong at 82, so keep the morning routine as it is and add a 10:30 pm phone cut-off on work nights.',
+        'suggestions': ['Why is my sleep off lately?', 'Which habit helps my mood most?', 'Make me a plan for tomorrow'],
+      };
     case 'coach-adjust':
       final tasks = [for (final t in (body['tasks'] as List? ?? const [])) if (t is Map && t['repeats'] != true) t]
         ..sort((a, b) => (a['priority'] as num).compareTo(b['priority'] as num));

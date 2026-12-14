@@ -5,6 +5,7 @@ import { aiEnabled } from "@/lib/ai/provider";
 import { understandWithAI } from "@/features/quicklog/actions";
 import { writeAiReview } from "@/features/quicklog/review-actions";
 import { adjustDay, writeCoachPlan } from "@/features/coach/actions";
+import { askCoach } from "@/features/coach/chat-actions";
 import { estimateMealAction, lookupBarcode } from "@/features/food/actions";
 import { freezeCheckin, setAutoFreeze } from "@/features/streaks/actions";
 import { getProfile } from "@/lib/profile";
@@ -95,6 +96,8 @@ export async function POST(
         return NextResponse.json(await writeAiReview(String(body.end ?? "")));
       case "coach":
         return NextResponse.json(await writeCoachPlan());
+      case "chat":
+        return NextResponse.json(await askCoach(body));
       case "coach-adjust":
         return NextResponse.json(await adjustDay(body));
       case "freeze":

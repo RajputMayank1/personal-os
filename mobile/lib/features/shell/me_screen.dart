@@ -43,6 +43,8 @@ import '../rewards/rewards_screen.dart';
 import '../rewards/rewards_store.dart';
 import '../review/review_screen.dart';
 import '../rhythm/rhythm_screen.dart';
+import '../coach/coach_chat_screen.dart';
+import '../templates/templates_screen.dart';
 import '../settings/settings_screen.dart';
 import '../share/share_screen.dart';
 import '../share/wrapped_screen.dart';
@@ -108,6 +110,8 @@ List<(String, List<Space>)> spaces(MoneyStore money) => [
         Space('health', '🔗', 'Connected apps', 'Strava and Fitbit', _slate, () => const ConnectionsScreen()),
       ]),
       ('Grow', [
+        Space(null, '💬', 'Ask the coach', 'Questions about your data', _violet, () => const CoachChatScreen()),
+        Space(null, '🧩', 'Templates', 'Routines and projects, ready-made', _teal, () => const TemplatesScreen()),
         Space('study', '🎓', 'Study', 'Exams, chapters, sessions', _rose, () => const StudyScreen()),
         Space('learn', '📚', 'Learn', 'Books, courses, skills', _amber, () => const LearnScreen()),
         Space('goals', '🎯', 'Goals', 'Goals and key results', _amber, () => const GoalsScreen()),
