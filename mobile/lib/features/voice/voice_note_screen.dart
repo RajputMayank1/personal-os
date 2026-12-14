@@ -9,6 +9,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../habits/habits_store.dart';
 import '../quicklog/parse.dart';
+import '../pro/pro_gate.dart';
 import '../quicklog/quicklog_save.dart';
 import 'voice_text.dart';
 
@@ -159,7 +160,7 @@ class _VoiceNoteScreenState extends State<VoiceNoteScreen> {
     setState(() => _busy = true);
     Parsed? parsed;
     var byAi = false;
-    if (Pro.pro && Pro.ai) {
+    if (Pro.ai) {
       final r = await Server.call('voice', {
         'text': text.length > maxSpoken ? text.substring(0, maxSpoken) : text,
         'habits': [for (final h in widget.habits.habits) {'id': h.id, 'name': h.name, 'kind': h.kind}],
@@ -312,7 +313,7 @@ class _VoiceNoteScreenState extends State<VoiceNoteScreen> {
             if (!(Pro.pro && Pro.ai)) ...[
               const SizedBox(height: 8),
               Text(
-                Pro.ai ? 'With Pro, the AI reads what you said and picks up more, like how you felt.' : "The app's own reader picks out the entries.",
+                Pro.ai ? 'The AI reads what you said ($freeAiPerDay free a day, unlimited with Pro) and picks up more, like how you felt.' : "The app's own reader picks out the entries.",
                 style: TextStyle(color: p.muted, fontSize: 12),
               ),
             ],

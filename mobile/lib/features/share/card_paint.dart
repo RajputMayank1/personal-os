@@ -473,7 +473,8 @@ class _W {
 }
 
 /// Draws one Wrapped card; [at] (0-1) animates it in. Saved images use 1.
-void paintSlide(Canvas c, Slide s, ShareTheme t, {required int year, String? name, double at = 1}) {
+/// [brand] false leaves the "Made with SelfStacker" mark off (Pro).
+void paintSlide(Canvas c, Slide s, ShareTheme t, {required int year, String? name, double at = 1, bool brand = true}) {
   paintBackground(c, t, wrappedW, wrappedH);
   final w = _W(c, t, year, name, at);
   switch (s.layout) {
@@ -488,7 +489,7 @@ void paintSlide(Canvas c, Slide s, ShareTheme t, {required int year, String? nam
     default:
       _stat(w, s);
   }
-  drawBrand(c, t, wrappedW, wrappedH - 110);
+  if (brand) drawBrand(c, t, wrappedW, wrappedH - 110);
 }
 
 void _rings(_W w, double cx, double cy, double r0, int n) {

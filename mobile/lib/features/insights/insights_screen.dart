@@ -9,12 +9,15 @@ import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../patterns/patterns_card.dart';
+import '../pro/pro_gate.dart';
 import '../patterns/patterns_data.dart';
+import 'chart_range.dart';
 import 'cross_life.dart';
 import 'cross_life_card.dart';
 import 'insights_calc.dart';
 
-/// Mood, energy, stress, sleep and spending over 7, 30 or 90 days, compared
+/// Mood, energy, stress, sleep and spending over 7, 30 or 90 days (or a year
+/// with Pro), compared
 /// with the period before, and patterns across trackers.
 class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key, this.header});
@@ -36,7 +39,8 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
 
   @override
   Future<void> fetch() async {
-    final from = addDays(_today, -179);
+    // Two years, so the one-year view can compare with the year before.
+    final from = addDays(_today, -(2 * yearRange - 1));
     final r = await Future.wait([
       Api.instance.entries(from, _today),
       Api.instance.transactions(from, addDays(_today, 1)),
@@ -57,15 +61,21 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
     _links = rp[1] as LifeLinks?;
   }
 
-  List<String> _dates(int offset) => [for (var i = _range - 1; i >= 0; i--) addDays(_today, -i - offset)];
+  int get _shown => shownRange(_range);
+  bool get _week => _shown > freeChartDays;
+
+  List<String> _dates(int offset) => [for (var i = _shown - 1; i >= 0; i--) addDays(_today, -i - offset)];
+
+  /// What a chart draws: days, or weekly averages for the one-year view.
+  List<num?> _bars(List<num?> daily) => _week ? weekly(daily) : daily;
 
   List<num?> _series(List<String> ds, num? Function(DailyEntry) f) => [for (final d in ds) _days[d] == null ? null : f(_days[d]!)];
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final ds = _dates(0), prev = _dates(_range);
-    final labels = [for (final d in ds) _range == 7 ? weekdayShort[weekdayBit(d)].substring(0, 1) : '${parseIso(d).day}/${parseIso(d).month}'];
+    final ds = _dates(0), prev = _dates(_shown);
+    final labels = _week ? weekLabels(ds) : [for (final d in ds) _shown == 7 ? weekdayShort[weekdayBit(d)].substring(0, 1) : '${parseIso(d).day}/${parseIso(d).month}'];
     Widget compareRow(String name, num? Function(DailyEntry) f, {bool lowerBetter = false, String Function(num)? fmt}) {
       final now = mean(_series(ds, f).whereType<num>()), before = mean(_series(prev, f).whereType<num>());
       final show = fmt ?? (n) => n.toStringAsFixed(1);
@@ -95,15 +105,11 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
                 ...?header,
                 if (loading && header != null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
                 if (!loading) ...[
-                SegmentedButton<int>(
-                  segments: const [ButtonSegment(value: 7, label: Text('7 days')), ButtonSegment(value: 30, label: Text('30 days')), ButtonSegment(value: 90, label: Text('90 days'))],
-                  selected: {_range},
-                  onSelectionChanged: (s) => setState(() => _range = s.first),
-                ),
+                ChartRangePicker(value: _range, onChanged: (n) => setState(() => _range = n)),
                 const SizedBox(height: 12),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    CardTitle('Compared with the $_range days before', trailing: Text('$checkins/$_range checked in', style: TextStyle(color: p.muted, fontSize: 12))),
+                    CardTitle(_week ? 'Compared with the year before' : 'Compared with the $_shown days before', trailing: Text('$checkins/$_shown checked in', style: TextStyle(color: p.muted, fontSize: 12))),
                     compareRow('😊 Mood', (e) => e.rating('mood')),
                     compareRow('⚡ Energy', (e) => e.rating('energy')),
                     compareRow('🌡️ Stress', (e) => e.rating('stress'), lowerBetter: true),
@@ -124,10 +130,10 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
                 const SizedBox(height: 12),
                 PatternsCard(data: _patterns),
                 const SizedBox(height: 12),
-                _chart('Mood', BarChart(values: _series(ds, (e) => e.rating('mood')), labels: labels, color: const Color(0xFF22C55E))),
-                _chart('Energy', BarChart(values: _series(ds, (e) => e.rating('energy')), labels: labels, color: const Color(0xFFF59E0B))),
-                _chart('Stress', BarChart(values: _series(ds, (e) => e.rating('stress')), labels: labels, color: const Color(0xFFEF4444), lowerIsBetter: true)),
-                _chart('Spending', BarChart(values: [for (final d in ds) _spent[d] ?? 0], labels: labels, color: p.accent2, format: (n) => formatMoney(n.round(), _currency))),
+                _chart('Mood', BarChart(values: _bars(_series(ds, (e) => e.rating('mood'))), labels: labels, color: const Color(0xFF22C55E))),
+                _chart('Energy', BarChart(values: _bars(_series(ds, (e) => e.rating('energy'))), labels: labels, color: const Color(0xFFF59E0B))),
+                _chart('Stress', BarChart(values: _bars(_series(ds, (e) => e.rating('stress'))), labels: labels, color: const Color(0xFFEF4444), lowerIsBetter: true)),
+                _chart(_week ? 'Spending, daily average' : 'Spending', BarChart(values: _bars([for (final d in ds) _spent[d] ?? 0]), labels: labels, color: p.accent2, format: (n) => formatMoney(n.round(), _currency))),
                 ],
               ]),
             );

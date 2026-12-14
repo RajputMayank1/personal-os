@@ -16,17 +16,18 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
+import 'pro_gate.dart';
 
 /// Same list as src/lib/pro-plan.ts.
 const proFeatures = [
   ('🧭', 'Coach and life score', 'A weekly plan, one score for your week, and how mood, sleep, money and habits move together'),
-  ('✨', 'AI help everywhere', 'Quick log reads anything you type, food photo estimates, and a written weekly review'),
+  ('✨', 'AI help everywhere', 'Unlimited quick log and voice (free has $freeAiPerDay a day), food photo estimates, and a written weekly review'),
   ('📷', 'Barcode scanner', 'Scan a packet and its calories and macros fill in'),
   ('🧊', 'Streak protection', '5 freezes a month per habit, and a missed day saved for you automatically'),
-  ('🔒', 'Privacy lock', 'A PIN so nobody browses your journal or money'),
   ('💡', 'Patterns and experiments', 'What really moves your mood, sleep and spending, and tests to prove it'),
-  ('🗓️', 'Monthly report and Year Wrapped', 'Your month and your year, ready to share'),
-  ('📊', 'Up to 20 trackers', 'The free plan has 2'),
+  ('🗓️', 'Monthly report and full Year Wrapped', 'Your month, and every card of your year without the SelfStacker mark'),
+  ('📈', 'One-year charts', 'A whole year of mood, sleep, steps and spending (free goes back $freeChartDays days)'),
+  ('📊', 'Up to 20 trackers', 'The free plan has $freeTrackers'),
   ('🏡', 'Family', 'Start a household with shared lists; people you invite join free'),
   ('⌚', 'Connected apps', 'Strava and Fitbit, synced automatically'),
 ];

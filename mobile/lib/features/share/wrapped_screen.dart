@@ -66,6 +66,9 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
   List<Slide> get _slides => [for (final s in (_data?[_habitNames ? 'named' : 'slides'] as List? ?? const [])) Slide.fromJson(Map<String, dynamic>.from(s as Map))];
   ShareTheme _themeFor(int i) => _themeId == 'mix' ? shareThemes[i % shareThemes.length] : shareTheme(_themeId);
   String? get _name => _showName ? (_data?['name'] as String?) : null;
+  /// Pro gets every card and no SelfStacker mark; free gets the main cards.
+  bool get _pro => _data?['pro'] == true;
+  int get _locked => (_data?['locked'] as num?)?.toInt() ?? 0;
 
   void _go(int d) {
     final n = _slides.length;
@@ -79,7 +82,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
     final s = _slides[_index];
     setState(() => _busy = true);
     try {
-      final png = await renderPng(wrappedW.toInt(), wrappedH.toInt(), (c) => paintSlide(c, s, _themeFor(_index), year: _year!, name: _name));
+      final png = await renderPng(wrappedW.toInt(), wrappedH.toInt(), (c) => paintSlide(c, s, _themeFor(_index), year: _year!, name: _name, brand: !_pro));
       await shareImages([('selfstacker-$_year-${s.id}.png', png)], caption: 'My $_year with SelfStacker');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -93,7 +96,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
       final files = <(String, Uint8List)>[];
       for (final (i, s) in slides.indexed) {
         if (s.private && !_withPrivate) continue;
-        files.add(('selfstacker-$_year-${(i + 1).toString().padLeft(2, '0')}-${s.id}.png', await renderPng(wrappedW.toInt(), wrappedH.toInt(), (c) => paintSlide(c, s, _themeFor(i), year: _year!, name: _name))));
+        files.add(('selfstacker-$_year-${(i + 1).toString().padLeft(2, '0')}-${s.id}.png', await renderPng(wrappedW.toInt(), wrappedH.toInt(), (c) => paintSlide(c, s, _themeFor(i), year: _year!, name: _name, brand: !_pro))));
       }
       await shareImages(files, caption: 'My $_year with SelfStacker');
     } finally {
@@ -129,10 +132,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
             },
           ),
       ],
-      body: ProGate(
-        feature: 'wrapped',
-        detail: 'Your whole year as a story of cards: top habits, workouts, deep work, reading, mood and more, ready to post on Instagram or WhatsApp.',
-        child: _error != null
+      body: _error != null
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -148,7 +148,6 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
             : d['empty'] == true
             ? EmptyState(emoji: '🗓️', title: 'Nothing logged in $_year yet', hint: 'Check in, tick a habit or start a focus session, and your Wrapped fills itself in as the year goes on.')
             : _story(context, d),
-      ),
     );
   }
 
@@ -167,7 +166,7 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
           child: Stack(children: [
             AnimatedBuilder(
               animation: _anim,
-              builder: (_, _) => CardCanvas(width: wrappedW, height: wrappedH, paint: (c) => paintSlide(c, s, _themeFor(i), year: _year!, name: _name, at: _anim.value)),
+              builder: (_, _) => CardCanvas(width: wrappedW, height: wrappedH, paint: (c) => paintSlide(c, s, _themeFor(i), year: _year!, name: _name, at: _anim.value, brand: !_pro)),
             ),
             // Story progress.
             Positioned(
@@ -250,6 +249,15 @@ class _WrappedScreenState extends State<WrappedScreen> with SingleTickerProvider
                 setState(() => _index = k);
                 _anim.forward(from: 0);
               },
+            ),
+          if (_locked > 0)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.lock_outline, size: 18, color: p.accent),
+              title: Text('$_locked more cards with Pro'),
+              subtitle: const Text('Workouts, deep work, reading, mood, sleep, money and your year in pixels, without the SelfStacker mark'),
+              onTap: () => openPro(context),
             ),
         ]),
       ),

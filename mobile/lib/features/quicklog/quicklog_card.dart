@@ -4,7 +4,6 @@ import '../../core/glass.dart';
 import '../../core/server.dart';
 import '../../core/theme.dart';
 import '../habits/habits_store.dart';
-import '../pro/pro_gate.dart';
 import '../voice/voice_note_screen.dart';
 import 'parse.dart';
 import 'quicklog_save.dart';
@@ -28,7 +27,7 @@ class _QuickLogCardState extends State<QuickLogCard> {
   String? _aiText; // the text the AI read, while it's unchanged
 
   Future<void> _askAi() async {
-    if (!requirePro(context, 'ai')) return;
+    // Free gets a few AI reads a day; the server counts them and says when they're used up.
     setState(() => _thinking = true);
     final text = _c.text;
     final r = await Server.call('parse', {

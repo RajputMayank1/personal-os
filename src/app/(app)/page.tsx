@@ -39,7 +39,7 @@ import { daysToFinish, type Book, type ReadingLog } from "@/lib/calc/learning";
 import { tripPhase, type Trip } from "@/lib/calc/travel";
 import { myDueTodos, type HouseItem } from "@/lib/calc/family";
 import { FamilyDue } from "@/features/family/family-client";
-import { aiAllowed } from "@/lib/pro";
+import { aiEnabled } from "@/lib/ai/provider";
 import { getCheckinFreezes, getStreakPlan, protectStreaks } from "@/lib/streaks-data";
 import { checkinStreak } from "@/lib/calc/streaks";
 import { CheckinFreeze, StreakSaved } from "@/features/streaks/streak-bits";
@@ -184,7 +184,7 @@ export default async function TodayPage() {
           habits={habitData.habits.filter((h) => !h.archived).map(({ id, name, kind }) => ({ id, name, kind }))}
           accounts={(accounts ?? []) as Account[]}
           currency={profile.currency}
-          ai={await aiAllowed(supabase, user)}
+          ai={aiEnabled()}
         />
       </Card>
 

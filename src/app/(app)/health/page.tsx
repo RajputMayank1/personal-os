@@ -16,17 +16,20 @@ import { BarsChart, TrendChart } from "@/features/insights/charts";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isPro } from "@/lib/pro";
+import { ProUpsell } from "@/features/pro/pro-upsell";
+import { FREE_CHART_DAYS } from "@/lib/pro-plan";
+import { byWeek } from "@/lib/calc/insights";
 import { syncDue } from "@/lib/connect/sync";
 import { SYNCED_WORKOUT_COLS, SyncedWorkoutList, type SyncedWorkoutRow } from "@/features/connections/synced-workouts";
 import type { DailyEntry } from "@/lib/types";
 
 export const metadata = { title: "Health · SelfStacker" };
 
-const RANGES = [7, 30, 90] as const;
+const RANGES = [7, 30, 90, 365] as const;
 
 export default async function HealthPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const { days: d } = await searchParams;
-  const days = RANGES.find((n) => String(n) === d) ?? 7;
+  const asked = RANGES.find((n) => String(n) === d) ?? 7;
   const { supabase, user } = await requireUser();
   const [profile, goals, fitness, pro, { data: conns }] = await Promise.all([
     getProfile(supabase, user.id),
@@ -36,6 +39,11 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
     supabase.from("app_connections").select("provider"),
   ]);
   const connected = pro && (conns?.length ?? 0) > 0;
+  // The one-year view is Pro; it draws weekly averages, since a year of days is too many bars.
+  const yearLocked = asked > FREE_CHART_DAYS && !pro;
+  const days = yearLocked ? FREE_CHART_DAYS : asked;
+  const week = days > FREE_CHART_DAYS;
+  const chart = <T extends { date: string }>(rows: T[]) => (week ? byWeek(rows) : rows);
   // Catch up connected apps in the background once the page is on its way.
   if (connected) after(() => syncDue(createAdminClient(), { userId: user.id, olderThanMin: 30, budgetMs: 25_000 }));
   const today = localToday(profile.timezone);
@@ -71,13 +79,17 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
         action={
           <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
             {RANGES.map((n) => (
-              <Link key={n} href={`/health?days=${n}`} className={cn("rounded-md px-3 py-1", days === n ? "bg-surface font-medium shadow-sm" : "text-muted")}>
-                {n}d
+              <Link key={n} href={`/health?days=${n}`} className={cn("rounded-md px-3 py-1", asked === n ? "bg-surface font-medium shadow-sm" : "text-muted")}>
+                {n === 365 ? (pro ? "1y" : "1y 🔒") : `${n}d`}
               </Link>
             ))}
           </div>
         }
       />
+
+      {yearLocked && (
+        <ProUpsell feature="charts">Showing your last {FREE_CHART_DAYS} days. Pro charts a whole year of steps, water, sleep and weight, week by week.</ProUpsell>
+      )}
 
       <Card>
         <CardTitle>Today</CardTitle>
@@ -135,16 +147,17 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
         <div className="grid gap-5 lg:grid-cols-2">
           <Card>
             <CardTitle>Steps</CardTitle>
-            <BarsChart data={range.map((p) => ({ date: p.date, v: p.steps }))} dataKey="v" name="Steps" goal={goals.steps} />
+            <BarsChart data={chart(range.map((p) => ({ date: p.date, v: p.steps })))} summary={!week} dataKey="v" name="Steps" goal={goals.steps} />
           </Card>
           <Card>
             <CardTitle>Water (ml)</CardTitle>
-            <BarsChart data={range.map((p) => ({ date: p.date, v: p.water }))} dataKey="v" name="Water" unit=" ml" goal={goals.water_ml} />
+            <BarsChart data={chart(range.map((p) => ({ date: p.date, v: p.water })))} summary={!week} dataKey="v" name="Water" unit=" ml" goal={goals.water_ml} />
           </Card>
           <Card>
             <CardTitle>Sleep (hours)</CardTitle>
             <BarsChart
-              data={range.map((p) => ({ date: p.date, v: p.sleepMin === null ? null : Math.round(p.sleepMin / 6) / 10 }))}
+              data={chart(range.map((p) => ({ date: p.date, v: p.sleepMin === null ? null : Math.round(p.sleepMin / 6) / 10 })))}
+              summary={!week}
               dataKey="v"
               name="Sleep"
               format="hours"
@@ -154,7 +167,7 @@ export default async function HealthPage({ searchParams }: { searchParams: Promi
           <Card>
             <CardTitle>Weight (kg)</CardTitle>
             {weight ? (
-              <TrendChart data={range.map((p) => ({ date: p.date, value: p.weight }))} name="Weight" unit="kg" goal={goals.weight_kg} />
+              <TrendChart data={chart(range.map((p) => ({ date: p.date, value: p.weight })))} name="Weight" unit="kg" goal={goals.weight_kg} />
             ) : (
               <EmptyState title="No weigh-ins in this period">Add your weight on the card above. Once a week is enough to see a trend.</EmptyState>
             )}

@@ -10,7 +10,8 @@ import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
 import type { Account } from "@/lib/types";
 import type { HabitRef } from "@/lib/quicklog/parse";
-import { aiAllowed, isPro } from "@/lib/pro";
+import { isPro } from "@/lib/pro";
+import { aiEnabled } from "@/lib/ai/provider";
 import { getPinStatus, isUnlocked, unlockSeconds } from "@/lib/pin-lock";
 import { AutoLock, PinLockScreen } from "@/features/pin/pin-lock";
 import { PlayAppFlag } from "@/features/pro/play-app";
@@ -75,7 +76,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         today={today}
         currency={profile.currency}
         habits={(habits ?? []) as HabitRef[]}
-        ai={await aiAllowed(supabase, user)}
+        ai={aiEnabled()}
         pro={await isPro(supabase, user)}
         projects={(projects ?? []) as { id: string; name: string }[]}
         hidden={hidden}

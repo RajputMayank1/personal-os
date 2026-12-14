@@ -6,19 +6,24 @@ import '../../core/theme.dart';
 import 'pro_screen.dart';
 
 const freeTrackers = 2;
+/// AI reads (typed or spoken) a day on the free plan; the server counts them.
+const freeAiPerDay = 3;
+/// Charts on the free plan go back this far; Pro adds a one-year view.
+const freeChartDays = 90;
 
 const proPitch = {
   'coach': 'The coach and life score are part of Pro.',
   'ai': 'AI help is part of Pro.',
+  'aiLimit': "You've used today's $freeAiPerDay free AI reads. Pro makes them unlimited.",
   'patterns': 'Patterns are part of Pro.',
   'experiments': 'Experiments are part of Pro.',
   'report': 'The monthly report is part of Pro.',
   'trackers': 'The free plan includes $freeTrackers custom trackers. Pro gives you up to 20.',
-  'wrapped': 'Year Wrapped is part of Pro.',
+  'wrapped': 'The rest of your Wrapped cards are part of Pro.',
   'family': 'Starting a household is part of Pro. Joining one with an invite code is free.',
   'barcode': 'The barcode scanner is part of Pro.',
   'streaks': 'Streak protection is part of Pro.',
-  'pin': 'The privacy lock is part of Pro.',
+  'charts': 'Free charts go back $freeChartDays days. Pro adds a one-year view.',
   'connections': 'Connecting Strava and Fitbit is part of Pro.',
   'challenges': 'This challenge is part of Pro. Sleep reset, Walk every day and Energising mornings are free.',
 };

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { isPro } from "@/lib/pro";
-import { ProUpsell } from "@/features/pro/pro-upsell";
 import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { localToday } from "@/lib/calc/dates";
@@ -13,13 +12,8 @@ export const metadata = { title: "Year Wrapped · SelfStacker" };
 
 export default async function WrappedPage({ searchParams }: { searchParams: Promise<{ y?: string }> }) {
   const { supabase, user } = await requireUser();
-  if (!(await isPro(supabase, user)))
-    return (
-      <div className="space-y-5">
-        <PageHeader title="Year Wrapped" />
-        <ProUpsell feature="wrapped">Your whole year as a story of cards: top habits, workouts, deep work, reading, mood and more, ready to post on Instagram or WhatsApp.</ProUpsell>
-      </div>
-    );
+  // Wrapped is free so it can be shared; Pro adds the rest of the cards.
+  const pro = await isPro(supabase, user);
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const thisYear = Number(today.slice(0, 4));
@@ -55,7 +49,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
           <p className="text-sm text-muted">Nothing logged in {year} yet. Check in, tick a habit or start a focus session, and your Wrapped fills itself in as the year goes on.</p>
         </Card>
       ) : (
-        <WrappedStory key={year} wrapped={w} name={profile.display_name?.trim() || null} />
+        <WrappedStory key={year} wrapped={w} name={profile.display_name?.trim() || null} pro={pro} />
       )}
     </div>
   );
