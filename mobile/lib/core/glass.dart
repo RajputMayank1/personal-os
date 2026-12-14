@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
@@ -23,16 +21,20 @@ class Aurora extends StatelessWidget {
     return ColoredBox(
       color: p.bg,
       child: Stack(children: [
+        // Two layers: the glows are painted once and kept, so scrolling the
+        // page on top never repaints them.
         Positioned.fill(
           child: IgnorePointer(
-            child: Stack(children: [
-              glow(p.glow1, const Alignment(-1.3, -1.1), 520),
-              glow(p.glow2, const Alignment(1.4, -0.6), 480),
-              glow(p.glow3, const Alignment(-0.6, 1.3), 520),
-            ]),
+            child: RepaintBoundary(
+              child: Stack(children: [
+                glow(p.glow1, const Alignment(-1.3, -1.1), 520),
+                glow(p.glow2, const Alignment(1.4, -0.6), 480),
+                glow(p.glow3, const Alignment(-0.6, 1.3), 520),
+              ]),
+            ),
           ),
         ),
-        Positioned.fill(child: child),
+        Positioned.fill(child: RepaintBoundary(child: child)),
       ]),
     );
   }
@@ -63,15 +65,15 @@ class GlassCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: r,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Material(
-            color: p.glass,
-            shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: borderColor ?? p.glassBorder)),
-            child: Ink(
-              decoration: tint == null ? null : BoxDecoration(gradient: tint, borderRadius: r),
-              child: InkWell(onTap: onTap, onLongPress: onLongPress, borderRadius: r, child: Padding(padding: padding, child: child)),
-            ),
+        // No live blur here: the only thing behind a card is the Aurora's soft
+        // glows, which a blur barely changes, and a blur per card made every
+        // scroll frame re-blur the screen once for each card on it.
+        child: Material(
+          color: p.glass,
+          shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: borderColor ?? p.glassBorder)),
+          child: Ink(
+            decoration: tint == null ? null : BoxDecoration(gradient: tint, borderRadius: r),
+            child: InkWell(onTap: onTap, onLongPress: onLongPress, borderRadius: r, child: Padding(padding: padding, child: child)),
           ),
         ),
       ),
