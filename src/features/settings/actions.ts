@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { firstError, profileSchema } from "@/lib/validation";
+import { firstError, profileSchema, usernameSchema } from "@/lib/validation";
 import type { ActionResult } from "@/lib/types";
 
 export async function saveProfile(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
@@ -11,9 +11,21 @@ export async function saveProfile(_prev: ActionResult | null, formData: FormData
   if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
   const { supabase, user } = await requireUser();
   const profile = parsed.data;
-  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, ...profile, display_name: profile.display_name || null });
+  const { display_name, ...rest } = profile;
+  const row = display_name === undefined ? rest : { ...rest, display_name: display_name || null };
+  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, ...row });
   if (error) return { ok: false, error: "Couldn't save settings." };
   return { ok: true, message: "Settings saved" };
+}
+
+/** Changes the name the app shows for you (sidebar, greeting, share cards). */
+export async function saveUsername(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = usernameSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) };
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("profiles").upsert({ user_id: user.id, display_name: parsed.data.display_name });
+  if (error) return { ok: false, error: "Couldn't change your username." };
+  return { ok: true, message: "Username changed" };
 }
 
 export async function restoreItem(table: "tasks" | "transactions", id: string): Promise<ActionResult> {

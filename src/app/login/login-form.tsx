@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Field, cn, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 
 type Mode = "link" | "password";
 type Status = "idle" | "busy" | "sent" | "confirm" | "reset" | "error";
@@ -150,15 +151,13 @@ export function LoginForm() {
         </Field>
         {mode === "password" && (
           <Field label="Password" hint={creating ? "At least 8 characters" : undefined}>
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               required
               minLength={creating ? 8 : undefined}
               autoComplete={creating ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={inputClass}
             />
           </Field>
         )}

@@ -111,7 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
 
   Future<void> _editProfile() async {
     final v = await showFormSheet(context, title: 'Profile', fields: [
-      const FormFieldSpec('display_name', 'Your name', hint: 'What should we call you?'),
+      const FormFieldSpec('display_name', 'Username', hint: 'What should we call you?'),
       const FormFieldSpec('currency', 'Currency', kind: FieldKind.choice, options: _currencies),
       FormFieldSpec('timezone', 'Time zone', kind: FieldKind.choice, options: {..._zones, if (_profile['timezone'] != null && !_zones.containsKey(_profile['timezone'])) '${_profile['timezone']}': '${_profile['timezone']}'}),
     ], initial: {
@@ -124,6 +124,19 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
       AppClock.setZone(v['timezone'] as String?);
       reload();
     }
+  }
+
+  /// Change just the username (profiles.display_name): shown on Today, in the menu and on share cards.
+  Future<void> _editUsername() async {
+    final current = (_profile['display_name'] as String?)?.trim();
+    final v = await showFormSheet(context, title: 'Change username', saveLabel: 'Save username', fields: const [
+      FormFieldSpec('display_name', 'Username', required: true, hint: 'Up to 40 characters'),
+    ], initial: {'display_name': current});
+    if (v == null || !mounted) return;
+    final name = '${v['display_name']}'.trim();
+    if (name.length > 40) return toast(context, 'Keep your username to 40 characters or fewer.');
+    if (name == current) return;
+    if (await attempt(context, () => Rows.instance.update('profiles', {}, {'display_name': name}), done: 'Username changed')) reload();
   }
 
   Future<void> _editGoals() async {
@@ -311,6 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const CardTitle('Account'),
+                    _Link(icon: Icons.badge_outlined, label: 'Change username', external: false, onTap: _editUsername),
                     _Link(icon: Icons.download_outlined, label: 'Your data: export, backup and restore', external: false, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DataScreen(email: email)))),
                     if (!Config.demo) _Link(icon: Icons.password_outlined, label: 'Change password', external: false, onTap: _password),
                     _Link(icon: Icons.language, label: 'Open SelfStacker on the web', onTap: () => _web('')),

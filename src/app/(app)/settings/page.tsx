@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { formatMoney } from "@/lib/calc/finance";
 import { Card, CardTitle, PageHeader } from "@/components/ui";
-import { DeleteAccountForm, ProfileForm, RestoreButton } from "@/features/settings/settings-client";
+import { DeleteAccountForm, ProfileForm, RestoreButton, UsernameForm } from "@/features/settings/settings-client";
 import { NotificationsCard } from "@/features/settings/notifications";
 import { PasswordForm } from "@/features/settings/password";
 import { vapidPublicKey } from "@/lib/push";
@@ -43,6 +43,11 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-5">
       <PageHeader title="Settings" sub={user.email} />
+
+      <Card id="username" className="scroll-mt-20">
+        <CardTitle>Username</CardTitle>
+        <UsernameForm current={profile.display_name?.trim() || null} />
+      </Card>
 
       <Card>
         <CardTitle>Profile</CardTitle>

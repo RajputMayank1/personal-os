@@ -92,8 +92,14 @@ export const accountSchema = z.object({
     .pipe(z.string().regex(/^-?\d{1,12}(\.\d{1,2})?$/, "Enter a number like 1500 or -200")),
 });
 
+/** The name the app calls you by (stored as profiles.display_name). */
+export const usernameSchema = z.object({
+  display_name: z.string().trim().min(1, "Type a username").max(40, "Keep your username to 40 characters or fewer"),
+});
+
 export const profileSchema = z.object({
-  display_name: z.string().trim().max(80),
+  // Optional: the username has its own form now, so the profile form leaves it as it is.
+  display_name: z.string().trim().max(80).optional(),
   timezone: z.string().refine((tz) => {
     try {
       new Intl.DateTimeFormat("en", { timeZone: tz });
