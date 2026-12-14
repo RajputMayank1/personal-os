@@ -6,7 +6,7 @@ import { addDays, localToday } from "@/lib/calc/dates";
 import { saveLogSchema } from "@/lib/quicklog/schema";
 import { aiEnabled, aiParse } from "@/lib/quicklog/ai";
 import { isPro } from "@/lib/pro";
-import { PRO_PITCH } from "@/lib/pro-plan";
+import { FREE_AI_PER_DAY, PRO_PITCH } from "@/lib/pro-plan";
 import type { HabitRef, Parsed } from "@/lib/quicklog/parse";
 import type { ActionResult } from "@/lib/types";
 
@@ -179,9 +179,10 @@ export async function understandWithAI(text: string, habits: HabitRef[], opts: {
   const max = opts.spoken ? 4000 : 2000;
   if (typeof text !== "string" || !text.trim() || text.length > max) return { ok: false, error: opts.spoken ? "Say a little about your day first" : "Write a short note first" };
   const { supabase, user } = await requireUser();
-  if (!(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.ai };
-  const { data: allowed, error } = await supabase.rpc("bump_ai_usage", { p_kind: "parse", p_limit: 40 });
+  // Free gets a few a day, so people see what it does; Pro's cap only stops runaway use.
+  const pro = await isPro(supabase, user);
+  const { data: allowed, error } = await supabase.rpc("bump_ai_usage", { p_kind: "parse", p_limit: pro ? 40 : FREE_AI_PER_DAY });
   if (error) return { ok: false, error: "Couldn't reach the AI. Please try again." };
-  if (!allowed) return { ok: false, error: "You've used today's AI help. The app's own reading still works." };
+  if (!allowed) return { ok: false, error: pro ? "You've used today's AI help. The app's own reading still works." : PRO_PITCH.aiLimit };
   return aiParse(text, Array.isArray(habits) ? habits.slice(0, 40) : [], opts);
 }

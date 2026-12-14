@@ -13,7 +13,7 @@ import { buildSlides, defaultYear } from "@/lib/calc/wrapped";
 import { firstYear, loadWrapped } from "@/lib/wrapped-data";
 import { loadMonthReport } from "@/lib/report-data";
 import { shareMetrics, type ShareInput } from "@/lib/calc/share";
-import { PRO_PITCH } from "@/lib/pro-plan";
+import { FREE_WRAPPED_CARDS } from "@/lib/pro-plan";
 import { disconnectApp, syncAppNow } from "@/features/connections/actions";
 
 export const dynamic = "force-dynamic";
@@ -146,12 +146,15 @@ const shiftYm = (ym: string, n: number) => {
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 };
 
-/** Year Wrapped as ready-made cards; the app draws them itself. Pro only, as on the website. */
+/**
+ * Year Wrapped as ready-made cards; the app draws them itself. Free gets the
+ * main cards, Pro every card and no SelfStacker mark, as on the website.
+ */
 async function wrapped(body: Record<string, unknown>) {
   const { supabase, user } = await requireUser();
-  const e = await getEntitlement(supabase, user);
-  if (gatingOn() && !e.pro)
-    return { ok: false, error: PRO_PITCH.wrapped, pro: false };
+  const { pro } = await getEntitlement(supabase, user);
+  const keep = (slides: ReturnType<typeof buildSlides>) =>
+    pro ? slides : slides.filter((s) => FREE_WRAPPED_CARDS.includes(s.id));
   const profile = await getProfile(supabase, user.id);
   const today = localToday(profile.timezone);
   const thisYear = Number(today.slice(0, 4));
@@ -162,6 +165,7 @@ async function wrapped(body: Record<string, unknown>) {
       ? q
       : defaultYear(today);
   const w = await loadWrapped(supabase, user.id, year, profile.timezone, today);
+  const plain = buildSlides(w, { habitNames: false });
   const empty =
     w.showedUp === 0 &&
     !w.habits &&
@@ -177,8 +181,10 @@ async function wrapped(body: Record<string, unknown>) {
     partial: w.partial,
     empty,
     hasHabits: Boolean(w.habits),
-    slides: buildSlides(w, { habitNames: false }),
-    named: buildSlides(w, { habitNames: true }),
+    slides: keep(plain),
+    named: keep(buildSlides(w, { habitNames: true })),
+    pro,
+    locked: plain.length - keep(plain).length,
     name: profile.display_name?.trim() || null,
   };
 }

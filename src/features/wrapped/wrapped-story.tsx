@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Download, Images, Lock, Share2 } from
 import { Button, Card, CardTitle, cn } from "@/components/ui";
 import { toast } from "@/components/toast";
 import { buildSlides, type Wrapped } from "@/lib/calc/wrapped";
+import { FREE_WRAPPED_CARDS } from "@/lib/pro-plan";
 import { THEMES, type Theme } from "@/features/share/draw";
 import { drawSlide, H, W } from "./draw";
 
@@ -38,7 +39,7 @@ function save(b: Blob, name: string) {
  * Your year as a story: tap through the cards, then share one, or all of them,
  * to Instagram, WhatsApp or anywhere else.
  */
-export function WrappedStory({ wrapped, name }: { wrapped: Wrapped; name: string | null }) {
+export function WrappedStory({ wrapped, name, pro }: { wrapped: Wrapped; name: string | null; pro: boolean }) {
   const [habitNames, setHabitNames] = useState(false);
   const [showName, setShowName] = useState(false);
   const [withPrivate, setWithPrivate] = useState(false);
@@ -47,7 +48,10 @@ export function WrappedStory({ wrapped, name }: { wrapped: Wrapped; name: string
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const slides = useMemo(() => buildSlides(wrapped, { habitNames }), [wrapped, habitNames]);
+  const all = useMemo(() => buildSlides(wrapped, { habitNames }), [wrapped, habitNames]);
+  // Free shows the main cards; Pro shows every card, without the SelfStacker mark.
+  const slides = useMemo(() => (pro ? all : all.filter((s) => FREE_WRAPPED_CARDS.includes(s.id))), [all, pro]);
+  const locked = all.length - slides.length;
   const i = Math.min(index, slides.length - 1);
   const slide = slides[i];
   const year = wrapped.year;
@@ -71,19 +75,19 @@ export function WrappedStory({ wrapped, name }: { wrapped: Wrapped; name: string
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const theme = themeFor(themeId, i);
     if (still) {
-      drawSlide(c, slide, theme, { year, name: shown, family: f, t: 1 });
+      drawSlide(c, slide, theme, { year, name: shown, family: f, t: 1, brand: !pro });
       return;
     }
     let raf = 0;
     const t0 = performance.now();
     const frame = (now: number) => {
       const t = Math.min(1, (now - t0) / ANIM_MS);
-      drawSlide(c, slide, theme, { year, name: shown, family: f, t });
+      drawSlide(c, slide, theme, { year, name: shown, family: f, t, brand: !pro });
       if (t < 1) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [ready, slide, i, themeId, year, shown]);
+  }, [ready, slide, i, themeId, year, shown, pro]);
 
   const go = useCallback((d: number) => setIndex((n) => Math.max(0, Math.min(slides.length - 1, Math.min(n, slides.length - 1) + d))), [slides.length]);
 
@@ -100,7 +104,7 @@ export function WrappedStory({ wrapped, name }: { wrapped: Wrapped; name: string
   /** A finished (not mid-animation) image of card `n`. */
   const imageOf = (n: number): Blob => {
     const c = document.createElement("canvas");
-    drawSlide(c, slides[n], themeFor(themeId, n), { year, name: shown, family: family(), t: 1 });
+    drawSlide(c, slides[n], themeFor(themeId, n), { year, name: shown, family: family(), t: 1, brand: !pro });
     return pngOf(c);
   };
   const fileName = (n: number) => `wrapped-${year}-${String(n + 1).padStart(2, "0")}-${slides[n].id}.png`;
@@ -217,6 +221,14 @@ export function WrappedStory({ wrapped, name }: { wrapped: Wrapped; name: string
               </li>
             ))}
           </ol>
+          {locked > 0 && (
+            <a href="/pro" className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-accent/50 bg-accent-soft px-3 py-2 text-sm">
+              <Lock className="size-3.5 shrink-0 text-accent" />
+              <span>
+                <b>{locked} more cards</b> with Pro: workouts, deep work, reading, mood, sleep, money and your year in pixels, without the SelfStacker mark.
+              </span>
+            </a>
+          )}
         </Card>
 
         <Card>

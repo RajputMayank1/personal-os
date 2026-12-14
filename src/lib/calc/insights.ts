@@ -97,3 +97,28 @@ export function moodBySleep(points: DayPoint[], hours = 7, minDays = 7) {
     withLess: average(short.map((p) => p.mood)),
   };
 }
+
+/**
+ * Daily rows folded into weeks (counted back from the last day), for the
+ * one-year charts: numbers become the week's average of the days that have
+ * one, flags are true if any day had it, and `date` is the week's first day.
+ */
+export function byWeek<T extends { date: string }>(rows: T[]): T[] {
+  const out: T[] = [];
+  for (let end = rows.length; end > 0; end -= 7) {
+    const chunk = rows.slice(Math.max(0, end - 7), end) as unknown as Record<string, unknown>[];
+    const week: Record<string, unknown> = { date: chunk[0].date };
+    for (const k of Object.keys(chunk[0])) {
+      if (k === "date") continue;
+      const vals = chunk.map((r) => r[k]);
+      if (vals.some((v) => typeof v === "boolean")) {
+        week[k] = vals.some(Boolean);
+        continue;
+      }
+      const nums = vals.filter((v): v is number => typeof v === "number");
+      week[k] = nums.length ? Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 10) / 10 : null;
+    }
+    out.unshift(week as T);
+  }
+  return out;
+}

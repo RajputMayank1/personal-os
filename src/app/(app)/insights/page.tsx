@@ -6,7 +6,8 @@ import { syncRecurring } from "@/lib/recurring";
 import { getProfile } from "@/lib/profile";
 import { addDays, dateRange, localToday } from "@/lib/calc/dates";
 import { cashFlow, formatMoney, spendingByDay } from "@/lib/calc/finance";
-import { average, dailySeries } from "@/lib/calc/insights";
+import { average, byWeek, dailySeries } from "@/lib/calc/insights";
+import { FREE_CHART_DAYS } from "@/lib/pro-plan";
 import {
   Card,
   CardTitle,
@@ -24,13 +25,16 @@ import type { DailyEntry, Task, Transaction } from "@/lib/types";
 
 export const metadata = { title: "Insights · SelfStacker" };
 
+const RANGES = [7, 30, 90, 365] as const;
+const rangeLabel = (n: number, pro: boolean) => (n === 365 ? (pro ? "1 year" : "1 year 🔒") : `${n} days`);
+
 export default async function InsightsPage({
   searchParams,
 }: {
   searchParams: Promise<{ days?: string }>;
 }) {
   const { days: d } = await searchParams;
-  const days = d === "30" ? 30 : 7;
+  const asked = RANGES.find((n) => String(n) === d) ?? 7;
   const { supabase, user } = await requireUser();
   const [profile, , goals] = await Promise.all([
     getProfile(supabase, user.id),
@@ -39,6 +43,9 @@ export default async function InsightsPage({
   ]);
   const today = localToday(profile.timezone);
   const pro = await isPro(supabase, user);
+  // The one-year view is Pro; free stops at FREE_CHART_DAYS.
+  const yearLocked = asked > FREE_CHART_DAYS && !pro;
+  const days = yearLocked ? FREE_CHART_DAYS : asked;
   const start = addDays(today, -(days - 1));
   const dates = dateRange(start, today);
 
@@ -65,6 +72,9 @@ export default async function InsightsPage({
     ]);
 
   const series = dailySeries((entries ?? []) as DailyEntry[], dates);
+  // A year of days is too many bars, so the year view draws weekly averages.
+  const week = days > FREE_CHART_DAYS;
+  const chart = <T extends { date: string }>(rows: T[]) => (week ? byWeek(rows) : rows);
   const logged = series.filter((p) => p.logged).length;
   const txList = (txs ?? []) as Transaction[];
   const flow = cashFlow(txList);
@@ -121,24 +131,28 @@ export default async function InsightsPage({
               Share progress
             </Link>
             <div className="flex rounded-lg bg-surface-2 p-1 text-sm">
-              {[7, 30].map((n) => (
+              {RANGES.map((n) => (
                 <Link
                   key={n}
                   href={`/insights?days=${n}`}
                   className={cn(
                     "rounded-md px-3 py-1",
-                    days === n
+                    asked === n
                       ? "bg-surface font-medium shadow-sm"
                       : "text-muted",
                   )}
                 >
-                  {n} days
+                  {rangeLabel(n, pro)}
                 </Link>
               ))}
             </div>
           </div>
         }
       />
+
+      {yearLocked && (
+        <ProUpsell feature="charts">Showing your last {FREE_CHART_DAYS} days. Pro charts a whole year of mood, sleep, steps and spending, week by week.</ProUpsell>
+      )}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat
@@ -179,7 +193,7 @@ export default async function InsightsPage({
         <>
           <Card>
             <CardTitle>Mood, energy and stress</CardTitle>
-            <MoodChart data={series} />
+            <MoodChart data={chart(series)} />
             <p className="mt-2 text-xs text-muted">
               Gaps are days you didn&apos;t log. They&apos;re left empty, not
               guessed.
@@ -188,7 +202,8 @@ export default async function InsightsPage({
           <Card>
             <CardTitle>Sleep (hours)</CardTitle>
             <BarsChart
-              data={series.map((p) => ({ date: p.date, sleep: p.sleepHours }))}
+              summary={!week}
+              data={chart(series.map((p) => ({ date: p.date, sleep: p.sleepHours })))}
               dataKey="sleep"
               name="Sleep"
               format="hours"
@@ -212,7 +227,8 @@ export default async function InsightsPage({
                 Steps
               </CardTitle>
               <BarsChart
-                data={health.map((p) => ({ date: p.date, v: p.steps }))}
+              summary={!week}
+                data={chart(health.map((p) => ({ date: p.date, v: p.steps })))}
                 dataKey="v"
                 name="Steps"
                 goal={goals.steps}
@@ -231,7 +247,7 @@ export default async function InsightsPage({
                 Weight (kg)
               </CardTitle>
               <TrendChart
-                data={health.map((p) => ({ date: p.date, value: p.weight }))}
+                data={chart(health.map((p) => ({ date: p.date, value: p.weight })))}
                 name="Weight"
                 unit="kg"
                 goal={goals.weight_kg}
@@ -242,12 +258,13 @@ export default async function InsightsPage({
       )}
 
       <Card>
-        <CardTitle>Spending per day</CardTitle>
+        <CardTitle>{week ? "Spending per day, weekly average" : "Spending per day"}</CardTitle>
         {flow.expense === 0 ? (
           <EmptyState title="No spending recorded in this period" />
         ) : (
           <BarsChart
-            data={spend}
+              summary={!week}
+            data={chart(spend)}
             dataKey="amount"
             name="Spent"
             format="money"

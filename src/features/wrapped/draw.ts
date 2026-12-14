@@ -51,7 +51,8 @@ function pill(ctx: CanvasRenderingContext2D, t: Theme, label: string, x: number,
   ctx.fillText(label, px + 22, y);
 }
 
-export type DrawOpts = { year: number; name: string | null; family: string; t: number };
+/** `brand: false` leaves the SelfStacker mark off (Pro). */
+export type DrawOpts = { year: number; name: string | null; family: string; t: number; brand?: boolean };
 
 export function drawSlide(canvas: HTMLCanvasElement, s: Slide, theme: Theme, o: DrawOpts) {
   canvas.width = W;
@@ -67,7 +68,7 @@ export function drawSlide(canvas: HTMLCanvasElement, s: Slide, theme: Theme, o: 
   else if (s.layout === "pixels") pixels(c, s);
   else if (s.layout === "summary") summary(c, s);
   else stat(c, s);
-  drawBrand(ctx, theme, W, H - 110, o.family);
+  if (o.brand !== false) drawBrand(ctx, theme, W, H - 110, o.family);
 }
 
 type Ctx = { ctx: CanvasRenderingContext2D; t: Theme; o: DrawOpts; text: string; muted: string };

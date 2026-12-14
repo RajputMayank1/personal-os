@@ -22,7 +22,7 @@ const digits = (s: string) => s.replace(/\D/g, "").slice(0, 8);
 const pinInput = cn(inputClass, "tracking-[0.4em]");
 
 /** Settings: turn the PIN on, change when it locks, change it, or turn it off. */
-export function PinSettings({ enabled, lockMinutes, pro, available }: { enabled: boolean; lockMinutes: number; pro: boolean; available: boolean }) {
+export function PinSettings({ enabled, lockMinutes, available }: { enabled: boolean; lockMinutes: number; available: boolean }) {
   const router = useRouter();
   const { run } = useMutation({ offline: false });
   const [mode, setMode] = useState<null | "change" | "off">(null);
@@ -60,15 +60,6 @@ export function PinSettings({ enabled, lockMinutes, pro, available }: { enabled:
   if (!available) return <p className="text-sm text-muted">The privacy lock needs the server&apos;s secret key set up (see docs/PRO.md).</p>;
 
   if (!enabled) {
-    if (!pro)
-      return (
-        <p className="text-sm text-muted">
-          Ask for a PIN whenever the app opens, so nobody browses your journal or money on your phone.{" "}
-          <a href="/pro" className="text-accent">
-            Part of Pro
-          </a>
-        </p>
-      );
     return (
       <form
         className="space-y-3"

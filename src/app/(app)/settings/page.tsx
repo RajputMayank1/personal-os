@@ -72,7 +72,7 @@ export default async function SettingsPage() {
 
       <Card id="privacy-lock" className="scroll-mt-20">
         <CardTitle>Privacy lock</CardTitle>
-        <PinSettings enabled={pin.enabled} lockMinutes={pin.enabled ? pin.lockMinutes : 1} pro={plan.pro} available={pinLockAvailable()} />
+        <PinSettings enabled={pin.enabled} lockMinutes={pin.enabled ? pin.lockMinutes : 1} available={pinLockAvailable()} />
       </Card>
 
       <Card id="streaks" className="scroll-mt-20">

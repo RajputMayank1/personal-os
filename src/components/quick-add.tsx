@@ -134,7 +134,7 @@ export function QuickAdd({
           {open && kind === "food" && (
             <div className="space-y-4">
               <DrinkButtons date={today} />
-              <MealForm date={today} ai={ai} barcode={pro ? true : undefined} defaultMeal={mealForHour(new Date().getHours())} compact />
+              <MealForm date={today} ai={ai && pro} barcode={pro ? true : undefined} defaultMeal={mealForHour(new Date().getHours())} compact />
             </div>
           )}
         </div>

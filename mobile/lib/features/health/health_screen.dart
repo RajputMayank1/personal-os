@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/bar_chart.dart';
 import '../../core/dates.dart';
+import '../insights/chart_range.dart';
+import '../pro/pro_gate.dart';
 import '../weight/weight_goal_card.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
@@ -9,7 +11,8 @@ import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
 
-/// Water, steps, sleep and weight against daily goals, with 7/30/90-day charts.
+/// Water, steps, sleep and weight against daily goals, with 7/30/90-day charts
+/// (and a one-year view with Pro).
 class HealthScreen extends StatefulWidget {
   const HealthScreen({super.key});
   @override
@@ -30,7 +33,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
   Future<void> _load() async {
     try {
-      final r = await Future.wait([Api.instance.goals(), Api.instance.entries(addDays(_today, -89), _today)]);
+      final r = await Future.wait([Api.instance.goals(), Api.instance.entries(addDays(_today, -(yearRange - 1)), _today)]);
       if (!mounted) return;
       setState(() {
         _goals = r[0] as Goals;
@@ -118,9 +121,15 @@ class _HealthScreenState extends State<HealthScreen> {
     final p = context.pal;
     final g = _goals;
     final e = _todayEntry;
-    final dates = [for (var i = _range - 1; i >= 0; i--) addDays(_today, -i)];
-    final labels = [for (final d in dates) _range == 7 ? weekdayShort[weekdayBit(d)].substring(0, 1) : '${parseIso(d).day}/${parseIso(d).month}'];
-    List<num?> series(num? Function(DailyEntry) f) => [for (final d in dates) _byDate[d] == null ? null : f(_byDate[d]!)];
+    final range = shownRange(_range);
+    final week = range > freeChartDays;
+    final dates = [for (var i = range - 1; i >= 0; i--) addDays(_today, -i)];
+    final labels = week ? weekLabels(dates) : [for (final d in dates) range == 7 ? weekdayShort[weekdayBit(d)].substring(0, 1) : '${parseIso(d).day}/${parseIso(d).month}'];
+    // Days, or weekly averages for the one-year view.
+    List<num?> series(num? Function(DailyEntry) f) {
+      final daily = [for (final d in dates) _byDate[d] == null ? null : f(_byDate[d]!)];
+      return week ? weekly(daily) : daily;
+    }
     final weights = series((x) => x.weightKg);
     final lastWeight = _byDate.values.where((x) => x.weightKg != null).firstOrNull?.weightKg;
 
@@ -177,11 +186,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   const SizedBox(height: 12),
                   WeightGoalCard(key: ValueKey('wg${e.weightKg}'), compact: true),
                   const SizedBox(height: 14),
-                  SegmentedButton<int>(
-                    segments: const [ButtonSegment(value: 7, label: Text('7 days')), ButtonSegment(value: 30, label: Text('30 days')), ButtonSegment(value: 90, label: Text('90 days'))],
-                    selected: {_range},
-                    onSelectionChanged: (s) => setState(() => _range = s.first),
-                  ),
+                  ChartRangePicker(value: _range, onChanged: (n) => setState(() => _range = n)),
                   const SizedBox(height: 12),
                   _chartCard('Water', BarChart(values: series((x) => x.waterMl), goal: g.waterMl, labels: labels, color: const Color(0xFF0EA5E9), format: (n) => '${(n / 1000).toStringAsFixed(2)} L')),
                   _chartCard('Steps', BarChart(values: series((x) => x.steps), goal: g.steps, labels: labels, format: (n) => n.round().toString())),

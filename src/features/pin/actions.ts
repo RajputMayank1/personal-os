@@ -1,8 +1,6 @@
 "use server";
 
 import { requireUser } from "@/lib/supabase/server";
-import { isPro } from "@/lib/pro";
-import { PRO_PITCH } from "@/lib/pro-plan";
 import { LOCK_CHOICES, clearUnlocked, forgetPin, freshPinStatus, getPinStatus, isUnlocked, pinLockAvailable, setUnlocked } from "@/lib/pin-lock";
 import { done } from "@/lib/action-helpers";
 import type { ActionResult } from "@/lib/types";
@@ -52,7 +50,6 @@ export async function savePin(next: string, current: string | null, lockMinutes:
   if (!pinLockAvailable()) return { ok: false, error: "The privacy lock isn't set up on this server yet." };
   const { supabase, user } = await requireUser();
   const status = await getPinStatus(supabase);
-  if (!status.enabled && !(await isPro(supabase, user))) return { ok: false, error: PRO_PITCH.pin };
   if (status.enabled && !isPin(current)) return { ok: false, error: "Enter your current PIN" };
   const { data, error } = await supabase.rpc("set_privacy_pin", { p_new: next, p_current: status.enabled ? current : null, p_lock_minutes: lockMinutes });
   if (error) return { ok: false, error: /wait/i.test(error.message) ? "Too many wrong tries. Wait a few minutes." : "Couldn't save your PIN. Please try again." };
