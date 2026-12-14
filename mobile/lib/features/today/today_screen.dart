@@ -32,6 +32,7 @@ import '../quicklog/quicklog_card.dart';
 import '../rewards/day_hero.dart';
 import '../rewards/day_summary_screen.dart';
 import '../rewards/rewards_store.dart';
+import '../rhythm/rhythm_screen.dart';
 import '../streaks/streaks.dart';
 import 'body_bento.dart';
 import 'coming_up.dart';
@@ -247,7 +248,7 @@ class _TodayScreenState extends State<TodayScreen> {
       onRefresh: _refreshAll,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
         PageHeader(
-          script: true,
+          kicker: 'YOUR DAY',
           title: _greeting,
           subtitle: longDate(t),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -307,6 +308,7 @@ class _TodayScreenState extends State<TodayScreen> {
           onChanged: _loadRewards,
         ),
         if (Prefs.shows('health')) ...[const SizedBox(height: 12), _bodyCard(p)],
+        const RhythmCard(),
         const SizedBox(height: 8),
         FeaturedSpaces(key: ValueKey('featured-$_stripKey')),
         const SizedBox(height: 8),

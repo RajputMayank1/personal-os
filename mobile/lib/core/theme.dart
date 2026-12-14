@@ -58,27 +58,27 @@ class Palette extends ThemeExtension<Palette> {
   );
 
   static const dark = Palette(
-    bg: Color(0xFF140E1A),
-    surface: Color(0xFF221A2B),
-    surface2: Color(0xFF2C2337),
-    border: Color(0xFF3B3047),
-    text: Color(0xFFF7F0FA),
-    muted: Color(0xFFBBAFC6),
-    faint: Color(0xFF82768D),
-    accent: Color(0xFFF2A7CB),
-    accentSoft: Color(0xFF3A2238),
-    onAccent: Color(0xFF241028),
-    accent2: Color(0xFFB9A2F7),
-    glass: Color(0x8F2A2034),
-    glassBorder: Color(0x26FFFFFF),
-    glow1: Color(0x70B0408A),
-    glow2: Color(0x5C6E44C8),
-    glow3: Color(0x42E07AA8),
-    good: Color(0xFF7FE0C3),
-    warn: Color(0xFFFFC978),
-    bad: Color(0xFFFF8FA3),
-    navFill: Color(0xD01A1222),
-    shadow: Color(0x73000000),
+    bg: Color(0xFF1F1F20),
+    surface: Color(0xFF242526),
+    surface2: Color(0xFF2F302F),
+    border: Color(0xFF3C3D3D),
+    text: Color(0xFFF1F1EC),
+    muted: Color(0xFFC1C2BD),
+    faint: Color(0xFF8A8D87),
+    accent: Color(0xFFFAFAF5),
+    accentSoft: Color(0xFF2F302F),
+    onAccent: Color(0xFF151615),
+    accent2: Color(0xFFF0A35E),
+    glass: Color(0xE0262728),
+    glassBorder: Color(0x1FFFFFFF),
+    glow1: Color(0x14FFFFFF),
+    glow2: Color(0x0DFFFFFF),
+    glow3: Color(0x33000000),
+    good: Color(0xFF74D6A0),
+    warn: Color(0xFFF0B860),
+    bad: Color(0xFFFFA59D),
+    navFill: Color(0xE01C1C1D),
+    shadow: Color(0x99000000),
   );
 
   @override
@@ -156,8 +156,8 @@ ThemeData buildTheme(Brightness b) {
     outline: p.border,
     outlineVariant: p.border,
     // Tonal buttons (search, settings) sit on the silver canvas as white pills.
-    secondaryContainer: b == Brightness.light ? p.surface : null,
-    onSecondaryContainer: b == Brightness.light ? p.text : null,
+    secondaryContainer: b == Brightness.light ? p.surface : p.surface2,
+    onSecondaryContainer: p.text,
   );
   final border = OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border));
   final base = b == Brightness.dark ? Typography.material2021(platform: TargetPlatform.android).white : Typography.material2021(platform: TargetPlatform.android).black;
@@ -191,7 +191,7 @@ ThemeData buildTheme(Brightness b) {
         backgroundColor: p.accent,
         foregroundColor: p.onAccent,
         minimumSize: const Size(0, 46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const StadiumBorder(),
         textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
       ),
     ),
@@ -199,8 +199,9 @@ ThemeData buildTheme(Brightness b) {
       style: OutlinedButton.styleFrom(
         foregroundColor: p.text,
         minimumSize: const Size(0, 46),
+        backgroundColor: p.surface,
         side: BorderSide(color: p.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const StadiumBorder(),
       ),
     ),
     chipTheme: ChipThemeData(
@@ -236,7 +237,7 @@ ThemeData buildTheme(Brightness b) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: b == Brightness.dark ? const Color(0xFF1D1525) : p.surface,
+      backgroundColor: b == Brightness.dark ? const Color(0xFF232425) : p.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleSize: const Size(36, 4),

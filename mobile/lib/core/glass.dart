@@ -22,9 +22,9 @@ class Aurora extends StatelessWidget {
     return ColoredBox(
       color: p.bg,
       child: Stack(children: [
-        // In daylight the canvas is brushed silver: soft light and shade
+        // The canvas is brushed metal: silver by day, graphite at night: soft light and shade
         // running across, with a fine vertical grain.
-        if (!dark) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _BrushedMetal())))),
+        Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _BrushedMetal(dark))))),
         // Two layers: the glows are painted once and kept, so scrolling the
         // page on top never repaints them.
         Positioned.fill(
@@ -46,7 +46,7 @@ class Aurora extends StatelessWidget {
 
 /// A frosted card: blurred, translucent, with a light edge and a soft shadow.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.onLongPress, this.radius = 20, this.tint, this.borderColor});
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.onLongPress, this.radius = 22, this.tint, this.borderColor});
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
@@ -123,7 +123,7 @@ class HeroGlassCard extends StatelessWidget {
 
 /// A small glass tile with one number and its label (Spent today, Water, Steps).
 class BentoMiniCard extends StatelessWidget {
-  const BentoMiniCard({super.key, required this.value, required this.label, this.emoji, this.color, this.onTap, this.inverse = false});
+  const BentoMiniCard({super.key, required this.value, required this.label, this.emoji, this.color, this.onTap, this.inverse = false, this.size = 20});
   final String value;
   final String label;
   final String? emoji;
@@ -132,6 +132,9 @@ class BentoMiniCard extends StatelessWidget {
 
   /// The one tile that stands out: ink black in daylight, pearl at night.
   final bool inverse;
+
+  /// How big the number is: 20 in a row of small tiles, bigger for headline stats.
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +162,7 @@ class BentoMiniCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 16)), const SizedBox(height: 6)],
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: AppType.metric(color: fg))),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: AppType.metric(size: size, color: fg))),
                 const SizedBox(height: 2),
                 Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w500)),
               ]),
@@ -174,7 +177,7 @@ class BentoMiniCard extends StatelessWidget {
       onTap: onTap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 16)), const SizedBox(height: 6)],
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: AppType.metric(color: color ?? p.text))),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: AppType.metric(size: size, color: color ?? p.text))),
         const SizedBox(height: 2),
         Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.faint, fontSize: 12, fontWeight: FontWeight.w500)),
       ]),
@@ -294,8 +297,11 @@ class Stat extends StatelessWidget {
 /// Page title with a muted line underneath. With [script], the title is set
 /// in the calligraphy face (one warm moment a screen, like the greeting).
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, required this.title, this.subtitle, this.trailing, this.script = false});
+  const PageHeader({super.key, required this.title, this.subtitle, this.trailing, this.script = false, this.kicker});
   final String title;
+
+  /// A small capitals label above the title ("YOUR DAY").
+  final String? kicker;
   final String? subtitle;
   final Widget? trailing;
   final bool script;
@@ -308,7 +314,8 @@ class PageHeader extends StatelessWidget {
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: script ? AppType.script(size: 32, color: p.text) : TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5, height: 1.15, color: p.text)),
+            if (kicker != null) ...[Text(kicker!, style: AppType.kicker(p.muted)), const SizedBox(height: 6)],
+            Text(title, style: script ? AppType.script(size: 32, color: p.text) : TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -1.1, height: 1.1, color: p.text)),
             if (subtitle != null) ...[
               const SizedBox(height: 4),
               Text(subtitle!, style: TextStyle(color: p.muted, fontSize: 14)),
@@ -327,7 +334,8 @@ void toast(BuildContext context, String message) =>
 /// Brushed silver for the daylight canvas: broad bands of light and shade
 /// across the screen, a fine vertical grain, and a faint sheen at the top.
 class _BrushedMetal extends CustomPainter {
-  const _BrushedMetal();
+  const _BrushedMetal(this.dark);
+  final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -335,23 +343,25 @@ class _BrushedMetal extends CustomPainter {
     canvas.drawRect(
       r,
       Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFFCBCBCA), Color(0xFFC2C2C1), Color(0xFFD6D6D5), Color(0xFFEDEDEC), Color(0xFFE2E2E1), Color(0xFFCECECD), Color(0xFFD3D3D2)],
-          stops: [0, 0.2, 0.38, 0.5, 0.6, 0.8, 1],
+        ..shader = LinearGradient(
+          colors: dark
+              ? const [Color(0xFF252526), Color(0xFF1B1B1C), Color(0xFF262627), Color(0xFF3A3A3B), Color(0xFF2E2E2F), Color(0xFF1F1F20), Color(0xFF262627)]
+              : const [Color(0xFFCBCBCA), Color(0xFFC2C2C1), Color(0xFFD6D6D5), Color(0xFFEDEDEC), Color(0xFFE2E2E1), Color(0xFFCECECD), Color(0xFFD3D3D2)],
+          stops: const [0, 0.2, 0.38, 0.5, 0.6, 0.8, 1],
         ).createShader(r),
     );
-    final grain = Paint()..color = const Color(0x08FFFFFF);
+    final grain = Paint()..color = Color(dark ? 0x04FFFFFF : 0x08FFFFFF);
     for (var x = 0.0; x < size.width; x += 9) {
       canvas.drawRect(Rect.fromLTWH(x, 0, 2, size.height), grain);
     }
     canvas.drawRect(
       r,
       Paint()
-        ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x00FFFFFF), Color(0x08000000)], stops: [0, 0.45, 1])
+        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dark ? const [Color(0x05FFFFFF), Color(0x00FFFFFF), Color(0x33000000)] : const [Color(0x1FFFFFFF), Color(0x00FFFFFF), Color(0x08000000)], stops: const [0, 0.45, 1])
             .createShader(r),
     );
   }
 
   @override
-  bool shouldRepaint(_BrushedMetal old) => false;
+  bool shouldRepaint(_BrushedMetal old) => old.dark != dark;
 }
