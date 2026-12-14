@@ -339,7 +339,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         'insights',
         const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Insights'),
         InsightsScreen(header: [
-          const PageHeader(title: 'Insights', subtitle: 'How your days are really going'),
+          const PageHeader(kicker: 'LOOK BACK', title: 'Insights', subtitle: 'How your days are really going'),
           _Deeper(hidden: hidden),
           const SizedBox(height: 14),
         ]),
@@ -363,13 +363,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           bottom: false,
           child: wide
               ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _Sidebar(items: [for (final t in tabs) (t.$2.icon, t.$2.selectedIcon ?? t.$2.icon, t.$2.label)], selected: index, onSelect: (i) => setState(() => _tab = tabs[i].$1)),
+                  _Sidebar(items: [for (final t in tabs) (t.$2.icon, t.$2.selectedIcon ?? t.$2.icon, t.$2.label)], selected: index, onSelect: (i) => setState(() => _tab = tabs[i].$1), onAdd: _logSheet),
                   Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: pages))),
                 ])
               : pages,
         ),
       ),
       floatingActionButton: switch (tab) {
+        'today' when wide => null,
         'today' => FloatingActionButton(
             tooltip: 'Log something',
             backgroundColor: p.accent,
@@ -424,7 +425,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
 /// The frosted sidebar on wide screens: the app's name and one pill per tab.
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.items, required this.selected, required this.onSelect});
+  const _Sidebar({required this.items, required this.selected, required this.onSelect, this.onAdd});
+  final VoidCallback? onAdd;
   final List<(Widget, Widget, String)> items;
   final int selected;
   final ValueChanged<int> onSelect;
@@ -432,7 +434,6 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
       child: SizedBox(
@@ -468,7 +469,20 @@ class _Sidebar extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
+              if (onAdd != null) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Log something'),
+                    style: FilledButton.styleFrom(shape: const StadiumBorder(), alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 16)),
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
+              Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text('YOUR DAY', style: AppType.kicker(p.muted))),
               for (var i = 0; i < items.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -481,21 +495,20 @@ class _Sidebar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          // Daylight: the current tab is a solid ink pill. Dusk: a pink-lavender wash.
-                          color: i == selected && !dark ? p.accent : null,
-                          gradient: i == selected && dark ? LinearGradient(colors: [p.accent.withValues(alpha: 0.26), p.accent2.withValues(alpha: 0.18)]) : null,
+                          // The current tab is a solid pill: ink by day, white at night.
+                          color: i == selected ? p.accent : null,
                           border: i == selected ? Border.all(color: p.text.withValues(alpha: 0.12)) : null,
                         ),
                         child: Row(
                           children: [
                             IconTheme(
-                              data: IconThemeData(size: 20, color: i == selected ? (dark ? p.text : p.onAccent) : p.muted),
+                              data: IconThemeData(size: 20, color: i == selected ? p.onAccent : p.muted),
                               child: i == selected ? items[i].$2 : items[i].$1,
                             ),
                             const SizedBox(width: 12),
                             Text(
                               items[i].$3,
-                              style: TextStyle(color: i == selected ? (dark ? p.text : p.onAccent) : p.muted, fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500),
+                              style: TextStyle(color: i == selected ? p.onAccent : p.muted, fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500),
                             ),
                           ],
                         ),
