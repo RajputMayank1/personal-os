@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation } from "@/components/use-mutation";
-import { deleteAccount, restoreItem, saveProfile } from "./actions";
+import { useState } from "react";
+import { deleteAccount, restoreItem, saveProfile, saveUsername } from "./actions";
 import { useFormAction } from "@/components/use-form-action";
 import { FormMessage, SubmitButton } from "@/components/form-bits";
 import { Field, inputClass } from "@/components/ui";
@@ -15,9 +16,6 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Your name">
-          <input name="display_name" defaultValue={profile.display_name ?? ""} maxLength={80} className={inputClass} />
-        </Field>
         <Field label="Timezone" hint="Decides when your day starts and ends">
           <select name="timezone" defaultValue={profile.timezone} className={inputClass}>
             {zones.map((z) => (
@@ -31,6 +29,43 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       </div>
       <div className="flex items-center gap-3">
         <SubmitButton pending={pending}>Save settings</SubmitButton>
+        <FormMessage state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Shows your username, with a button to change it. */
+export function UsernameForm({ current }: { current: string | null }) {
+  const [editing, setEditing] = useState(!current);
+  const [name, setName] = useState(current ?? "");
+  const { state, onSubmit, pending } = useFormAction(saveUsername, { offline: false, onSuccess: () => setEditing(false) });
+  if (!editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-medium text-muted">Username</span>
+          <span className="block truncate text-base font-semibold">{name}</span>
+        </span>
+        <button type="button" onClick={() => setEditing(true)} className="rounded-lg border border-border px-3 py-2 text-sm font-medium text-accent transition hover:bg-surface-2">
+          Change username
+        </button>
+        <FormMessage state={state} />
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <Field label="Username" hint="Shown in the menu, on Today and on your share cards. Up to 40 characters.">
+        <input name="display_name" required maxLength={40} autoComplete="nickname" autoFocus={!!current} value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+      </Field>
+      <div className="flex items-center gap-3">
+        <SubmitButton pending={pending}>Save username</SubmitButton>
+        {current && (
+          <button type="button" onClick={() => { setName(current); setEditing(false); }} className="text-sm text-muted hover:text-text">
+            Cancel
+          </button>
+        )}
         <FormMessage state={state} />
       </div>
     </form>

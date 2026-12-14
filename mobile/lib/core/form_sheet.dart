@@ -52,6 +52,8 @@ class _FormSheet extends StatefulWidget {
 class _FormSheetState extends State<_FormSheet> {
   late final Map<String, dynamic> _values = {...widget.initial};
   final _controllers = <String, TextEditingController>{};
+  // Secret fields whose eye button is on, so you can see what you typed.
+  final _revealed = <String>{};
 
   TextEditingController _c(FormFieldSpec f) => _controllers[f.key] ??= TextEditingController(text: widget.initial[f.key] == null ? '' : _fmt(widget.initial[f.key]));
 
@@ -121,7 +123,7 @@ class _FormSheetState extends State<_FormSheet> {
       case FieldKind.text || FieldKind.longText || FieldKind.number || FieldKind.secret:
         return TextField(
           controller: _c(f),
-          obscureText: f.kind == FieldKind.secret,
+          obscureText: f.kind == FieldKind.secret && !_revealed.contains(f.key),
           autocorrect: f.kind != FieldKind.secret,
           enableSuggestions: f.kind != FieldKind.secret,
           autofocus: f == widget.fields.first && widget.initial.isEmpty,
@@ -129,7 +131,21 @@ class _FormSheetState extends State<_FormSheet> {
           maxLines: f.kind == FieldKind.longText ? 8 : 1,
           textCapitalization: f.kind == FieldKind.number || f.kind == FieldKind.secret ? TextCapitalization.none : TextCapitalization.sentences,
           keyboardType: f.kind == FieldKind.number ? TextInputType.numberWithOptions(decimal: f.decimals) : null,
-          decoration: InputDecoration(labelText: f.label, hintText: f.hint, suffixText: f.suffix, alignLabelWithHint: true),
+          decoration: InputDecoration(
+            labelText: f.label,
+            hintText: f.hint,
+            suffixText: f.suffix,
+            alignLabelWithHint: true,
+            suffixIcon: f.kind == FieldKind.secret
+                ? IconButton(
+                    tooltip: _revealed.contains(f.key) ? 'Hide password' : 'Show password',
+                    icon: Icon(_revealed.contains(f.key) ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                    onPressed: () => setState(() {
+                      if (!_revealed.remove(f.key)) _revealed.add(f.key);
+                    }),
+                  )
+                : null,
+          ),
         );
       case FieldKind.choice:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

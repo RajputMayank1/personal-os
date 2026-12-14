@@ -25,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   _Mode _mode = _Mode.password;
   bool _creating = false;
   bool _busy = false;
+  bool _showPassword = false;
   String? _error;
   String? _sent;
 
@@ -193,9 +194,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 12),
                           TextField(
                             controller: _password,
-                            obscureText: true,
+                            obscureText: !_showPassword,
+                            autocorrect: false,
+                            enableSuggestions: false,
                             autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
-                            decoration: const InputDecoration(labelText: 'Password'),
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              suffixIcon: IconButton(
+                                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                                icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                                onPressed: () => setState(() => _showPassword = !_showPassword),
+                              ),
+                            ),
                             onSubmitted: (_) => _submit(),
                           ),
                         ],
