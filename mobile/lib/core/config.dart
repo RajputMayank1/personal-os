@@ -6,6 +6,9 @@ class Config {
   /// Runs the app on built-in sample data with no backend (screenshots, UI work).
   static const demo = bool.fromEnvironment('DEMO');
 
+  /// Demo builds only: open straight into the app (CI uses it to launch-test the home screen).
+  static const demoSignedIn = bool.fromEnvironment('DEMO_SIGNED_IN');
+
   /// Same switch as NEXT_PUBLIC_GOOGLE_AUTH on the web app.
   static const googleAuth = bool.fromEnvironment('GOOGLE_AUTH', defaultValue: true);
 
