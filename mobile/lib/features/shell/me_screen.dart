@@ -188,6 +188,35 @@ class _MeScreenState extends State<MeScreen> {
 
   void _open(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
 
+  /// Change the name the app calls you by (the same name on the website).
+  Future<void> _rename() async {
+    final c = TextEditingController(text: _name);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Your name'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 80,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'What should we call you?'),
+          onSubmitted: (t) => Navigator.pop(ctx, t),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Save')),
+        ],
+      ),
+    );
+    c.dispose();
+    final name = v?.trim();
+    if (name == null || name == _name || !mounted) return;
+    if (await attempt(context, () => Rows.instance.update('profiles', {}, {'display_name': name.isEmpty ? null : name}), done: 'Name saved')) {
+      if (mounted) setState(() => _name = name);
+    }
+  }
+
   String get _email => Config.demo || !Config.hasBackend ? 'demo@selfstacker.com' : Supabase.instance.client.auth.currentUser?.email ?? '';
 
   @override
@@ -216,7 +245,15 @@ class _MeScreenState extends State<MeScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_name.isEmpty ? 'Me' : _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.scriptHeading(32, p.text)),
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: _rename,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Flexible(child: Text(_name.isEmpty ? 'Add your name' : _name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.scriptHeading(32, p.text))),
+                  const SizedBox(width: 6),
+                  Icon(Icons.edit_outlined, size: 16, color: p.muted, semanticLabel: 'Change your name'),
+                ]),
+              ),
               if (_email.isNotEmpty) Text(_email, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 13)),
             ]),
           ),

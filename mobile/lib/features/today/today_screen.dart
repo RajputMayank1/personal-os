@@ -32,6 +32,7 @@ import '../rewards/day_hero.dart';
 import '../rewards/day_summary_screen.dart';
 import '../rewards/rewards_store.dart';
 import '../streaks/streaks.dart';
+import 'body_bento.dart';
 import 'coming_up.dart';
 import 'featured_spaces.dart';
 import 'home_spaces.dart';
@@ -301,6 +302,7 @@ class _TodayScreenState extends State<TodayScreen> {
           onScore: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoachScreen())),
           onChanged: _loadRewards,
         ),
+        if (Prefs.shows('health')) ...[const SizedBox(height: 12), _bodyCard(p)],
         const SizedBox(height: 8),
         FeaturedSpaces(key: ValueKey('featured-$_stripKey')),
         const SizedBox(height: 8),
@@ -317,7 +319,6 @@ class _TodayScreenState extends State<TodayScreen> {
         TodayGlance(habits: widget.habits, money: widget.money, today: _today),
         ComingUp(currency: widget.money.currency),
         if (Prefs.shows('habits')) ...[const SizedBox(height: 12), TodayHabits(store: widget.habits)],
-        if (Prefs.shows('health')) ...[const SizedBox(height: 12), _bodyCard(p)],
         if (Prefs.shows('money')) ...[const SizedBox(height: 12), _moneyCard(p)],
       ]),
     );
@@ -411,20 +412,13 @@ class _TodayScreenState extends State<TodayScreen> {
         ]),
       );
 
-  Widget _bodyCard(Palette p) {
-    final water = _today?.waterMl ?? 0;
-    return GlassCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CardTitle('Water & workouts', trailing: Text('${(water / 1000).toStringAsFixed(water % 1000 == 0 ? 0 : 2)} L', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600, fontFeatures: AppType.tabular))),
-        Wrap(spacing: 8, children: [
-          ActionChip(avatar: const Text('💧'), label: const Text('+1 glass'), onPressed: () => _water(250)),
-          ActionChip(avatar: const Text('🍶'), label: const Text('+500 ml'), onPressed: () => _water(500)),
-          if (water > 0) ActionChip(label: const Text('Undo'), onPressed: () => _water(-250)),
-        ]),
-        WorkoutStrip(key: ValueKey(_stripKey)),
-      ]),
-    );
-  }
+  Widget _bodyCard(Palette p) => BodyBento(
+        today: _today,
+        onWater: _water,
+        onSleep: _openCheckin,
+        onCoach: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoachScreen())),
+        extra: WorkoutStrip(key: ValueKey(_stripKey)),
+      );
 
   Widget _moneyCard(Palette p) => ListenableBuilder(
         listenable: widget.money,

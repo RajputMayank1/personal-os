@@ -72,7 +72,15 @@ class GlassCard extends StatelessWidget {
           color: p.glass,
           shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: borderColor ?? p.glassBorder)),
           child: Ink(
-            decoration: tint == null ? null : BoxDecoration(gradient: tint, borderRadius: r),
+            // At night the glass catches a little light along its top, like frosted acrylic.
+            decoration: tint != null
+                ? BoxDecoration(gradient: tint, borderRadius: r)
+                : dark
+                    ? BoxDecoration(
+                        borderRadius: r,
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0.0)], stops: const [0, 0.6]),
+                      )
+                    : null,
             child: InkWell(onTap: onTap, onLongPress: onLongPress, borderRadius: r, child: Padding(padding: padding, child: child)),
           ),
         ),

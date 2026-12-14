@@ -64,7 +64,7 @@ class DemoApi implements Api {
         if (i % 3 == 0) 'grateful_for': grateful[(i ~/ 3) % grateful.length],
       });
     }
-    _entries[t] = DailyEntry(t, {'water_ml': 1250, 'steps': 4200, 'mood': 4, 'energy': 3, 'weight_kg': 73.1});
+    _entries[t] = DailyEntry(t, {'water_ml': 1250, 'steps': 4200, 'mood': 4, 'energy': 3, 'weight_kg': 73.1, 'bedtime': '23:35', 'wake_time': '06:50'});
     _tasks.addAll([
       Task(id: 'k1', title: 'Finish the quarterly report', done: true, focusDate: t, priority: 1),
       Task(id: 'k2', title: 'Call the bank about the card', done: false, focusDate: t),

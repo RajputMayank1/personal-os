@@ -353,9 +353,22 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     var index = tabs.indexWhere((t) => t.$1 == _tab);
     if (index < 0) index = 0;
     final tab = tabs[index].$1;
+    // Tablets, foldables open and landscape: a frosted sidebar instead of the bottom bar.
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final pages = IndexedStack(index: index, children: [for (var i = 0; i < tabs.length; i++) TickerMode(enabled: i == index, child: tabs[i].$3)]);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Aurora(child: SafeArea(bottom: false, child: IndexedStack(index: index, children: [for (var i = 0; i < tabs.length; i++) TickerMode(enabled: i == index, child: tabs[i].$3)]))),
+      body: Aurora(
+        child: SafeArea(
+          bottom: false,
+          child: wide
+              ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _Sidebar(items: [for (final t in tabs) (t.$2.icon, t.$2.selectedIcon ?? t.$2.icon, t.$2.label)], selected: index, onSelect: (i) => setState(() => _tab = tabs[i].$1)),
+                  Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1000), child: pages))),
+                ])
+              : pages,
+        ),
+      ),
       floatingActionButton: switch (tab) {
         'today' => FloatingActionButton(
             tooltip: 'Log something',
@@ -385,7 +398,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         _ => null,
       },
       extendBody: true,
-      bottomNavigationBar: ClipRect(
+      bottomNavigationBar: wide
+          ? null
+          : ClipRect(
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: DecoratedBox(
@@ -406,6 +421,93 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     widget.onSignOut?.call();
   }
 }
+
+/// The frosted sidebar on wide screens: the app's name and one pill per tab.
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({required this.items, required this.selected, required this.onSelect});
+  final List<(Widget, Widget, String)> items;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      child: SizedBox(
+        width: 200,
+        child: GlassCard(
+          radius: 26,
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        gradient: LinearGradient(colors: [p.accent, p.accent2]),
+                      ),
+                      child: Icon(Icons.layers_rounded, size: 18, color: p.onAccent),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'SelfStacker',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: p.text, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              for (var i = 0; i < items.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => onSelect(i),
+                      child: Ink(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          gradient: i == selected ? LinearGradient(colors: [p.accent.withValues(alpha: 0.26), p.accent2.withValues(alpha: 0.18)]) : null,
+                          border: i == selected ? Border.all(color: p.text.withValues(alpha: 0.12)) : null,
+                        ),
+                        child: Row(
+                          children: [
+                            IconTheme(
+                              data: IconThemeData(size: 20, color: i == selected ? p.text : p.muted),
+                              child: i == selected ? items[i].$2 : items[i].$1,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              items[i].$3,
+                              style: TextStyle(color: i == selected ? p.text : p.muted, fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 /// Coach, reviews, Wrapped and the rest, as a row of tiles on Insights.
 class _Deeper extends StatelessWidget {
