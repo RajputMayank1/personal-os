@@ -153,7 +153,7 @@ class TodayGlance extends StatelessWidget {
                 emoji: '💸',
                 value: money.month == monthStart(t) ? formatMoney(money.spentOn(t), money.currency) : '—',
                 label: 'Spent today',
-                color: p.good,
+                inverse: true,
               ),
             if (Prefs.shows('habits'))
               () {

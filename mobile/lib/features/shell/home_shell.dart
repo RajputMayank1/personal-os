@@ -432,6 +432,7 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
       child: SizedBox(
@@ -480,19 +481,21 @@ class _Sidebar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(14),
-                          gradient: i == selected ? LinearGradient(colors: [p.accent.withValues(alpha: 0.26), p.accent2.withValues(alpha: 0.18)]) : null,
+                          // Daylight: the current tab is a solid ink pill. Dusk: a pink-lavender wash.
+                          color: i == selected && !dark ? p.accent : null,
+                          gradient: i == selected && dark ? LinearGradient(colors: [p.accent.withValues(alpha: 0.26), p.accent2.withValues(alpha: 0.18)]) : null,
                           border: i == selected ? Border.all(color: p.text.withValues(alpha: 0.12)) : null,
                         ),
                         child: Row(
                           children: [
                             IconTheme(
-                              data: IconThemeData(size: 20, color: i == selected ? p.text : p.muted),
+                              data: IconThemeData(size: 20, color: i == selected ? (dark ? p.text : p.onAccent) : p.muted),
                               child: i == selected ? items[i].$2 : items[i].$1,
                             ),
                             const SizedBox(width: 12),
                             Text(
                               items[i].$3,
-                              style: TextStyle(color: i == selected ? p.text : p.muted, fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500),
+                              style: TextStyle(color: i == selected ? (dark ? p.text : p.onAccent) : p.muted, fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500),
                             ),
                           ],
                         ),
