@@ -30,31 +30,31 @@ class Palette extends ThemeExtension<Palette> {
   final Color bg, surface, surface2, border, text, muted, faint, accent, accentSoft, onAccent, accent2;
   final Color glass, glassBorder, glow1, glow2, glow3, good, warn, bad, navFill, shadow;
 
-  // Two looks, one per mode. Light is "Daylight": a calm, warm off-white
-  // planner with white glass, ink-black pills and an orange progress line.
-  // Dark is "Dusk": plum night, frosted glass, pink and lavender light.
+  // Two looks, one per mode. Light is "Daylight": brushed silver behind
+  // near-white cards, ink-black pills and featured tiles, and an orange
+  // progress line. Dark is "Dusk": plum night, frosted glass, pink and lavender.
   static const light = Palette(
-    bg: Color(0xFFEFEDEA),
-    surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFF4F2EF),
-    border: Color(0xFFE2DED8),
-    text: Color(0xFF1C1B1F),
-    muted: Color(0xFF66625D),
-    faint: Color(0xFF99948E),
-    accent: Color(0xFF1C1B1F),
-    accentSoft: Color(0xFFE6E3DE),
-    onAccent: Color(0xFFFFFFFF),
-    accent2: Color(0xFFE8792F),
-    glass: Color(0xC7FFFFFF),
-    glassBorder: Color(0xF2FFFFFF),
-    glow1: Color(0x26FFFFFF),
-    glow2: Color(0x14E8792F),
-    glow3: Color(0x1A9A8F84),
-    good: Color(0xFF2F8F5B),
-    warn: Color(0xFFC26A12),
-    bad: Color(0xFFD1373F),
-    navFill: Color(0xD9F7F6F4),
-    shadow: Color(0x141C1B1F),
+    bg: Color(0xFFD9D9D8),
+    surface: Color(0xFFFAFAF9),
+    surface2: Color(0xFFE6E6E4),
+    border: Color(0xFFD2D2D0),
+    text: Color(0xFF171817),
+    muted: Color(0xFF454743),
+    faint: Color(0xFF686B66),
+    accent: Color(0xFF111312),
+    accentSoft: Color(0xFFE2E2E0),
+    onAccent: Color(0xFFF9FAF7),
+    accent2: Color(0xFFD9681E),
+    glass: Color(0xEBFAFAF9),
+    glassBorder: Color(0xFFFFFFFF),
+    glow1: Color(0x33FFFFFF),
+    glow2: Color(0x1AFFFFFF),
+    glow3: Color(0x14000000),
+    good: Color(0xFF17663F),
+    warn: Color(0xFF8A5300),
+    bad: Color(0xFFA3221A),
+    navFill: Color(0xE6EFEFEE),
+    shadow: Color(0x33111312),
   );
 
   static const dark = Palette(
@@ -155,6 +155,9 @@ ThemeData buildTheme(Brightness b) {
     error: p.bad,
     outline: p.border,
     outlineVariant: p.border,
+    // Tonal buttons (search, settings) sit on the silver canvas as white pills.
+    secondaryContainer: b == Brightness.light ? p.surface : null,
+    onSecondaryContainer: b == Brightness.light ? p.text : null,
   );
   final border = OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: p.border));
   final base = b == Brightness.dark ? Typography.material2021(platform: TargetPlatform.android).white : Typography.material2021(platform: TargetPlatform.android).black;

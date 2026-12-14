@@ -18,9 +18,13 @@ class Aurora extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)])),
           ),
         );
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return ColoredBox(
       color: p.bg,
       child: Stack(children: [
+        // In daylight the canvas is brushed silver: soft light and shade
+        // running across, with a fine vertical grain.
+        if (!dark) const Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _BrushedMetal())))),
         // Two layers: the glows are painted once and kept, so scrolling the
         // page on top never repaints them.
         Positioned.fill(
@@ -61,7 +65,10 @@ class GlassCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        boxShadow: [BoxShadow(color: p.shadow, blurRadius: dark ? 28 : 24, offset: Offset(0, dark ? 12 : 8))],
+        boxShadow: dark
+            ? [BoxShadow(color: p.shadow, blurRadius: 28, offset: const Offset(0, 12))]
+            // A raised edge: a tight contact shadow plus a soft, low drop.
+            : [BoxShadow(color: p.shadow.withValues(alpha: 0.07), blurRadius: 2, offset: const Offset(0, 1)), BoxShadow(color: p.shadow.withValues(alpha: 0.20), blurRadius: 14, spreadRadius: -6, offset: const Offset(0, 4))],
       ),
       child: ClipRRect(
         borderRadius: r,
@@ -116,16 +123,51 @@ class HeroGlassCard extends StatelessWidget {
 
 /// A small glass tile with one number and its label (Spent today, Water, Steps).
 class BentoMiniCard extends StatelessWidget {
-  const BentoMiniCard({super.key, required this.value, required this.label, this.emoji, this.color, this.onTap});
+  const BentoMiniCard({super.key, required this.value, required this.label, this.emoji, this.color, this.onTap, this.inverse = false});
   final String value;
   final String label;
   final String? emoji;
   final Color? color;
   final VoidCallback? onTap;
 
+  /// The one tile that stands out: ink black in daylight, pearl at night.
+  final bool inverse;
+
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    if (inverse) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final fg = dark ? const Color(0xFF151615) : const Color(0xFFF9FAF7);
+      final r = BorderRadius.circular(18);
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark ? const [Color(0xFFFFFFFF), Color(0xFFE6E4EA)] : const [Color(0xFF2A2C2B), Color(0xFF111312)],
+          ),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.5 : 0.3), blurRadius: 18, spreadRadius: -8, offset: const Offset(0, 10))],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: r,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 16)), const SizedBox(height: 6)],
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: AppType.metric(color: fg))),
+                const SizedBox(height: 2),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg.withValues(alpha: 0.7), fontSize: 12, fontWeight: FontWeight.w500)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
     return GlassCard(
       radius: 18,
       padding: const EdgeInsets.all(12),
@@ -281,3 +323,35 @@ class PageHeader extends StatelessWidget {
 
 void toast(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(message)));
+
+/// Brushed silver for the daylight canvas: broad bands of light and shade
+/// across the screen, a fine vertical grain, and a faint sheen at the top.
+class _BrushedMetal extends CustomPainter {
+  const _BrushedMetal();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Offset.zero & size;
+    canvas.drawRect(
+      r,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFFCBCBCA), Color(0xFFC2C2C1), Color(0xFFD6D6D5), Color(0xFFEDEDEC), Color(0xFFE2E2E1), Color(0xFFCECECD), Color(0xFFD3D3D2)],
+          stops: [0, 0.2, 0.38, 0.5, 0.6, 0.8, 1],
+        ).createShader(r),
+    );
+    final grain = Paint()..color = const Color(0x08FFFFFF);
+    for (var x = 0.0; x < size.width; x += 9) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, 2, size.height), grain);
+    }
+    canvas.drawRect(
+      r,
+      Paint()
+        ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1FFFFFFF), Color(0x00FFFFFF), Color(0x08000000)], stops: [0, 0.45, 1])
+            .createShader(r),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BrushedMetal old) => false;
+}
