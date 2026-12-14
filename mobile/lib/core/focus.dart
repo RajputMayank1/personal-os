@@ -40,8 +40,8 @@ const focusAreas = <FocusArea>[
 const baseCards = ['10-second check-in', 'Quick log', 'Top 3 today', 'Across your life', 'Coming up'];
 
 /// Spaces that are always on (Motivation vault, Selfie journal, Future
-/// letters, Gratitude jar, Wind down, Tasks).
-const baseSpaces = 6;
+/// letters, Gratitude jar, Wind down, Tasks, Ask the coach, Templates).
+const baseSpaces = 8;
 
 /// What the home page will show for a set of picks: (cards, spaces).
 (List<String>, List<String>) homeFor(Set<String> picked) => (

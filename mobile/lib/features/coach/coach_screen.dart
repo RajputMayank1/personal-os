@@ -11,6 +11,7 @@ import '../pro/pro_gate.dart';
 import '../review/review_screen.dart';
 import 'coach_adjust_card.dart';
 import 'coach_calc.dart';
+import 'coach_chat_screen.dart';
 import 'coach_data.dart';
 import 'coach_plan_card.dart';
 
@@ -121,6 +122,12 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
               ]),
             ),
         ]),
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CoachChatScreen())),
+        icon: const Icon(Icons.chat_bubble_outline_rounded),
+        label: const Text('Ask the coach a question'),
       ),
       const SizedBox(height: 12),
       CoachAdjustCard(onChanged: reload),
