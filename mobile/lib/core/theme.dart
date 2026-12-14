@@ -30,30 +30,31 @@ class Palette extends ThemeExtension<Palette> {
   final Color bg, surface, surface2, border, text, muted, faint, accent, accentSoft, onAccent, accent2;
   final Color glass, glassBorder, glow1, glow2, glow3, good, warn, bad, navFill, shadow;
 
-  // "Dusk": plum night, frosted glass, pink and lavender light (the 2027 look).
-  // Light is the same idea at daybreak: lilac canvas, orchid and violet accents.
+  // Two looks, one per mode. Light is "Daylight": a calm, warm off-white
+  // planner with white glass, ink-black pills and an orange progress line.
+  // Dark is "Dusk": plum night, frosted glass, pink and lavender light.
   static const light = Palette(
-    bg: Color(0xFFF8F4FA),
+    bg: Color(0xFFEFEDEA),
     surface: Color(0xFFFFFFFF),
-    surface2: Color(0xFFF2EBF6),
-    border: Color(0xFFE8DEEF),
-    text: Color(0xFF1F1428),
-    muted: Color(0xFF6A5E74),
-    faint: Color(0xFF998EA2),
-    accent: Color(0xFFAD3F7E),
-    accentSoft: Color(0xFFF7DEEC),
+    surface2: Color(0xFFF4F2EF),
+    border: Color(0xFFE2DED8),
+    text: Color(0xFF1C1B1F),
+    muted: Color(0xFF66625D),
+    faint: Color(0xFF99948E),
+    accent: Color(0xFF1C1B1F),
+    accentSoft: Color(0xFFE6E3DE),
     onAccent: Color(0xFFFFFFFF),
-    accent2: Color(0xFF7A5AD6),
-    glass: Color(0xB3FFFFFF),
-    glassBorder: Color(0xE6FFFFFF),
-    glow1: Color(0x33D9468F),
-    glow2: Color(0x2E8B5CF6),
-    glow3: Color(0x24F0A6CA),
-    good: Color(0xFF0F8F78),
-    warn: Color(0xFFD97706),
-    bad: Color(0xFFE11D48),
-    navFill: Color(0xCCFFFFFF),
-    shadow: Color(0x101F1428),
+    accent2: Color(0xFFE8792F),
+    glass: Color(0xC7FFFFFF),
+    glassBorder: Color(0xF2FFFFFF),
+    glow1: Color(0x26FFFFFF),
+    glow2: Color(0x14E8792F),
+    glow3: Color(0x1A9A8F84),
+    good: Color(0xFF2F8F5B),
+    warn: Color(0xFFC26A12),
+    bad: Color(0xFFD1373F),
+    navFill: Color(0xD9F7F6F4),
+    shadow: Color(0x141C1B1F),
   );
 
   static const dark = Palette(

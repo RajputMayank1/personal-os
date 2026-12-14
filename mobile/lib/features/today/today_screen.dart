@@ -6,6 +6,7 @@ import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/home_widgets.dart';
 import '../../core/money.dart';
+import '../../core/nav.dart';
 import '../../core/prefs.dart';
 import '../../core/server.dart';
 import '../../core/theme.dart';
@@ -34,6 +35,7 @@ import '../rewards/rewards_store.dart';
 import '../streaks/streaks.dart';
 import 'body_bento.dart';
 import 'coming_up.dart';
+import 'day_progress.dart';
 import 'featured_spaces.dart';
 import 'home_spaces.dart';
 
@@ -294,6 +296,8 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           const SizedBox(height: 12),
         ],
+        DayProgressHero(habits: widget.habits, tasks: _tasks, checkedIn: _today?.hasCheckin ?? false, onCheckin: _openQuick, onHabits: () => tabRequest.value = 'habits'),
+        const SizedBox(height: 12),
         _checkinCard(p),
         const SizedBox(height: 12),
         DayHero(
