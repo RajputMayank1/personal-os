@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config.dart';
-import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
 
@@ -26,7 +25,6 @@ class _LoginScreenState extends State<LoginScreen> {
   _Mode _mode = _Mode.password;
   bool _creating = false;
   bool _busy = false;
-  bool _showPassword = false;
   String? _error;
   String? _sent;
 
@@ -195,14 +193,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 12),
                           TextField(
                             controller: _password,
-                            obscureText: !_showPassword,
-                            autocorrect: false,
-                            enableSuggestions: false,
+                            obscureText: true,
                             autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              suffixIcon: PasswordEye(shown: _showPassword, onTap: () => setState(() => _showPassword = !_showPassword)),
-                            ),
+                            decoration: const InputDecoration(labelText: 'Password'),
                             onSubmitted: (_) => _submit(),
                           ),
                         ],

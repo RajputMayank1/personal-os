@@ -116,15 +116,12 @@ class _FormSheetState extends State<_FormSheet> {
     );
   }
 
-  /// Secret fields the person has chosen to see while typing.
-  final _revealed = <String>{};
-
   Widget _field(FormFieldSpec f, Palette p) {
     switch (f.kind) {
       case FieldKind.text || FieldKind.longText || FieldKind.number || FieldKind.secret:
         return TextField(
           controller: _c(f),
-          obscureText: f.kind == FieldKind.secret && !_revealed.contains(f.key),
+          obscureText: f.kind == FieldKind.secret,
           autocorrect: f.kind != FieldKind.secret,
           enableSuggestions: f.kind != FieldKind.secret,
           autofocus: f == widget.fields.first && widget.initial.isEmpty,
@@ -132,13 +129,7 @@ class _FormSheetState extends State<_FormSheet> {
           maxLines: f.kind == FieldKind.longText ? 8 : 1,
           textCapitalization: f.kind == FieldKind.number || f.kind == FieldKind.secret ? TextCapitalization.none : TextCapitalization.sentences,
           keyboardType: f.kind == FieldKind.number ? TextInputType.numberWithOptions(decimal: f.decimals) : null,
-          decoration: InputDecoration(
-            labelText: f.label,
-            hintText: f.hint,
-            suffixText: f.suffix,
-            alignLabelWithHint: true,
-            suffixIcon: f.kind == FieldKind.secret ? PasswordEye(shown: _revealed.contains(f.key), onTap: () => setState(() => _revealed.contains(f.key) ? _revealed.remove(f.key) : _revealed.add(f.key))) : null,
-          ),
+          decoration: InputDecoration(labelText: f.label, hintText: f.hint, suffixText: f.suffix, alignLabelWithHint: true),
         );
       case FieldKind.choice:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -177,18 +168,4 @@ class _FormSheetState extends State<_FormSheet> {
         );
     }
   }
-}
-
-/// The eye button on a password field: shows what you've typed, or hides it again.
-class PasswordEye extends StatelessWidget {
-  const PasswordEye({super.key, required this.shown, required this.onTap});
-  final bool shown;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-        tooltip: shown ? 'Hide password' : 'Show password',
-        onPressed: onTap,
-        icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
-      );
 }

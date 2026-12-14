@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Button, Field, inputClass } from "@/components/ui";
-import { PasswordInput } from "@/components/password-input";
 
 /** Set or change the password for this account, so you can sign in with email + password
  *  as well as an email link or Google. Works the same for accounts that never had one. */
@@ -50,10 +49,10 @@ export function PasswordForm() {
       <p className="text-sm text-muted">Set a password to sign in with your email and password. Your email link and Google sign-in keep working too.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="New password" hint="At least 8 characters">
-          <PasswordInput ref={first} autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+          <input ref={first} type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
         </Field>
         <Field label="Type it again">
-          <PasswordInput autoComplete="new-password" minLength={8} required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
+          <input type="password" autoComplete="new-password" minLength={8} required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} />
         </Field>
       </div>
       <div className="flex items-center gap-3">
