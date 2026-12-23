@@ -17,6 +17,7 @@ import '../family/family_screen.dart';
 import '../fitness/fitness_screen.dart';
 import '../focus/focus_screen.dart';
 import '../food/food_screen.dart';
+import '../futures/futures_screen.dart';
 import '../goals/goals_screen.dart';
 import '../health/health_screen.dart';
 import '../history/history_screen.dart';
@@ -149,6 +150,7 @@ List<Space> homeSpaces(MoneyStore money) {
 
 /// The deeper looks at your data, on top of the Insights tab.
 List<Space> deeperSpaces() => [
+      Space(null, '🛤️', 'Two futures', 'If you change, or not', _amber, () => const FuturesScreen()),
       Space(null, '📈', 'Your rhythm', 'This week vs last', _teal, () => const RhythmScreen()),
       Space(null, '🏆', 'Rewards', 'Level, badges, game', _amber, () => const RewardsScreen()),
       Space('insights', '🧭', 'Coach', 'Life score', _indigo, () => const CoachScreen()),
