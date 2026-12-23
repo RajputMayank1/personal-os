@@ -28,7 +28,7 @@ export function DisconnectButton({ provider, name }: { provider: string; name: s
     );
   return (
     <div className="w-full space-y-2 rounded-lg border border-border p-3 text-sm">
-      <p>Stop syncing {name}? Steps, sleep and weight already brought in stay in your days.</p>
+      <p>Stop syncing {name}? Steps, sleep, weight and heart readings already brought in stay.</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="danger" disabled={pending} onClick={() => run(withToast(() => disconnectApp(provider, false)))}>
           Disconnect, keep workouts

@@ -28,8 +28,16 @@ export interface SyncedDay {
   wake_time?: string;
 }
 
+/** One day's heart readings. */
+export interface VitalsDay {
+  /** Heart rate variability overnight (RMSSD), in milliseconds. */
+  hrv_ms?: number;
+  resting_bpm?: number;
+}
+
 export interface SyncResult {
   days: Map<string, SyncedDay>;
+  vitals?: Map<string, VitalsDay>;
   workouts: SyncedWorkout[];
   /** Set when part of the data couldn't be read but the rest was. */
   warning?: string;
@@ -240,6 +248,34 @@ export function sleepByDay(points: SleepPoint[]): Map<string, { bedtime: string;
     if (!prev || (main && !prev.main) || (main === prev.main && mins > prev.mins)) best.set(date, { main, mins, bedtime, wake_time });
   }
   return new Map([...best].map(([d, v]) => [d, { bedtime: v.bedtime, wake_time: v.wake_time }]));
+}
+
+type PlainDate = NonNullable<CivilDateTime["date"]>;
+
+export interface HrvPoint {
+  dailyHeartRateVariability?: { date?: PlainDate; averageHeartRateVariabilityMilliseconds?: number | string };
+}
+
+export interface RestingHeartPoint {
+  dailyRestingHeartRate?: { date?: PlainDate; beatsPerMinute?: number | string };
+}
+
+/** Heart rate variability and resting heart rate by day. Readings no body could have are dropped. */
+export function vitalsByDay(hrv: HrvPoint[], resting: RestingHeartPoint[]): Map<string, VitalsDay> {
+  const out = new Map<string, VitalsDay>();
+  const put = (date: PlainDate | undefined, patch: VitalsDay) => {
+    const d = civilDate({ date });
+    if (d) out.set(d, { ...out.get(d), ...patch });
+  };
+  for (const { dailyHeartRateVariability: p } of hrv) {
+    const ms = num(p?.averageHeartRateVariabilityMilliseconds);
+    if (ms != null && ms >= 1 && ms <= 300) put(p?.date, { hrv_ms: Math.round(ms * 10) / 10 });
+  }
+  for (const { dailyRestingHeartRate: p } of resting) {
+    const bpm = num(p?.beatsPerMinute);
+    if (bpm != null && bpm >= 25 && bpm <= 200) put(p?.date, { resting_bpm: Math.round(bpm) });
+  }
+  return out;
 }
 
 export interface ExercisePoint {

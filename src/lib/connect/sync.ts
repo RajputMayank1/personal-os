@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addDays, localToday } from "@/lib/calc/dates";
 import { getEntitlement } from "@/lib/pro";
 import { ConnectError, configured, fetchData, refresh, type Tokens } from "./providers";
-import { mergeDay, type ExistingDay, type Provider } from "./normalize";
+import { mergeDay, type ExistingDay, type Provider, type VitalsDay } from "./normalize";
 
 export interface ConnectionRow {
   user_id: string;
@@ -80,7 +80,8 @@ export async function syncConnection(admin: SupabaseClient, c: ConnectionRow): P
     const from = since < firstDay ? firstDay : since;
 
     const token = await liveToken(admin, c);
-    const data = await fetchData(c.provider, token, from, today);
+    const vitalsFrom = c.provider === "fitbit" ? await vitalsStart(admin, c, from, firstDay) : null;
+    const data = await fetchData(c.provider, token, from, today, vitalsFrom);
     const workouts = data.workouts.filter((w) => w.done_on >= from && w.done_on <= today);
 
     if (workouts.length) {
@@ -111,6 +112,8 @@ export async function syncConnection(admin: SupabaseClient, c: ConnectionRow): P
       days = upserts.length;
     }
 
+    if (vitalsFrom && data.vitals?.size) await saveVitals(admin, c, data.vitals, vitalsFrom, today);
+
     await done({ last_error: data.warning ?? null, last_sync_at: new Date().toISOString() });
     return { ok: true, workouts: workouts.length, days, warning: data.warning };
   } catch (e) {
@@ -118,6 +121,31 @@ export async function syncConnection(admin: SupabaseClient, c: ConnectionRow): P
     if (!(e instanceof ConnectError)) console.error("app sync failed", c.provider, e);
     await done({ last_error: error.slice(0, 300) });
     return { ok: false, error };
+  }
+}
+
+/**
+ * The day to read heart readings from: the full first-sync window until there
+ * are some, so a Fitbit connected before they existed is filled in too. Null
+ * when they can't be stored yet (the synced_vitals migration hasn't been run),
+ * so everything else keeps syncing.
+ */
+async function vitalsStart(admin: SupabaseClient, c: ConnectionRow, from: string, firstDay: string): Promise<string | null> {
+  const { data, error } = await admin.from("synced_vitals").select("reading_on").eq("user_id", c.user_id).eq("provider", c.provider).limit(1);
+  if (error) {
+    console.warn("heart readings skipped", error.message);
+    return null;
+  }
+  return data?.length ? from : firstDay;
+}
+
+async function saveVitals(admin: SupabaseClient, c: ConnectionRow, vitals: Map<string, VitalsDay>, from: string, today: string) {
+  // One write for each reading, so a day missing one never clears what's already there.
+  for (const key of ["hrv_ms", "resting_bpm"] as const) {
+    const rows = [...vitals].flatMap(([d, v]) => (v[key] != null && d >= from && d <= today ? [{ user_id: c.user_id, provider: c.provider, reading_on: d, [key]: v[key] }] : []));
+    if (!rows.length) continue;
+    const { error } = await admin.from("synced_vitals").upsert(rows, { onConflict: "user_id,provider,reading_on" });
+    if (error) throw new ConnectError("Couldn't save the heart readings. Will try again later.");
   }
 }
 

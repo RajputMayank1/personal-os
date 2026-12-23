@@ -311,13 +311,17 @@ class DemoRows implements Rows {
     ]);
     add('tracker_entries', [for (var i = 1; i < 10; i++) {'tracker_id': 'tk1', 'entry_date': addDays(t, -i), 'data': {'f1': 1 + i % 3, 'f2': i % 4 == 0}}]);
     add('meals', [
+      for (var i = 1; i < 7; i++) {'eaten_on': addDays(t, -i), 'meal': 'dinner', 'description': 'A day of home food', 'calories': 1750 + (i * 370) % 700, 'protein_g': 70 + (i * 17) % 40, 'carbs_g': 230, 'fat_g': 60},
       {'eaten_on': t, 'meal': 'breakfast', 'description': 'Poha with peanuts + chai', 'calories': 380, 'protein_g': 9, 'carbs_g': 58, 'fat_g': 12},
       {'eaten_on': t, 'meal': 'lunch', 'description': '2 rotis, dal, sabzi, curd', 'calories': 620, 'protein_g': 24, 'carbs_g': 86, 'fat_g': 18},
     ]);
     add('drinks', [{'drunk_on': t, 'drunk_at': '09:10', 'kind': 'caffeine', 'label': 'Chai', 'caffeine_mg': 40}, {'drunk_on': t, 'drunk_at': '14:30', 'kind': 'caffeine', 'label': 'Coffee', 'caffeine_mg': 95}]);
     add('grocery_items', [{'name': 'Milk', 'quantity': '2 L', 'done': false}, {'name': 'Eggs', 'quantity': '12', 'done': false}, {'name': 'Bananas', 'done': true}]);
     add('fitness_goals', [{'id': 'fg1', 'goal_text': 'Lose 3 kg before the wedding', 'category': 'lose_weight', 'level': 'intermediate', 'days_per_week': 4, 'minutes': 20, 'start_date': addDays(t, -16), 'end_date': addDays(t, 13), 'active': true}]);
-    add('app_connections', [{'provider': 'strava', 'connected_at': '${addDays(t, -20)}T08:00:00Z', 'last_sync_at': DateTime.now().toUtc().subtract(const Duration(minutes: 24)).toIso8601String(), 'last_error': null}]);
+    add('app_connections', [{'provider': 'strava', 'connected_at': '${addDays(t, -20)}T08:00:00Z', 'last_sync_at': DateTime.now().toUtc().subtract(const Duration(minutes: 24)).toIso8601String(), 'last_error': null}, {'provider': 'fitbit', 'connected_at': '${addDays(t, -40)}T08:00:00Z', 'last_sync_at': DateTime.now().toUtc().subtract(const Duration(minutes: 24)).toIso8601String(), 'last_error': null}]);
+    add('synced_vitals', [
+      for (var i = 0; i < 40; i++) {'provider': 'fitbit', 'reading_on': addDays(t, -i), 'hrv_ms': [52.4, 49.1, 50.3, 47.8, 43.2, 44.6, 48.0, 49.5, 46.9, 45.1, 47.3, 42.8, 44.9, 46.2][i % 14], 'resting_bpm': [57, 57, 58, 58, 60, 60, 58, 58, 59, 59, 58, 61, 60, 59][i % 14]},
+    ]);
     add('synced_workouts', [
       {'provider': 'strava', 'done_on': addDays(t, -1), 'kind': 'Run', 'name': 'Morning run', 'duration_min': 32, 'distance_m': 5200, 'calories': 340},
       {'provider': 'strava', 'done_on': addDays(t, -3), 'kind': 'Ride', 'name': 'Evening ride', 'duration_min': 48, 'distance_m': 16400, 'calories': 410},

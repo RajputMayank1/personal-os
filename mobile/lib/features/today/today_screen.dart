@@ -20,6 +20,7 @@ import '../checkin/quick_checkin.dart';
 import '../coach/coach_adjust_card.dart';
 import '../coach/coach_data.dart';
 import '../coach/coach_screen.dart';
+import '../dashboard/dashboard_screen.dart';
 import '../fitness/fitness_screen.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
@@ -298,6 +299,8 @@ class _TodayScreenState extends State<TodayScreen> {
           const SizedBox(height: 12),
         ],
         DayProgressHero(habits: widget.habits, tasks: _tasks, checkedIn: _today?.hasCheckin ?? false, onCheckin: _openQuick, onHabits: () => tabRequest.value = 'habits'),
+        const SizedBox(height: 12),
+        DashboardLink(watch: _today, onBack: _refreshAll),
         const SizedBox(height: 12),
         _checkinCard(p),
         const SizedBox(height: 12),

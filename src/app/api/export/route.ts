@@ -4,7 +4,7 @@ import { getPinStatus, isUnlocked } from "@/lib/pin-lock";
 import { BACKUP_VERSION } from "@/lib/backup";
 import { toMarkdown } from "@/lib/export-md";
 
-const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habit_challenges", "habit_properties", "habits", "habit_logs", "weekly_reviews", "coach_plans", "experiments", "experiment_logs", "trackers", "tracker_entries", "life_items", "people", "meals", "drinks", "fasts", "grocery_items", "pantry_items", "time_entries", "goals", "key_results", "savings_goals", "debts", "assets", "net_worth_snapshots", "books", "reading_logs", "courses", "skills", "skill_practice", "media_items", "trips", "packing_items", "places", "possessions", "interactions", "favors", "households", "household_members", "household_items", "notes", "projects", "time_goals", "exams", "exam_subjects", "exam_chapters", "study_sessions", "synced_workouts", "checkin_freezes"] as const;
+const TABLES = ["profiles", "user_settings", "daily_entries", "tasks", "accounts", "transactions", "budgets", "recurring_rules", "fitness_goals", "workout_logs", "habit_challenges", "habit_properties", "habits", "habit_logs", "weekly_reviews", "coach_plans", "experiments", "experiment_logs", "trackers", "tracker_entries", "life_items", "people", "meals", "drinks", "fasts", "grocery_items", "pantry_items", "time_entries", "goals", "key_results", "savings_goals", "debts", "assets", "net_worth_snapshots", "books", "reading_logs", "courses", "skills", "skill_practice", "media_items", "trips", "packing_items", "places", "possessions", "interactions", "favors", "households", "household_members", "household_items", "notes", "projects", "time_goals", "exams", "exam_subjects", "exam_chapters", "study_sessions", "synced_workouts", "synced_vitals", "checkin_freezes"] as const;
 type Table = (typeof TABLES)[number];
 
 function toCsv(rows: Record<string, unknown>[]): string {
@@ -77,8 +77,9 @@ export async function GET(request: NextRequest) {
   const out: Record<string, unknown> = { app: "personal-os", backup_version: BACKUP_VERSION, exported_at: new Date().toISOString(), email: user.email };
   for (const t of TABLES) {
     const { data, error } = await supabase.from(t).select("*");
-    if (error) return NextResponse.json({ error: "Export failed" }, { status: 500 });
-    out[t] = data;
+    // A table whose migration hasn't been run yet has nothing to export.
+    if (error && error.code !== "PGRST205") return NextResponse.json({ error: "Export failed" }, { status: 500 });
+    out[t] = data ?? [];
   }
   return new NextResponse(JSON.stringify(out, null, 2), {
     headers: {

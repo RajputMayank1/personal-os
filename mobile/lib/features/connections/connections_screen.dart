@@ -12,7 +12,7 @@ import '../pro/pro_gate.dart';
 
 const _providers = [
   ('strava', 'Strava', 'Runs, rides, walks, swims and other workouts', Icons.directions_run),
-  ('fitbit', 'Fitbit', 'Steps, sleep, weight and workouts (through Google Health)', Icons.watch_outlined),
+  ('fitbit', 'Fitbit', 'Steps, sleep, weight, heart readings and workouts (through Google Health)', Icons.watch_outlined),
 ];
 
 String _ago(String iso) {
@@ -92,7 +92,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with Loader, Widg
         builder: (ctx, set) => AlertDialog(
           title: Text('Disconnect $name?'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Nothing new will come in. Steps, sleep and weight already brought in stay on their days.'),
+            const Text('Nothing new will come in. Steps, sleep, weight and heart readings already brought in stay.'),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: remove,
@@ -123,7 +123,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with Loader, Widg
       title: 'Connected apps',
       body: ProGate(
         feature: 'connections',
-        detail: 'Bring in workouts from Strava, and steps, sleep, weight and workouts from Fitbit, automatically.',
+        detail: 'Bring in workouts from Strava, and steps, sleep, weight, heart readings and workouts from Fitbit, automatically.',
         child: loading
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
@@ -140,6 +140,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with Loader, Widg
                       const CardTitle('How synced data is used'),
                       for (final t in [
                         'Steps, sleep and weight go into each day on Health, Today and History. They fill gaps and never overwrite what you typed (steps take the higher number).',
+                        'Heart rate variability and resting heart rate from Fitbit feed your readiness on the Dashboard.',
                         'Workouts are listed below. If you have a fitness goal, a synced workout ticks that day off, and it counts in Patterns and your monthly report.',
                         "Only what's listed is read. Nothing is ever posted to your Strava or Fitbit.",
                       ])
