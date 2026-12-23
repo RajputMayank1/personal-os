@@ -53,7 +53,7 @@ class _NotesScreenState extends State<NotesScreen> with Loader {
       title: 'Notes',
       fab: AddFab(onPressed: _open),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [

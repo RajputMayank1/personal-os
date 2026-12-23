@@ -84,6 +84,7 @@ class _CheckinScreenState extends State<CheckinScreen> {
     final isToday = widget.date == todayIso();
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(title: Text(isToday ? 'Evening check-in' : longDate(widget.date))),
       body: Aurora(
         child: _entry == null

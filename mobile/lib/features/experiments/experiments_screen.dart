@@ -116,7 +116,7 @@ class _ExperimentsScreenState extends State<ExperimentsScreen> with Loader {
         feature: 'experiments',
         detail: 'Try one change for 7 to 30 days and see whether your mood, sleep or spending really changed.',
         child: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? waiting
             : RefreshIndicator(
                 onRefresh: reload,
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [

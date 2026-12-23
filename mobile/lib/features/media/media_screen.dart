@@ -49,11 +49,11 @@ class _MediaScreenState extends State<MediaScreen> with Loader {
       title: 'Watchlist',
       fab: AddFab(onPressed: _edit),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
               SegmentedButton<String>(
                 showSelectedIcon: false,
-                segments: [for (final s in _status.entries) ButtonSegment(value: s.key, label: Text('${s.value} ${_items.where((m) => m['status'] == s.key).length}', style: const TextStyle(fontSize: 12)))],
+                segments: [for (final s in _status.entries) ButtonSegment(value: s.key, label: FittedBox(fit: BoxFit.scaleDown, child: Text('${s.value} ${_items.where((m) => m['status'] == s.key).length}', maxLines: 1, style: const TextStyle(fontSize: 12))))],
                 selected: {_status0},
                 onSelectionChanged: (s) => setState(() => _status0 = s.first),
               ),

@@ -99,6 +99,7 @@ class _BooksState extends State<_Books> with Loader {
             ]),
           ),
           const SizedBox(height: 12),
+          if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
           if (!loading && _books.isEmpty) const EmptyState(emoji: '📚', title: 'What are you reading?', hint: 'Add a book and type the page you’re on. Pages and streaks are counted for you.'),
           for (final b in reading)
             () {
@@ -191,6 +192,7 @@ class _CoursesState extends State<_Courses> with Loader {
     final p = context.pal;
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+        if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
         if (!loading && _items.isEmpty) const EmptyState(emoji: '🎓', title: 'Track a course', hint: 'Tick off lessons as you go.'),
         for (final c in _items)
           Padding(
@@ -262,6 +264,7 @@ class _SkillsState extends State<_Skills> with Loader {
     final p = context.pal;
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+        if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
         if (!loading && _skills.isEmpty) const EmptyState(emoji: '🎸', title: 'Getting better at something?', hint: 'Rate yourself 1 to 10 and log practice time.'),
         for (final s in _skills)
           Padding(

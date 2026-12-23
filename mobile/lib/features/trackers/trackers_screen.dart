@@ -130,7 +130,7 @@ class _TrackersScreenState extends State<TrackersScreen> with Loader {
       title: 'Trackers',
       fab: AddFab(onPressed: _create),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [

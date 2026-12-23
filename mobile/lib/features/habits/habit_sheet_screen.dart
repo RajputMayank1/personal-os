@@ -90,7 +90,7 @@ class _HabitSheetScreenState extends State<HabitSheetScreen> with Loader {
         ),
       ],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListenableBuilder(
               listenable: widget.store,
               builder: (context, _) {
@@ -103,6 +103,7 @@ class _HabitSheetScreenState extends State<HabitSheetScreen> with Loader {
                   },
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
                     SegmentedButton<String>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: 'table', icon: Icon(Icons.table_chart_outlined, size: 18), label: Text('Table')),
                         ButtonSegment(value: 'board', icon: Icon(Icons.view_week_outlined, size: 18), label: Text('Board')),
@@ -153,6 +154,7 @@ class _HabitSheetScreenState extends State<HabitSheetScreen> with Loader {
     return [
       Row(children: [
         SegmentedButton<String>(
+          showSelectedIcon: false,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
           segments: const [ButtonSegment(value: 'week', label: Text('Week')), ButtonSegment(value: 'month', label: Text('Month'))],
           selected: {_range},
@@ -562,6 +564,7 @@ class _PropValueSheetState extends State<_PropValueSheet> {
                     selected: v == o,
                     selectedColor: optionTone(x, o).withValues(alpha: 0.25),
                     showCheckmark: false,
+                    labelStyle: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.w500),
                     onSelected: (_) => Navigator.pop(context, (true, v == o ? null : o)),
                   ),
                 if (v != null) ActionChip(label: const Text('Clear'), onPressed: () => Navigator.pop(context, (true, null))),

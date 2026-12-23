@@ -8,3 +8,6 @@ String formatMoney(num amount, String currency, {bool compact = false}) {
   final s = f.format(amount);
   return amount == amount.roundToDouble() ? s.replaceAll(RegExp(r'\.00$'), '') : s;
 }
+
+/// Counts with separators: "7,228 steps".
+String formatCount(num n) => NumberFormat.decimalPattern('en').format(n);

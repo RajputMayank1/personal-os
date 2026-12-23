@@ -137,7 +137,7 @@ class _WealthScreenState extends State<WealthScreen> with Loader {
     return AreaPage(
       title: 'Savings & net worth',
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
@@ -145,13 +145,14 @@ class _WealthScreenState extends State<WealthScreen> with Loader {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(22),
-                    gradient: LinearGradient(colors: const [Color(0xFF3B5BDB), Color(0xFF7048E8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    boxShadow: [BoxShadow(color: p.accent.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10))],
+                    // The one card that stands out: ink in daylight, pearl at night.
+                    gradient: LinearGradient(colors: inkGradient(context), begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 18, spreadRadius: -8, offset: const Offset(0, 10))],
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Net worth', style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
+                    Text('Net worth', style: TextStyle(color: p.onAccent.withValues(alpha: 0.7))),
                     const SizedBox(height: 4),
-                    Text(_m(net), style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_m(net), style: AppType.metric(size: 34, color: p.onAccent))),
                     const SizedBox(height: 12),
                     Row(children: [
                       _heroStat('Accounts', _m(cash)),
@@ -244,8 +245,8 @@ class _WealthScreenState extends State<WealthScreen> with Loader {
 
   Widget _heroStat(String label, String value) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12)),
-          Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(color: context.pal.onAccent.withValues(alpha: 0.7), fontSize: 12)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: TextStyle(color: context.pal.onAccent, fontWeight: FontWeight.w700, fontFeatures: AppType.tabular))),
         ]),
       );
 

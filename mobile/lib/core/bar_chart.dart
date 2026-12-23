@@ -5,7 +5,7 @@ import 'theme.dart';
 /// Rounded bars, one per day, that turn green on days that hit the goal, with
 /// a dashed goal line, like the web app's charts. Tap a bar for its value.
 class BarChart extends StatefulWidget {
-  const BarChart({super.key, required this.values, this.goal, this.labels, this.format, this.height = 140, this.lowerIsBetter = false, this.color});
+  const BarChart({super.key, required this.values, this.goal, this.labels, this.format, this.height = 140, this.lowerIsBetter = false, this.color, this.line = false});
   final List<num?> values;
   final num? goal;
   final List<String>? labels;
@@ -13,6 +13,10 @@ class BarChart extends StatefulWidget {
   final double height;
   final bool lowerIsBetter;
   final Color? color;
+
+  /// A line over a zoomed-in scale, for values that move a little around a big
+  /// number (weight), where bars from zero would all look the same.
+  final bool line;
 
   @override
   State<BarChart> createState() => _BarChartState();
@@ -30,14 +34,18 @@ class _BarChartState extends State<BarChart> {
     final avg = present.isEmpty ? null : present.reduce((a, b) => a + b) / present.length;
     final hits = widget.goal == null ? null : present.where((v) => widget.lowerIsBetter ? v <= widget.goal! : v >= widget.goal!).length;
     final picked = _picked == null ? null : vals[_picked!];
+    if (present.isEmpty) return Text('No data yet. It fills in as you log.', style: TextStyle(color: p.muted, fontSize: 13));
+    final summary = widget.line ? 'Latest ${fmt(present.last)}' : 'Avg ${fmt(avg!)}';
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text(
-          picked != null ? '${widget.labels?[_picked!] ?? ''}  ${fmt(picked)}' : avg == null ? 'No data yet' : 'Avg ${fmt(avg)}',
+        Expanded(child: Text(
+          picked != null ? '${widget.labels?[_picked!] ?? ''}  ${fmt(picked)}' : summary,
           style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 13),
-        ),
-        const Spacer(),
-        if (hits != null && present.isNotEmpty) Text('Goal hit $hits/${present.length}', style: TextStyle(color: p.muted, fontSize: 12)),
+        )),
+        if (widget.line && widget.goal != null)
+          Text('Goal ${fmt(widget.goal!)}', style: TextStyle(color: p.muted, fontSize: 12))
+        else if (hits != null)
+          Text('Goal hit $hits/${present.length}', style: TextStyle(color: p.muted, fontSize: 12)),
       ]),
       const SizedBox(height: 8),
       SizedBox(
@@ -50,7 +58,7 @@ class _BarChartState extends State<BarChart> {
             },
             child: CustomPaint(
               size: Size(c.maxWidth, widget.height),
-              painter: _BarsPainter(vals, widget.goal, widget.lowerIsBetter, widget.color ?? p.accent, p.good, p.surface2, p.muted, _picked),
+              painter: _BarsPainter(vals, widget.goal, widget.lowerIsBetter, widget.color ?? p.accent, p.good, p.surface2, p.muted, _picked, widget.line),
             ),
           ),
         ),
@@ -65,7 +73,8 @@ class _BarChartState extends State<BarChart> {
 }
 
 class _BarsPainter extends CustomPainter {
-  _BarsPainter(this.values, this.goal, this.lowerIsBetter, this.color, this.good, this.track, this.muted, this.picked);
+  _BarsPainter(this.values, this.goal, this.lowerIsBetter, this.color, this.good, this.track, this.muted, this.picked, this.line);
+  final bool line;
   final List<num?> values;
   final num? goal;
   final bool lowerIsBetter;
@@ -74,6 +83,7 @@ class _BarsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (line) return _paintLine(canvas, size);
     final present = values.whereType<num>();
     final max = [...present, goal ?? 0].fold<num>(0, (a, b) => b > a ? b : a) * 1.1;
     if (max <= 0) return;
@@ -98,16 +108,56 @@ class _BarsPainter extends CustomPainter {
       );
     }
     if (goal != null) {
-      final y = size.height - goal! / max * size.height;
-      final paint = Paint()
-        ..color = muted.withValues(alpha: 0.7)
-        ..strokeWidth = 1;
-      for (double x = 0; x < size.width; x += 8) {
-        canvas.drawLine(Offset(x, y), Offset((x + 4).clamp(0, size.width), y), paint);
-      }
+      _dashes(canvas, size, size.height - goal! / max * size.height);
+    }
+  }
+
+  void _paintLine(Canvas canvas, Size size) {
+    final all = [...values.whereType<num>(), ?goal];
+    if (all.isEmpty) return;
+    var lo = all.reduce((a, b) => a < b ? a : b).toDouble(), hi = all.reduce((a, b) => a > b ? a : b).toDouble();
+    final pad = hi - lo < 1 ? 0.5 : (hi - lo) * 0.12;
+    lo -= pad;
+    hi += pad;
+    final slot = size.width / values.length;
+    double y(num v) => size.height - (v - lo) / (hi - lo) * size.height;
+    final points = [for (final (i, v) in values.indexed) if (v != null) (i, Offset(slot * (i + 0.5), y(v)))];
+    if (goal != null) _dashes(canvas, size, y(goal!));
+    if (points.isEmpty) return;
+    final path = Path()..moveTo(points.first.$2.dx, points.first.$2.dy);
+    for (final (_, o) in points.skip(1)) {
+      path.lineTo(o.dx, o.dy);
+    }
+    final area = Path.from(path)
+      ..lineTo(points.last.$2.dx, size.height)
+      ..lineTo(points.first.$2.dx, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)]).createShader(Offset.zero & size));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    // A dot a day while there's room; on long ranges, only the latest and the picked one.
+    for (final (i, o) in points) {
+      if (values.length > 31 && i != points.last.$1 && i != picked) continue;
+      canvas.drawCircle(o, i == picked ? 5.5 : 3.5, Paint()..color = color);
+    }
+  }
+
+  void _dashes(Canvas canvas, Size size, double y) {
+    final paint = Paint()
+      ..color = muted.withValues(alpha: 0.7)
+      ..strokeWidth = 1;
+    for (double x = 0; x < size.width; x += 8) {
+      canvas.drawLine(Offset(x, y), Offset((x + 4).clamp(0, size.width), y), paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _BarsPainter old) => old.values != values || old.picked != picked || old.color != color;
+  bool shouldRepaint(covariant _BarsPainter old) => old.values != values || old.picked != picked || old.color != color || old.goal != goal || old.track != track;
 }

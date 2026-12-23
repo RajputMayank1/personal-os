@@ -68,6 +68,7 @@ class _TxnSheetState extends State<_TxnSheet> {
       child: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [ButtonSegment(value: 'expense', label: Text('Money out')), ButtonSegment(value: 'income', label: Text('Money in'))],
             selected: {_type},
             onSelectionChanged: (s) => setState(() {

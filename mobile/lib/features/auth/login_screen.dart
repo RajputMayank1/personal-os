@@ -179,6 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ],
                         SegmentedButton<_Mode>(
+                          showSelectedIcon: false,
                           segments: const [ButtonSegment(value: _Mode.password, label: Text('Password')), ButtonSegment(value: _Mode.link, label: Text('Email link'))],
                           selected: {_mode},
                           onSelectionChanged: (s) => setState(() => _mode = s.first),

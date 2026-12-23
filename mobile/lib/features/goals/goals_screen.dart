@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/dates.dart';
 import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
+import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
@@ -99,7 +100,7 @@ class _GoalsScreenState extends State<GoalsScreen> with Loader {
       title: 'Goals',
       fab: AddFab(onPressed: _edit, label: 'Goal'),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [
@@ -158,7 +159,7 @@ class _GoalsScreenState extends State<GoalsScreen> with Loader {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text(k['title'], style: TextStyle(color: p.text, fontSize: 13))),
-                    Text('${_n(k['current_value'])} → ${_n(k['target_value'])} ${k['unit'] ?? ''}', style: TextStyle(color: p.muted, fontSize: 12)),
+                    Text(_span(k), style: TextStyle(color: p.muted, fontSize: 12)),
                   ]),
                   const SizedBox(height: 4),
                   Bar(krProgress(k), height: 5, color: p.accent2),
@@ -173,7 +174,11 @@ class _GoalsScreenState extends State<GoalsScreen> with Loader {
   }
 }
 
-String _n(dynamic v) {
-  final n = asNum(v);
-  return n == n.roundToDouble() ? n.toInt().toString() : n.toString();
+/// "14 → 21 km", or "₹1,85,000 → ₹3,00,000" when the unit is money.
+String _span(Map<String, dynamic> k) {
+  final unit = '${k['unit'] ?? ''}'.trim();
+  final now = asNum(k['current_value']), target = asNum(k['target_value']);
+  if (unit == '₹') return '${formatMoney(now, 'INR')} → ${formatMoney(target, 'INR')}';
+  return '${formatCount(now)} → ${formatCount(target)} $unit'.trim();
 }
+

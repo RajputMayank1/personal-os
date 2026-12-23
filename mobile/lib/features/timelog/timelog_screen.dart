@@ -205,7 +205,7 @@ class _TimeLogScreenState extends State<TimeLogScreen> with Loader {
       title: 'Time log',
       actions: [IconButton(tooltip: 'Log time you already spent', onPressed: _manual, icon: const Icon(Icons.more_time))],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 48), children: [
@@ -401,7 +401,7 @@ class _TimeLogScreenState extends State<TimeLogScreen> with Loader {
           ]),
         ),
         const SizedBox(height: 10),
-        Wrap(spacing: 6, children: [
+        Wrap(spacing: 6, runSpacing: 6, children: [
           for (final m in a.lengths) ChoiceChip(label: Text('$m min'), selected: _length == m, onSelected: (_) => setState(() => _length = m)),
           ChoiceChip(label: const Text('Stopwatch'), selected: _length == null, onSelected: (_) => setState(() => _length = null)),
         ]),

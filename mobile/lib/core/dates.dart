@@ -81,3 +81,30 @@ String shortDate(String date) {
   final d = parseIso(date);
   return '${weekdayShort[d.weekday % 7]}, ${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
 }
+
+/// "5 Jan", with the year when it isn't this one: "2 Apr 2029".
+String dueDate(String date, String today) {
+  final d = parseIso(date);
+  final day = '${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
+  return d.year == parseIso(today).year ? day : '$day ${d.year}';
+}
+
+/// How far off a date is, in words: "Tomorrow", "In 12 days", "In 5 months", "In 2 years", "3 days overdue".
+String dueIn(int days) => switch (days) {
+      < -1 => '${-days} days overdue',
+      -1 => '1 day overdue',
+      0 => 'Due today',
+      1 => 'Tomorrow',
+      < 60 => 'In $days days',
+      < 700 => 'In ${(days / 30.44).round()} months',
+      _ => 'In ${(days / 365.25).round()} years',
+    };
+
+/// "every month", "every 6 months", "every year", "every 10 years".
+String everyMonths(int n) => n == 1
+    ? 'every month'
+    : n == 12
+        ? 'every year'
+        : n % 12 == 0
+            ? 'every ${n ~/ 12} years'
+            : 'every $n months';

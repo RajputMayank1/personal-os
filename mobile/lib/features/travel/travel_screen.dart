@@ -93,6 +93,7 @@ class _TripsState extends State<_Trips> with Loader {
       RefreshIndicator(
         onRefresh: reload,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+          if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
           if (!loading && _trips.isEmpty) const EmptyState(emoji: '🧳', title: 'Where to next?', hint: 'Plan a trip: a countdown, a budget, a packing list and places to see.'),
           for (final t in upcoming) card(t),
           if (past.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 8), child: Text('Past trips', style: TextStyle(color: p.muted, fontWeight: FontWeight.w600))),
@@ -185,7 +186,7 @@ class _TripScreenState extends State<TripScreen> with Loader {
         }
       }, icon: const Icon(Icons.edit_outlined))],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               GlassCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -292,6 +293,7 @@ class _BucketState extends State<_Bucket> with Loader {
     final been = _places.where((x) => x['visited'] == true).length;
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+        if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
         if (!loading && _places.isEmpty) const EmptyState(emoji: '🌍', title: 'Your bucket list', hint: 'Places you want to go someday.'),
         if (_places.isNotEmpty)
           GlassCard(

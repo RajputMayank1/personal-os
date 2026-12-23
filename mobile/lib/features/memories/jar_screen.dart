@@ -37,12 +37,13 @@ class _JarScreenState extends State<JarScreen> with SingleTickerProviderStateMix
   JarNote? _shown;
   bool _loading = true;
   final _text = TextEditingController();
-  late final _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+  late final AnimationController _shake;
   final _rand = Random();
 
   @override
   void initState() {
     super.initState();
+    _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
     _load();
   }
 
@@ -76,6 +77,7 @@ class _JarScreenState extends State<JarScreen> with SingleTickerProviderStateMix
   Future<void> _doShake() async {
     HapticFeedback.mediumImpact();
     await _shake.forward(from: 0);
+    if (!mounted) return;
     setState(() => _shown = shakeJar(_all, todayIso(), _rand.nextInt(1 << 30)));
   }
 
@@ -126,10 +128,14 @@ class _JarScreenState extends State<JarScreen> with SingleTickerProviderStateMix
                 maxLength: 300,
                 textCapitalization: TextCapitalization.sentences,
                 onSubmitted: (_) => _add(),
-                decoration: InputDecoration(hintText: 'One good thing from today', suffixIcon: IconButton(icon: const Icon(Icons.add), onPressed: _add)),
+                decoration: InputDecoration(counterText: '', hintText: 'One good thing from today', suffixIcon: IconButton(icon: const Icon(Icons.add), onPressed: _add)),
               ),
               const SizedBox(height: 8),
               if (_all.isEmpty) const EmptyState(emoji: '🌼', title: 'Add one good thing a day', hint: 'On a hard day, shake the jar and something good falls out.'),
+              if (_all.isNotEmpty)
+                GlassCard(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  child: Column(children: [
               for (final n in _all.take(100))
                 Dismissible(
                   key: ValueKey(n.id),
@@ -142,6 +148,8 @@ class _JarScreenState extends State<JarScreen> with SingleTickerProviderStateMix
                     title: Text(n.text, style: TextStyle(color: p.text)),
                     subtitle: Text('${shortDate(n.date)}${n.fromCheckin ? ' · from your check-in' : ''}', style: TextStyle(color: p.muted, fontSize: 12)),
                   ),
+                ),
+                  ]),
                 ),
             ]),
     );

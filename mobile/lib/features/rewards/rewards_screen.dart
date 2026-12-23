@@ -106,13 +106,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
       GlassCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           CardTitle('This week\'s badges', trailing: Text('${s.badges.where((b) => b.earned).length}/${s.badges.length}', style: TextStyle(color: p.muted))),
-          GridView.count(
-            crossAxisCount: 3,
+          GridView(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 40 + MediaQuery.textScalerOf(context).scale(86)),
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.82,
             children: [for (final b in s.badges) BadgeTile(b)],
           ),
           const SizedBox(height: 8),

@@ -97,30 +97,40 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
     }
 
     final spentNow = ds.fold<num>(0, (s, d) => s + (_spent[d] ?? 0));
+    final spentBefore = prev.fold<num>(0, (s, d) => s + (_spent[d] ?? 0));
     final checkins = ds.where((d) => _days[d]?.hasCheckin ?? false).length;
     final header = widget.header;
     final list = RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: EdgeInsets.fromLTRB(16, header == null ? 4 : 12, 16, header == null ? 40 : 120), children: [
                 ...?header,
-                if (loading && header != null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+                if (loading && header != null) Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: waiting),
                 if (!loading) ...[
                 ChartRangePicker(value: _range, onChanged: (n) => setState(() => _range = n)),
                 const SizedBox(height: 12),
                 GlassCard(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    CardTitle(_week ? 'Compared with the year before' : 'Compared with the $_shown days before', trailing: Text('$checkins/$_shown checked in', style: TextStyle(color: p.muted, fontSize: 12))),
+                    CardTitle(_week ? 'Against the year before' : 'Against the $_shown days before', trailing: Text('$checkins/$_shown checked in', style: TextStyle(color: p.muted, fontSize: 12))),
                     compareRow('😊 Mood', (e) => e.rating('mood')),
                     compareRow('⚡ Energy', (e) => e.rating('energy')),
                     compareRow('🌡️ Stress', (e) => e.rating('stress'), lowerBetter: true),
                     compareRow('😴 Sleep', (e) => e.sleepMin == null ? null : e.sleepMin! / 60, fmt: (n) => '${n.toStringAsFixed(1)}h'),
-                    compareRow('👟 Steps', (e) => e.steps, fmt: (n) => n.round().toString()),
+                    compareRow('👟 Steps', (e) => e.steps, fmt: (n) => formatCount(n.round())),
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Row(children: [
                         Expanded(child: Text('💸 Spent', style: TextStyle(color: p.text))),
                         Text(formatMoney(spentNow, _currency), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                        const SizedBox(width: 70),
+                        SizedBox(
+                          width: 70,
+                          child: spentBefore == 0 || spentNow == spentBefore
+                              ? null
+                              : Text(
+                                  '${spentNow > spentBefore ? '↑' : '↓'} ${((spentNow - spentBefore).abs() / spentBefore * 100).round()}%',
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(color: spentNow > spentBefore ? p.bad : p.good, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                        ),
                       ]),
                     ),
                   ]),
@@ -138,7 +148,7 @@ class _InsightsScreenState extends State<InsightsScreen> with Loader {
               ]),
             );
     if (header != null) return list;
-    return AreaPage(title: 'Insights', body: loading ? const Center(child: CircularProgressIndicator()) : list);
+    return AreaPage(title: 'Insights', body: loading ? waiting : list);
   }
 
   Widget _chart(String title, Widget chart) => Padding(

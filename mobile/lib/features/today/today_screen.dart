@@ -128,6 +128,7 @@ class _TodayScreenState extends State<TodayScreen> {
 
   Future<void> _load() async {
     final t = todayIso();
+    if (_error != null) setState(() => _error = null);
     try {
       final api = Api.instance;
       final r = await Future.wait([api.profile(), api.entry(t), api.entry(addDays(t, -1)), api.topTasks(t)]);
@@ -143,7 +144,9 @@ class _TodayScreenState extends State<TodayScreen> {
       _loadRewards();
       _loadLife();
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      if (!mounted) return;
+      if (_profile == null) return setState(() => _error = e);
+      toast(context, "Couldn't refresh. Pull down to try again.");
     }
   }
 
@@ -191,10 +194,13 @@ class _TodayScreenState extends State<TodayScreen> {
 
   int _stripKey = 0;
 
+  /// The day couldn't be loaded at all (offline at launch): say so rather than show zeros as if they were real.
+  Object? _error;
+
   String get _greeting {
     final h = AppClock.now().hour;
     final name = _profile?.name.split(' ').first ?? '';
-    final hello = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    final hello = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     return name.isEmpty ? hello : '$hello, $name';
   }
 
@@ -263,6 +269,7 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
           ]),
         ),
+        if (_error != null) ...[LoadError(error: _error, onRetry: _refreshAll), const SizedBox(height: 12)],
         ValueListenableBuilder(
           valueListenable: streakSaved,
           builder: (context, saved, _) => saved == null || !saved.any

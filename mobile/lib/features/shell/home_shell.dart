@@ -359,6 +359,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Aurora(
+        maxWidth: double.infinity,
         child: SafeArea(
           bottom: false,
           child: wide

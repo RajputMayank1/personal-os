@@ -15,7 +15,7 @@ Future<(List<WeekScore>, Goals)> loadWeekScores({int weeks = 5}) async {
     api.habits(),
     api.habitLogs(from, t),
     api.timeEntries(DateTime(parseIso(from).year, parseIso(from).month, parseIso(from).day)),
-    api.transactions(from, t),
+    api.transactions(from, addDays(t, 1)), // the end date is not included
     api.budgets(),
   ]);
   final goals = r[1] as Goals;

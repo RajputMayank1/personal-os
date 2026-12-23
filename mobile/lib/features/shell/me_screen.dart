@@ -306,11 +306,12 @@ class _MeScreenState extends State<MeScreen> {
       );
 
   Widget _grid(List<Space> shown) => LayoutBuilder(builder: (context, c) {
-        final w = (c.maxWidth - 10) / 2;
+        final cols = (c.maxWidth / 190).floor().clamp(2, 5);
+        final w = (c.maxWidth - 10 * (cols - 1)) / cols;
         return Wrap(spacing: 10, runSpacing: 10, children: [
           for (var i = 0; i < shown.length; i++)
             // An odd one out spans the row, so the grid never ends on a gap.
-            SizedBox(width: shown.length.isOdd && i == shown.length - 1 ? c.maxWidth : w, child: SpaceTile(space: shown[i], onTap: () => _open(shown[i].page()))),
+            SizedBox(width: cols == 2 && shown.length.isOdd && i == shown.length - 1 ? c.maxWidth : w, child: SpaceTile(space: shown[i], onTap: () => _open(shown[i].page()))),
         ]);
       });
 

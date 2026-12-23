@@ -315,7 +315,7 @@ class _ArchivedHabitsScreenState extends State<ArchivedHabitsScreen> with Loader
     return AreaPage(
       title: 'Archived habits',
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 48), children: [
               if (_rows.isEmpty) const EmptyState(emoji: '🗄️', title: 'Nothing archived', hint: 'Habits you archive keep their history and can come back here.'),
               if (_rows.isNotEmpty)
