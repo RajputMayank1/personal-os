@@ -21,6 +21,7 @@ import '../coach/coach_adjust_card.dart';
 import '../coach/coach_data.dart';
 import '../coach/coach_screen.dart';
 import '../fitness/fitness_screen.dart';
+import '../futures/future_card.dart';
 import '../habits/habits_screen.dart';
 import '../habits/habits_store.dart';
 import '../insights/cross_life.dart';
@@ -309,6 +310,7 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         if (Prefs.shows('health')) ...[const SizedBox(height: 12), _bodyCard(p)],
         const RhythmCard(),
+        const FutureCard(),
         const SizedBox(height: 8),
         FeaturedSpaces(key: ValueKey('featured-$_stripKey')),
         const SizedBox(height: 8),

@@ -35,6 +35,11 @@ class DemoApi implements Api {
     if (day > 3) tx(2, 'expense', 649, 'Bills', 'Broadband');
     if (day > 4) tx(3, 'expense', 1250, 'Food', 'Groceries');
     if (day > 5) tx(4, 'expense', 450, 'Entertainment', 'Movie');
+    // Everyday spending further back, so averages have eight weeks behind them.
+    for (var i = day + 1; i < 60; i++) {
+      if (i % 3 != 0) tx(i, 'expense', 140 + (i * 97) % 420, i.isEven ? 'Food' : 'Travel', i.isEven ? 'Lunch' : 'Cab');
+      if (i % 9 == 0) tx(i, 'expense', 900 + (i * 53) % 900, 'Shopping', 'Online order');
+    }
     _budgets.addAll([Budget(id: 'b1', limit: 30000), Budget(id: 'b2', category: 'Food', limit: 8000), Budget(id: 'b3', category: 'Shopping', limit: 4000)]);
     const wins = [
       'Shipped the settings screen and went for a long walk',
@@ -78,6 +83,11 @@ class DemoApi implements Api {
     for (var i = 0; i < 7; i++) {
       final day = DateTime(now.year, now.month, now.day - i, 10);
       _time.add(TimeEntry(id: 'f$i', label: i.isEven ? 'Deep work' : 'Study', startedAt: day, endedAt: day.add(Duration(minutes: 50 + i * 15)), deep: true, plannedMin: 50));
+    }
+    for (var i = 7; i < 56; i++) {
+      if (i % 7 == 2 || i % 5 == 0) continue; // days off
+      final day = DateTime(now.year, now.month, now.day - i, 10);
+      _time.add(TimeEntry(id: 'f$i', label: i.isEven ? 'Deep work' : 'Study', startedAt: day, endedAt: day.add(Duration(minutes: 35 + (i * 17) % 70)), deep: true, plannedMin: 50));
     }
   }
 
