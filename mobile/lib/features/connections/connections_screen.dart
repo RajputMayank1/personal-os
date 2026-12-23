@@ -125,7 +125,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> with Loader, Widg
         feature: 'connections',
         detail: 'Bring in workouts from Strava, and steps, sleep, weight and workouts from Fitbit, automatically.',
         child: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? waiting
             : RefreshIndicator(
                 onRefresh: reload,
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 60), children: [

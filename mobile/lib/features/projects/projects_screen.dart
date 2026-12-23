@@ -111,10 +111,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> with Loader {
     final shown = _shown;
     final counts = {for (final k in _statuses.keys) k: _projects.where((x) => x['status'] == k).length};
     return AreaPage(
-      title: 'Projects',
+      title: '', // the page opens with its own heading
       fab: AddFab(onPressed: _add, label: 'Project'),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(
@@ -407,7 +407,7 @@ class _ProjectScreenState extends State<ProjectScreen> with Loader {
       title: '${_p['emoji'] ?? '📁'} ${_p['name']}',
       actions: [IconButton(onPressed: _edit, icon: const Icon(Icons.edit_outlined))],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 60),
               children: [

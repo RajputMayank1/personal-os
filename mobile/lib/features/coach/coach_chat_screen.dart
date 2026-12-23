@@ -121,6 +121,7 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     final p = context.pal;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Ask the coach'),
         actions: [if (_lines.isNotEmpty) IconButton(tooltip: 'New chat', onPressed: _clear, icon: const Icon(Icons.edit_note_rounded))],

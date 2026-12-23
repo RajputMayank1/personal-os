@@ -44,7 +44,7 @@ class _CoachScreenState extends State<CoachScreen> with Loader {
         feature: 'coach',
         detail: 'A weekly plan and insights from everything you log, and one life score for your week across mind, sleep, body, habits, focus and money.',
         child: loading
-            ? const Center(child: CircularProgressIndicator())
+            ? waiting
             : RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 60), children: _body(p))),
       ),
     );

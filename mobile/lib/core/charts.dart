@@ -139,12 +139,12 @@ class WeekColumns extends StatelessWidget {
     final p = context.pal;
     final top = [goal, ...days.map((d) => d.$2)].fold<num>(1, (a, b) => math.max(a, b));
     return SizedBox(
-      height: 130,
+      height: 94 + MediaQuery.textScalerOf(context).scale(38),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         for (final (date, v) in days)
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-              Text(v > 0 ? '${v.round()}' : '', style: TextStyle(color: p.muted, fontSize: 10)),
+              Text(v <= 0 ? '' : unit == 'm' && v >= 60 ? '${v ~/ 60}h${v.round() % 60 == 0 ? '' : ' ${v.round() % 60}'}' : '${v.round()}${unit == 'm' ? 'm' : ''}', maxLines: 1, style: TextStyle(color: p.muted, fontSize: 10)),
               const SizedBox(height: 2),
               Container(
                 height: math.max(4, 90 * v / top).toDouble(),

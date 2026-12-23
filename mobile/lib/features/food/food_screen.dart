@@ -186,7 +186,7 @@ class _FoodDayState extends State<_FoodDay> with Loader {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    if (loading) return const Center(child: CircularProgressIndicator());
+    if (loading) return waiting;
     num sum(String k) => _mealsRows.fold<num>(0, (s, m) => s + asNum(m[k]));
     final cal = sum('calories'), protein = sum('protein_g'), carbs = sum('carbs_g'), fat = sum('fat_g');
     final calGoal = asNumOrNull(_settings['calorie_goal']);
@@ -446,6 +446,7 @@ class _GroceriesState extends State<_Groceries> with Loader {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
       TextField(controller: _c, onSubmitted: (_) => _add(), textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: 'Add to the list, e.g. Milk 2 L', suffixIcon: IconButton(onPressed: _add, icon: const Icon(Icons.add)))),
       const SizedBox(height: 12),
+      if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
       if (!loading && _items.isEmpty) const EmptyState(emoji: '🛒', title: 'Your grocery list is empty'),
       if (open.isNotEmpty) GlassCard(padding: const EdgeInsets.symmetric(vertical: 6), child: Column(children: [for (final i in open) _row(p, i)])),
       if (done.isNotEmpty) ...[
@@ -510,6 +511,7 @@ class _PantryState extends State<_Pantry> with Loader {
     int? daysLeft(Map<String, dynamic> i) => i['expires_on'] == null ? null : parseIso(i['expires_on']).difference(parseIso(today)).inDays;
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+        if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
         if (!loading && _items.isEmpty) const EmptyState(emoji: '🫙', title: 'Nothing in the pantry yet', hint: 'Things you tick off on the grocery list land here.'),
         for (final i in _items)
           Padding(

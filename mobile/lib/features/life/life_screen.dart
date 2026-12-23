@@ -71,6 +71,7 @@ class _RenewalsState extends State<_Renewals> with Loader {
       RefreshIndicator(
         onRefresh: reload,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+          if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
           if (!loading && _items.isEmpty) const EmptyState(emoji: '🗂️', title: 'Never miss a renewal', hint: 'Passport, insurance, warranties, car service: add the date and it shows up on Today when it’s close.'),
           for (final i in _items)
             () {
@@ -88,7 +89,7 @@ class _RenewalsState extends State<_Renewals> with Loader {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(i['title'], style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
                         Text(
-                          '${days < 0 ? '${-days} days overdue' : days == 0 ? 'Due today' : 'In $days days'} · ${longDate(i['due_date'])}${i['repeat_months'] != null ? ' · every ${i['repeat_months']} mo' : ''}',
+                          '${dueIn(days)} · ${dueDate(i['due_date'], today)}${i['repeat_months'] != null ? ' · ${everyMonths(i['repeat_months'] as int)}' : ''}',
                           style: TextStyle(color: color, fontSize: 12),
                         ),
                       ]),
@@ -136,6 +137,7 @@ class _PeopleState extends State<_People> with Loader {
       RefreshIndicator(
         onRefresh: reload,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), children: [
+          if (loading) Padding(padding: const EdgeInsets.only(top: 48), child: waiting),
           if (!loading && _people.isEmpty) const EmptyState(emoji: '🫶', title: 'Keep the people who matter close', hint: 'Add birthdays, how often you want to catch up, and gift ideas.'),
           if (birthdays.isNotEmpty)
             GlassCard(

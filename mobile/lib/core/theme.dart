@@ -169,7 +169,8 @@ ThemeData buildTheme(Brightness b) {
     extensions: [p],
     textTheme: base.apply(bodyColor: p.text, displayColor: p.text),
     appBarTheme: AppBarTheme(
-      backgroundColor: p.bg.withValues(alpha: 0.85),
+      // Clear over the canvas; a tint appears once content scrolls beneath.
+      backgroundColor: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.scrolledUnder) ? p.bg.withValues(alpha: 0.72) : p.bg.withValues(alpha: 0)),
       foregroundColor: p.text,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -208,8 +209,25 @@ ThemeData buildTheme(Brightness b) {
       shape: const StadiumBorder(),
       side: BorderSide(color: p.text.withValues(alpha: 0.10)),
       backgroundColor: p.glass,
-      selectedColor: p.accent.withValues(alpha: 0.16),
-      labelStyle: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.w500),
+      // The picked one is a solid pill, like the filters and the sidebar.
+      selectedColor: p.accent,
+      showCheckmark: false,
+      labelStyle: TextStyle(color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? p.onAccent : p.text), fontSize: 13, fontWeight: FontWeight.w500),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.accent : p.surface.withValues(alpha: 0.6)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.onAccent : s.contains(WidgetState.disabled) ? p.faint : p.text),
+        iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.onAccent : p.muted),
+        side: WidgetStatePropertyAll(BorderSide(color: p.border)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 8)),
+        textStyle: const WidgetStatePropertyAll(TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.onAccent : s.contains(WidgetState.disabled) ? p.faint.withValues(alpha: 0.5) : p.faint),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.accent.withValues(alpha: s.contains(WidgetState.disabled) ? 0.4 : 1) : p.surface2),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : p.faint.withValues(alpha: 0.45)),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: p.accent,

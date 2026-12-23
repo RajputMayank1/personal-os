@@ -19,6 +19,7 @@ abstract class Api {
 
   Future<List<Account>> accounts();
   Future<Account> addAccount(String name, String type);
+  /// From [from] up to, but not including, [to].
   Future<List<Txn>> transactions(String from, String to);
   Future<void> addTransaction({required String type, required num amount, required String date, required String accountId, String? category, String? description});
   Future<void> deleteTransaction(String id);

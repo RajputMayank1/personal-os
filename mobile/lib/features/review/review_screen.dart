@@ -71,8 +71,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return (monthStart(pEnd), pEnd);
   }
 
+  Object? _error;
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final (from, to) = _range;
       final (pFrom, pTo) = _prev;
@@ -81,7 +85,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         api.entries(pFrom, to),
         api.habits(),
         api.habitLogs(pFrom, to),
-        api.transactions(pFrom, to),
+        api.transactions(pFrom, addDays(to, 1)), // the end date is not included
         api.timeEntries(_local(pFrom)),
         api.profile(),
         if (!_monthly) Rows.instance.list('weekly_reviews', eq: {'week_end': to}) else Future.value(<Map<String, dynamic>>[]),
@@ -103,7 +107,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       _savedNotes = saved.isEmpty ? null : saved.first['body'] as String?;
       _notes.text = _savedNotes ?? '';
     } catch (e) {
-      if (mounted) toast(context, "Couldn't load the review.");
+      _error = e; // not the last period's numbers under this one's dates
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -184,6 +188,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [ButtonSegment(value: 'week', label: Text('Week')), ButtonSegment(value: 'month', label: Text('Month')), ButtonSegment(value: 'year', label: Text('Year'))],
             selected: {_mode},
             onSelectionChanged: (s) {
@@ -195,7 +200,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
           ),
         ),
       ),
-      body: _loading || _now == null
+      body: _error != null
+          ? Center(child: Padding(padding: const EdgeInsets.all(16), child: LoadError(error: _error, onRetry: _load)))
+          : _loading || _now == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _load,
@@ -225,7 +232,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final line = digest(n, b);
     String delta(double? a, double? c, {int dp = 1, bool lowerBetter = false}) {
       if (a == null || c == null || (a - c).abs() < 0.05) return '';
-      return '${a > c ? '↑' : '↓'} ${(a - c).abs().toStringAsFixed(dp)}';
+      return '${a > c ? '↑' : '↓'} ${dp == 0 ? formatCount((a - c).abs().round()) : (a - c).abs().toStringAsFixed(dp)}';
     }
 
     Color dc(double? a, double? c, {bool lowerBetter = false}) => a == null || c == null ? p.muted : ((a > c) != lowerBetter ? p.good : p.bad);
@@ -245,7 +252,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       tile('✅', 'Habits', n.habitRate == null ? '–' : '${(n.habitRate! * 100).round()}%', n.habitRate == null || b.habitRate == null ? '' : delta(n.habitRate! * 100, b.habitRate! * 100, dp: 0).let((s) => s.isEmpty ? '' : '$s pts'), dc(n.habitRate, b.habitRate)),
       tile('😴', 'Sleep', n.sleepH == null ? '–' : '${n.sleepH!.toStringAsFixed(1)} h', delta(n.sleepH, b.sleepH), dc(n.sleepH, b.sleepH)),
       tile('👟', 'Steps / day', n.steps == null ? '–' : NumberFormatX.compact(n.steps!), delta(n.steps, b.steps, dp: 0), dc(n.steps, b.steps)),
-      tile('🧠', 'Deep work', '${n.deepH.toStringAsFixed(1)} h', delta(n.deepH, b.deepH), dc(n.deepH, b.deepH)),
+      tile('🧠', 'Deep work', '${n.deepH.toStringAsFixed(1)} h', b.deepH == 0 ? '' : delta(n.deepH, b.deepH), dc(n.deepH, b.deepH)),
       tile('💸', 'Spent', formatMoney(n.spent.round(), _currency), b.spent == 0 ? '' : '${n.spent > b.spent ? '↑' : '↓'} ${formatMoney((n.spent - b.spent).abs().round(), _currency)}', dc(n.spent.toDouble(), b.spent.toDouble(), lowerBetter: true)),
     ];
 

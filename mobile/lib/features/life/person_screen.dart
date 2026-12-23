@@ -92,7 +92,7 @@ class _PersonScreenState extends State<PersonScreen> with Loader {
         if (await editPerson(context, _p)) reload();
       }, icon: const Icon(Icons.edit_outlined))],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               GlassCard(
                 child: Row(children: [

@@ -37,7 +37,7 @@ class _JournalScreenState extends State<JournalScreen> with Loader {
     return AreaPage(
       title: 'Journal',
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               TextField(
                 onChanged: (v) => setState(() => _q = v.trim()),

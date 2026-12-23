@@ -7,7 +7,6 @@ import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
-import '../../data/supabase_api.dart';
 import 'rhythm_calc.dart';
 
 /// Everything you did in the last four weeks, as rhythm events.
@@ -66,7 +65,18 @@ class _RhythmScreenState extends State<RhythmScreen> {
       title: 'Your rhythm',
       body: r == null
           ? Center(
-              child: _error == null ? const CircularProgressIndicator() : Text(friendlyError(_error!), style: TextStyle(color: p.muted)),
+              child: _error == null
+                  ? const CircularProgressIndicator()
+                  : Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: LoadError(
+                        error: _error,
+                        onRetry: () {
+                          setState(() => _error = null);
+                          _load();
+                        },
+                      ),
+                    ),
             )
           : RefreshIndicator(
               onRefresh: _load,

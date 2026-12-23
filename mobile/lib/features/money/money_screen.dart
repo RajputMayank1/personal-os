@@ -4,6 +4,7 @@ import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
@@ -33,6 +34,7 @@ class MoneyScreen extends StatelessWidget {
                   IconButton(onPressed: store.month == monthStart(todayIso()) ? null : () => store.shiftMonth(1), icon: const Icon(Icons.chevron_right)),
                 ]),
               ),
+              if (store.failed) ...[LoadError(error: store.error, onRetry: store.load), const SizedBox(height: 12)],
               GlassCard(
                 child: Column(children: [
                   Row(children: [
@@ -76,7 +78,7 @@ class MoneyScreen extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const CardTitle('Transactions'),
                   if (store.loading) const LinearProgressIndicator(),
-                  if (!store.loading && store.txns.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('Nothing this month yet.', style: TextStyle(color: p.muted))),
+                  if (!store.loading && !store.failed && store.txns.isEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('Nothing this month yet.', style: TextStyle(color: p.muted))),
                   for (final t in store.txns) _TxnRow(t: t, store: store),
                 ]),
               ),
@@ -104,10 +106,13 @@ class _TxnRow extends StatelessWidget {
       direction: DismissDirection.endToStart,
       background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 16), color: p.bad.withValues(alpha: 0.15), child: Icon(Icons.delete_outline, color: p.bad)),
       onDismissed: (_) async {
+        final messenger = ScaffoldMessenger.of(context);
         store.txns.remove(t);
         try {
           await Api.instance.deleteTransaction(t.id);
-          if (context.mounted) toast(context, 'Deleted');
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: const Text('Deleted'), persist: false, action: SnackBarAction(label: 'Undo', onPressed: () => _putBack(messenger))));
         } catch (e) {
           if (context.mounted) toast(context, friendlyError(e));
         }
@@ -134,6 +139,16 @@ class _TxnRow extends StatelessWidget {
         ]),
       ),
     );
+  }
+
+  /// Undo for a swipe: the same transaction, added again.
+  Future<void> _putBack(ScaffoldMessengerState messenger) async {
+    try {
+      await Api.instance.addTransaction(type: t.type, amount: t.amount, date: t.date, accountId: t.accountId, category: t.category, description: t.description);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+    store.load();
   }
 
   static String _icon(Txn t) => switch (t.category) {
@@ -201,10 +216,7 @@ class _Budgets extends StatelessWidget {
         if (sorted.isEmpty) Text('Set a monthly limit for all spending or one category.', style: TextStyle(color: p.muted)),
         for (final b in sorted)
           GestureDetector(
-            onLongPress: () async {
-              await Api.instance.deleteBudget(b.id);
-              store.load();
-            },
+            onLongPress: () => _remove(context, b),
             child: () {
               final used = store.spentFor(b);
               final ratio = used / b.limit;
@@ -221,6 +233,22 @@ class _Budgets extends StatelessWidget {
           ),
       ]),
     );
+  }
+
+  Future<void> _remove(BuildContext context, Budget b) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Remove the ${b.category ?? 'overall'} budget?'),
+        content: const Text('Your transactions stay as they are.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    if (await attempt(context, () => Api.instance.deleteBudget(b.id))) store.load();
   }
 
   Future<void> _edit(BuildContext context) async {

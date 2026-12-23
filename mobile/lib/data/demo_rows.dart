@@ -20,7 +20,17 @@ class DemoRows implements Rows {
 
   @override
   Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue}) async {
-    var rows = _t(table).where((r) => _matches(r, eq)).where((r) => gteColumn == null || '${r[gteColumn]}'.compareTo(gteValue!) >= 0).map((r) => {...r}).toList();
+    // Days and money live in DemoApi; Patterns and "Across your life" read them as rows.
+    final source = switch (table) {
+      'daily_entries' => [for (final e in await Api.instance.entries('2000-01-01', '2999-12-31')) {...e.values, 'entry_date': e.date}],
+      'transactions' => [
+          for (final t in await Api.instance.transactions('2000-01-01', '2999-12-31'))
+            {'id': t.id, 'occurred_on': t.date, 'amount': t.amount, 'type': t.type, 'category': t.category, 'account_id': t.accountId, 'description': t.description, 'deleted_at': null},
+          ..._t(table),
+        ],
+      _ => _t(table),
+    };
+    var rows = source.where((r) => _matches(r, eq)).where((r) => gteColumn == null || '${r[gteColumn]}'.compareTo(gteValue!) >= 0).map((r) => {...r}).toList();
     if (order != null) {
       rows.sort((a, b) {
         final x = a[order], y = b[order];
@@ -156,7 +166,7 @@ class DemoRows implements Rows {
     }
 
     add('profiles', [{'display_name': 'Mayank', 'currency': 'INR', 'timezone': 'Asia/Kolkata', 'week_start': 1, 'monthly_savings_target': 20000}]);
-    add('user_settings', [{'hidden_modules': <String>[], 'theme': 'system', 'calorie_goal': 2200, 'protein_goal_g': 110, 'caffeine_limit_mg': 400, 'water_goal_ml': 2500, 'steps_goal': 8000, 'sleep_goal_min': 450, 'deep_work_goal_min': 120, 'weight_goal_kg': 72}]);
+    add('user_settings', [{'hidden_modules': <String>[], 'theme': 'system', 'calorie_goal': 2200, 'protein_goal_g': 110, 'caffeine_limit_mg': 400, 'water_goal_ml': 2500, 'steps_goal': 8000, 'sleep_goal_min': 480, 'deep_work_goal_min': 120, 'weight_goal_kg': 72}]);
     final exam = _createExam('Semester finals', addDays(t, 26), [
       {'name': 'Data structures', 'chapters': ['Arrays', 'Linked lists', 'Trees', 'Graphs', 'Heaps', 'Hashing']},
       {'name': 'Operating systems', 'chapters': ['Processes', 'Scheduling', 'Memory', 'File systems', 'Deadlocks']},

@@ -89,7 +89,7 @@ class DemoApi implements Api {
   final _entries = <String, DailyEntry>{};
   final _tasks = <Task>[];
   final _time = <TimeEntry>[];
-  var _goals = const Goals(weightKg: 70);
+  var _goals = const Goals(weightKg: 72);
   var _id = 1000;
   String _next() => 'demo${_id++}';
   Future<T> _ok<T>(T v) => Future.delayed(const Duration(milliseconds: 120), () => v);

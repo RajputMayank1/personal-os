@@ -76,6 +76,7 @@ class _SelfieScreenState extends State<SelfieScreen> {
   List<Selfie> _all = [];
   MemorySettings? _s;
   bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -84,7 +85,13 @@ class _SelfieScreenState extends State<SelfieScreen> {
   }
 
   Future<void> _load() async {
-    final r = await Future.wait([Memories.selfies(), MemorySettings.load(), PrivateStore.root()]);
+    final List<Object> r;
+    try {
+      r = await Future.wait([Memories.selfies(), MemorySettings.load(), PrivateStore.root()]);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _all = timelapseFrames(r[0] as List<Selfie>);
@@ -141,7 +148,11 @@ class _SelfieScreenState extends State<SelfieScreen> {
     return AreaPage(
       title: 'Selfie journal',
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? (_failed
+              ? ListView(padding: const EdgeInsets.all(16), children: const [
+                  EmptyState(emoji: '🤳', title: 'Selfies live on your phone', hint: "This device can't store them. Open SelfStacker on your phone to start."),
+                ])
+              : const Center(child: CircularProgressIndicator()))
           : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               Text(
                 streak > 0 ? '$streak-day streak · ${_all.length} selfies. They stay on this phone, behind your PIN.' : 'One photo when you wake up and one before bed. They stay on this phone, behind your PIN.',
@@ -290,6 +301,7 @@ class _CompareScreenState extends State<CompareScreen> {
       title: 'Day 1 vs today',
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
         SegmentedButton<String>(
+          showSelectedIcon: false,
           segments: const [ButtonSegment(value: 'morning', label: Text('☀️ Morning')), ButtonSegment(value: 'night', label: Text('🌙 Night'))],
           selected: {_slot},
           onSelectionChanged: (v) => setState(() => _slot = v.first),

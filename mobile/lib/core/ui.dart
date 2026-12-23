@@ -16,6 +16,7 @@ class AreaPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: true,
         appBar: AppBar(title: Text(title), actions: actions, bottom: bottom),
         floatingActionButton: fab,
         body: Aurora(child: body),
@@ -60,6 +61,22 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Shown in place of a page that couldn't load, so an empty list never looks
+/// like lost data and nobody is left watching a spinner.
+class LoadError extends StatelessWidget {
+  const LoadError({super.key, this.error, required this.onRetry});
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+        emoji: '📡',
+        title: "Couldn't load this",
+        hint: error is ApiError ? friendlyError(error!) : 'Check your connection and try again. Everything you saved is safe.',
+        action: FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh, size: 18), label: const Text('Try again')),
+      );
+}
+
 /// A thin rounded progress bar.
 class Bar extends StatelessWidget {
   const Bar(this.value, {super.key, this.color, this.height = 8});
@@ -88,7 +105,7 @@ class GradientIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final c = colors ?? [p.accent, p.accent2];
+    final c = colors ?? [p.accent2, p.accent2];
     return Container(
       width: size,
       height: size,
@@ -136,13 +153,37 @@ Future<bool> attempt(BuildContext context, Future<void> Function() f, {String? d
 /// Loads rows and rebuilds; a tiny stateful helper for list pages.
 mixin Loader<T extends StatefulWidget> on State<T> {
   bool loading = true;
+
+  /// Why the first load failed. [loading] stays true, so pages keep showing [waiting].
+  Object? loadError;
+  bool _loadedOnce = false;
   Future<void> fetch();
+
+  /// What a page shows until its first load is in: a spinner, or what went wrong with a way to retry.
+  Widget get waiting => loadError == null
+      ? const Center(child: CircularProgressIndicator())
+      : Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: LoadError(
+              error: loadError,
+              onRetry: () {
+                setState(() => loadError = null);
+                reload();
+              },
+            ),
+          ),
+        );
 
   Future<void> reload() async {
     try {
       await fetch();
+      _loadedOnce = true;
+      loadError = null;
     } catch (e) {
-      if (mounted) toast(context, "Couldn't load. Pull down to try again.");
+      if (!mounted) return;
+      if (!_loadedOnce) return setState(() => loadError = e);
+      toast(context, "Couldn't refresh. Pull down to try again.");
     }
     if (mounted) setState(() => loading = false);
   }

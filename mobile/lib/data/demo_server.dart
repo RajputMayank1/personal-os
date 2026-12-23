@@ -274,7 +274,7 @@ Map<String, dynamic> _wrapped(int year, String today) {
     'hasHabits': true,
     'slides': slides(false),
     'named': slides(true),
-    'name': 'Alex',
+    'name': 'Mayank',
   };
 }
 
@@ -319,7 +319,7 @@ Map<String, dynamic> _share(String today, String? month) {
       {'id': 'savings', 'value': '34%', 'label': 'of income saved', 'private': true},
     ],
     'daily': daily,
-    'name': 'Alex',
+    'name': 'Mayank',
   };
 }
 

@@ -98,7 +98,8 @@ class _FocusPickScreenState extends State<FocusPickScreen> {
                   ),
                 ),
                 LayoutBuilder(builder: (context, c) {
-                  final w = (c.maxWidth - 10) / 2;
+                  final cols = (c.maxWidth / 240).floor().clamp(2, 3);
+                  final w = (c.maxWidth - 10 * (cols - 1)) / cols;
                   return Wrap(spacing: 10, runSpacing: 10, children: [
                     for (final f in focusAreas)
                       SizedBox(
@@ -228,7 +229,8 @@ class _Choice extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          height: 150,
+          // Taller for people who use bigger text.
+          height: 90 + MediaQuery.textScalerOf(context).scale(74),
           decoration: BoxDecoration(
             borderRadius: r,
             border: Border.all(color: selected ? color : p.glassBorder, width: selected ? 2 : 1),
@@ -246,13 +248,22 @@ class _Choice extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     EmojiIconBox(area.emoji, color: color, size: 40),
-                    const Spacer(),
+                    const SizedBox(width: 6),
+                    if (!area.featured) const Spacer(),
                     if (area.featured)
-                      Container(
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Container(
                         margin: const EdgeInsets.only(right: 6),
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
                         child: Text('★ Popular', style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                        ),
                       ),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 160),

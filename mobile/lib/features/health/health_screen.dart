@@ -6,7 +6,9 @@ import '../insights/chart_range.dart';
 import '../pro/pro_gate.dart';
 import '../weight/weight_goal_card.dart';
 import '../../core/glass.dart';
+import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
@@ -22,6 +24,7 @@ class HealthScreen extends StatefulWidget {
 class _HealthScreenState extends State<HealthScreen> {
   int _range = 7;
   Goals? _goals;
+  Object? _error;
   Map<String, DailyEntry> _byDate = {};
   final _today = todayIso();
 
@@ -32,6 +35,7 @@ class _HealthScreenState extends State<HealthScreen> {
   }
 
   Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
     try {
       final r = await Future.wait([Api.instance.goals(), Api.instance.entries(addDays(_today, -(yearRange - 1)), _today)]);
       if (!mounted) return;
@@ -40,7 +44,9 @@ class _HealthScreenState extends State<HealthScreen> {
         _byDate = {for (final e in r[1] as List<DailyEntry>) e.date: e};
       });
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      if (!mounted) return;
+      if (_goals == null) return setState(() => _error = e);
+      toast(context, "Couldn't refresh. Pull down to try again.");
     }
   }
 
@@ -155,20 +161,21 @@ class _HealthScreenState extends State<HealthScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('Health'), actions: [if (g != null) TextButton(onPressed: _editGoals, child: const Text('Goals'))]),
       body: Aurora(
         child: g == null
-            ? const Center(child: CircularProgressIndicator())
+            ? (_error == null ? const Center(child: CircularProgressIndicator()) : Center(child: Padding(padding: const EdgeInsets.all(16), child: LoadError(error: _error, onRetry: _load))))
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
-                  Row(children: [
+                  IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     tile('💧', 'Water', '${((e.waterMl ?? 0) / 1000).toStringAsFixed(2)} L', 'of ${(g.waterMl / 1000).toStringAsFixed(1)} L', (e.waterMl ?? 0) / g.waterMl, () => _water(250)),
                     const SizedBox(width: 10),
-                    tile('👟', 'Steps', e.steps?.toString() ?? '—', 'of ${g.steps}', (e.steps ?? 0) / g.steps, () => _ask('Steps today', 'steps', e.steps, (v) => _save({'steps': v.round().clamp(0, 200000)}))),
-                  ]),
+                    tile('👟', 'Steps', e.steps == null ? '—' : formatCount(e.steps!), 'of ${formatCount(g.steps)}', (e.steps ?? 0) / g.steps, () => _ask('Steps today', 'steps', e.steps, (v) => _save({'steps': v.round().clamp(0, 200000)}))),
+                  ])),
                   const SizedBox(height: 10),
-                  Row(children: [
+                  IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     tile('😴', 'Sleep', e.sleepMin == null ? '—' : _hm(e.sleepMin!), 'of ${_hm(g.sleepMin)}', e.sleepMin == null ? null : e.sleepMin! / g.sleepMin, () => toast(context, 'Log sleep in the check-in or quick log')),
                     const SizedBox(width: 10),
                     tile('⚖️', 'Weight', e.weightKg == null ? (lastWeight == null ? '—' : '$lastWeight kg') : '${e.weightKg} kg', g.weightKg == null ? 'Tap to log today' : 'Goal ${g.weightKg} kg', null,
@@ -176,7 +183,7 @@ class _HealthScreenState extends State<HealthScreen> {
                               if (v < 20 || v > 400) return toast(context, 'Weight should be 20 to 400 kg');
                               _save({'weight_kg': (v * 100).round() / 100});
                             })),
-                  ]),
+                  ])),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, children: [
                     ActionChip(avatar: const Text('💧'), label: const Text('+1 glass'), onPressed: () => _water(250)),
@@ -189,12 +196,13 @@ class _HealthScreenState extends State<HealthScreen> {
                   ChartRangePicker(value: _range, onChanged: (n) => setState(() => _range = n)),
                   const SizedBox(height: 12),
                   _chartCard('Water', BarChart(values: series((x) => x.waterMl), goal: g.waterMl, labels: labels, color: const Color(0xFF0EA5E9), format: (n) => '${(n / 1000).toStringAsFixed(2)} L')),
-                  _chartCard('Steps', BarChart(values: series((x) => x.steps), goal: g.steps, labels: labels, format: (n) => n.round().toString())),
+                  _chartCard('Steps', BarChart(values: series((x) => x.steps), goal: g.steps, labels: labels, format: (n) => formatCount(n.round()))),
                   _chartCard('Sleep', BarChart(values: series((x) => x.sleepMin), goal: g.sleepMin, labels: labels, color: const Color(0xFF8B5CF6), format: (n) => _hm(n.round()))),
                   if (weights.any((w) => w != null))
                     _chartCard(
                       'Weight',
                       BarChart(
+                        line: true,
                         values: weights,
                         goal: g.weightKg,
                         lowerIsBetter: g.weightKg != null && lastWeight != null && g.weightKg! < lastWeight,

@@ -82,7 +82,7 @@ class _FitnessScreenState extends State<FitnessScreen> with Loader {
     return AreaPage(
       title: 'Fitness',
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
@@ -488,6 +488,7 @@ class _WorkoutPlayerState extends State<WorkoutPlayer> {
     final amount = d.reps != null ? '${d.reps} reps' : '${d.seconds} seconds';
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(title: Text('${_i + 1} of ${_steps.length}'), leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context, false))),
       body: Aurora(
         child: SafeArea(

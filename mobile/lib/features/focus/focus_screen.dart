@@ -7,6 +7,7 @@ import '../../core/bar_chart.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
@@ -49,7 +50,9 @@ class _FocusScreenState extends State<FocusScreen> {
     super.dispose();
   }
 
+  Object? _error;
   Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
     try {
       final now = DateTime.now();
       final r = await Future.wait([Api.instance.runningTimer(), Api.instance.timeEntries(DateTime(now.year, now.month, now.day - 6)), Api.instance.goals()]);
@@ -61,7 +64,9 @@ class _FocusScreenState extends State<FocusScreen> {
         _loaded = true;
       });
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      if (!mounted) return;
+      if (!_loaded) return setState(() => _error = e);
+      toast(context, "Couldn't refresh. Pull down to try again.");
     }
   }
 
@@ -100,10 +105,11 @@ class _FocusScreenState extends State<FocusScreen> {
     final todayMin = deepOn(today);
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('Focus')),
       body: Aurora(
         child: !_loaded
-            ? const Center(child: CircularProgressIndicator())
+            ? (_error == null ? const Center(child: CircularProgressIndicator()) : Center(child: Padding(padding: const EdgeInsets.all(16), child: LoadError(error: _error, onRetry: _load))))
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
                 GlassCard(
                   padding: const EdgeInsets.all(20),

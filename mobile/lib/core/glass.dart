@@ -1,11 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
 /// The soft coloured glows behind every page, like the web app's body background.
 class Aurora extends StatelessWidget {
-  const Aurora({super.key, required this.child});
+  const Aurora({super.key, required this.child, this.maxWidth = 860});
   final Widget child;
+
+  /// Pages keep a readable measure on tablets and desktops; the backdrop still fills the screen.
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,19 @@ class Aurora extends StatelessWidget {
             ),
           ),
         ),
-        Positioned.fill(child: RepaintBoundary(child: child)),
+        Positioned.fill(
+          child: RepaintBoundary(
+            // Pages draw this behind their app bar, so the bar's height comes in as padding.
+            child: SafeArea(
+              left: false,
+              right: false,
+              bottom: false,
+              child: LayoutBuilder(
+                builder: (context, c) => Padding(padding: EdgeInsets.symmetric(horizontal: math.max(0, (c.maxWidth - maxWidth) / 2)), child: child),
+              ),
+            ),
+          ),
+        ),
       ]),
     );
   }
@@ -121,6 +138,10 @@ class HeroGlassCard extends StatelessWidget {
   }
 }
 
+/// The surface of the one tile that stands out: ink black in daylight, pearl at night. Text on it is [Palette.onAccent].
+List<Color> inkGradient(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? const [Color(0xFFFFFFFF), Color(0xFFE6E4EA)] : const [Color(0xFF2A2C2B), Color(0xFF111312)];
+
 /// A small glass tile with one number and its label (Spent today, Water, Steps).
 class BentoMiniCard extends StatelessWidget {
   const BentoMiniCard({super.key, required this.value, required this.label, this.emoji, this.color, this.onTap, this.inverse = false, this.size = 20});
@@ -149,7 +170,7 @@ class BentoMiniCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: dark ? const [Color(0xFFFFFFFF), Color(0xFFE6E4EA)] : const [Color(0xFF2A2C2B), Color(0xFF111312)],
+            colors: inkGradient(context),
           ),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.5 : 0.3), blurRadius: 18, spreadRadius: -8, offset: const Offset(0, 10))],
         ),
@@ -275,7 +296,7 @@ class CardTitle extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(children: [
           Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: context.pal.text))),
-          ?trailing,
+          if (trailing != null) ...[const SizedBox(width: 10), trailing!],
         ]),
       );
 }

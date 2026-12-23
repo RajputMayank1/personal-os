@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
@@ -40,7 +41,7 @@ class HabitsScreen extends StatelessWidget {
               ],
               PageHeader(
                 title: 'Habits',
-                subtitle: due.isEmpty ? 'Nothing due today' : '$done of ${due.length} done today',
+                subtitle: store.loading || store.failed ? null : store.habits.isEmpty ? 'Small things, done daily' : due.isEmpty ? 'Nothing due today' : '$done of ${due.length} done today',
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton.filledTonal(tooltip: 'Habit ideas', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HabitIdeasScreen(store: store))), icon: const Icon(Icons.auto_awesome_outlined)),
                   const SizedBox(width: 6),
@@ -48,14 +49,15 @@ class HabitsScreen extends StatelessWidget {
                 ]),
               ),
               if (store.loading) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
-              if (!store.loading && store.habits.isEmpty)
-                GlassCard(
-                  child: Column(children: [
-                    const Text('🌱', style: TextStyle(fontSize: 36)),
-                    const SizedBox(height: 8),
-                    Text('Start with one small habit', style: TextStyle(fontWeight: FontWeight.w600, color: p.text)),
-                    const SizedBox(height: 4),
-                    Text('Tick it off each day and watch the streak grow.', style: TextStyle(color: p.muted), textAlign: TextAlign.center),
+              if (store.failed) LoadError(error: store.error, onRetry: store.load),
+              if (!store.loading && !store.failed && store.habits.isEmpty)
+                EmptyState(
+                  emoji: '🌱',
+                  title: 'Start with one small habit',
+                  hint: 'Tick it off each day and watch the streak grow.',
+                  action: Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+                    FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HabitIdeasScreen(store: store))), child: const Text('Browse ideas')),
+                    OutlinedButton(onPressed: () => showAddHabit(context, store), child: const Text('Make my own')),
                   ]),
                 ),
               for (final h in store.habits) ...[
@@ -420,6 +422,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
           ),
           const SizedBox(height: 12),
           SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [ButtonSegment(value: 'build', label: Text('Build')), ButtonSegment(value: 'quit', label: Text('Quit'))],
             selected: {_kind},
             onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -427,6 +430,7 @@ class _AddHabitSheetState extends State<_AddHabitSheet> {
           const SizedBox(height: 12),
           if (_kind == 'build') ...[
             SegmentedButton<bool>(
+              showSelectedIcon: false,
               segments: const [ButtonSegment(value: false, label: Text('On set days')), ButtonSegment(value: true, label: Text('Times a week'))],
               selected: {_perWeek != null},
               onSelectionChanged: (v) => setState(() => _perWeek = v.first ? 3 : null),

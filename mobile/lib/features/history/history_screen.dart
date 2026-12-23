@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/dates.dart';
 import '../../core/glass.dart';
+import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
-import '../../data/supabase_api.dart';
 import '../checkin/checkin_screen.dart';
 
 const _faces = ['😞', '🙁', '😐', '🙂', '😄'];
@@ -27,12 +28,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _load();
   }
 
+  Object? _error;
   Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
     try {
       final list = await Api.instance.entries(addDays(_today, -41), _today);
       if (mounted) setState(() => _byDate = {for (final e in list) e.date: e});
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      if (!mounted) return;
+      if (_byDate == null) return setState(() => _error = e);
+      toast(context, "Couldn't refresh. Pull down to try again.");
     }
   }
 
@@ -44,8 +49,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Color _moodColor(Palette p, int? mood) => switch (mood) {
         null => p.surface2,
         1 => const Color(0xFFEF4444),
-        2 => const Color(0xFFF59E0B),
-        3 => const Color(0xFFA3A3A3),
+        2 => const Color(0xFFF97316),
+        // An okay day is a colour too; grey is for days with no check-in.
+        3 => const Color(0xFFEAB308),
         4 => const Color(0xFF84CC16),
         _ => const Color(0xFF22C55E),
       };
@@ -62,10 +68,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final logged = byDate?.values.where((e) => e.hasCheckin).length ?? 0;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text('History')),
       body: Aurora(
         child: byDate == null
-            ? const Center(child: CircularProgressIndicator())
+            ? (_error == null ? const Center(child: CircularProgressIndicator()) : Center(child: Padding(padding: const EdgeInsets.all(16), child: LoadError(error: _error, onRetry: _load))))
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
@@ -94,14 +101,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     color: future ? Colors.transparent : _moodColor(p, mood).withValues(alpha: mood == null ? 0.6 : 0.85),
                                     border: d == _today ? Border.all(color: p.accent, width: 2) : null,
                                   ),
-                                  child: Text('${parseIso(d).day}', style: TextStyle(fontSize: 12, color: future ? p.muted.withValues(alpha: 0.4) : mood == null ? p.muted : Colors.white, fontWeight: FontWeight.w600)),
+                                  child: Text('${parseIso(d).day}', style: TextStyle(fontSize: 12, color: future ? p.muted.withValues(alpha: 0.4) : mood == null ? p.muted : mood == 3 || mood == 4 ? const Color(0xFF1C1D1B) : Colors.white, fontWeight: FontWeight.w600)),
                                 ),
                               );
                             }(),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text('Colour is your mood. Tap a day to fill it in or edit it.', style: TextStyle(color: p.muted, fontSize: 12)),
+                      Row(children: [
+                        Expanded(child: Text('Tap a day to fill it in or edit it.', style: TextStyle(color: p.muted, fontSize: 12))),
+                        Text('Low', style: TextStyle(color: p.faint, fontSize: 11)),
+                        for (var m = 1; m <= 5; m++)
+                          Container(width: 10, height: 10, margin: EdgeInsets.only(left: m == 1 ? 6 : 3), decoration: BoxDecoration(color: _moodColor(p, m), borderRadius: BorderRadius.circular(3))),
+                        const SizedBox(width: 6),
+                        Text('Great', style: TextStyle(color: p.faint, fontSize: 11)),
+                      ]),
                     ]),
                   ),
                   const SizedBox(height: 12),
@@ -126,8 +140,8 @@ class _DayRow extends StatelessWidget {
     final mood = e.rating('mood');
     final bits = [
       if (mood != null) 'Mood $mood/5',
-      if (e.sleepMin != null) 'Slept ${e.sleepMin! ~/ 60}h ${e.sleepMin! % 60}m',
-      if (e.steps != null) '${e.steps} steps',
+      if (e.sleepMin != null) 'Slept ${e.sleepMin! ~/ 60}h${e.sleepMin! % 60 == 0 ? '' : ' ${e.sleepMin! % 60}m'}',
+      if (e.steps != null) '${formatCount(e.steps!)} steps',
       if (e.waterMl != null) '${(e.waterMl! / 1000).toStringAsFixed(1)} L water',
     ];
     final note = e.text('went_well') ?? e.text('note') ?? e.text('grateful_for');

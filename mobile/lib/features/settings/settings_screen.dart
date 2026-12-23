@@ -8,6 +8,7 @@ import '../../core/form_sheet.dart';
 import '../../core/glass.dart';
 import '../../core/prefs.dart';
 import '../../core/reminders.dart';
+import '../../core/money.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../../data/api.dart';
@@ -196,7 +197,7 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
     final email = Config.demo ? 'demo@selfstacker.com' : Supabase.instance.client.auth.currentUser?.email ?? '';
     final name = (_profile['display_name'] as String?)?.trim();
     final s = _settings;
-    String g(String k, String unit) => s[k] == null ? '–' : '${s[k]}$unit';
+    String g(String k, String unit) => s[k] == null ? '–' : '${formatCount(asNum(s[k]))}$unit';
 
     Widget row(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
@@ -209,7 +210,7 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
     return AreaPage(
       title: 'Settings',
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 48), children: [
@@ -260,6 +261,7 @@ class _SettingsScreenState extends State<SettingsScreen> with Loader {
                       builder: (context, mode, _) => SizedBox(
                         width: double.infinity,
                         child: SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
                           segments: const [
                             ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_outlined, size: 18), label: Text('Auto')),
                             ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined, size: 18), label: Text('Light')),

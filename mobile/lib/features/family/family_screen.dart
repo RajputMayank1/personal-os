@@ -124,7 +124,7 @@ class _FamilyScreenState extends State<FamilyScreen> with Loader {
       title: 'Family',
       actions: [if (_home != null) PopupMenuButton<String>(onSelected: (_) => _leave(), itemBuilder: (_) => const [PopupMenuItem(value: 'leave', child: Text('Leave household'))])],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(onRefresh: reload, child: _home == null ? _setup(p) : _lists(p)),
     );
   }
@@ -187,6 +187,7 @@ class _FamilyScreenState extends State<FamilyScreen> with Loader {
       ),
       const SizedBox(height: 12),
       SegmentedButton<String>(
+        showSelectedIcon: false,
         segments: [
           ButtonSegment(value: 'grocery', icon: const Icon(Icons.shopping_basket_outlined, size: 18), label: Text('Groceries ${_items.where((i) => i['kind'] == 'grocery' && i['done_at'] == null).length}')),
           ButtonSegment(value: 'todo', icon: const Icon(Icons.checklist, size: 18), label: Text('To-dos ${_items.where((i) => i['kind'] == 'todo' && i['done_at'] == null).length}')),

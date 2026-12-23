@@ -57,7 +57,7 @@ class _StuffScreenState extends State<StuffScreen> with Loader {
       title: 'Things',
       fab: AddFab(onPressed: _edit),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), children: [

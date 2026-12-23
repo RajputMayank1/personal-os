@@ -10,6 +10,9 @@ class HabitsStore extends ChangeNotifier {
   List<Habit> habits = [];
   Map<String, Map<String, HabitLog>> logs = {};
   bool loading = true;
+
+  /// Couldn't load, and there's nothing from an earlier load to show.
+  bool get failed => !loading && error != null && habits.isEmpty;
   Object? error;
   String today = todayIso();
 

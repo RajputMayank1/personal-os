@@ -14,6 +14,9 @@ class MoneyStore extends ChangeNotifier {
   List<Budget> budgets = [];
   List<Account> accounts = [];
   bool loading = true;
+
+  /// Couldn't load, and there's nothing from an earlier load to show.
+  bool get failed => !loading && error != null && accounts.isEmpty;
   Object? error;
 
   Future<void> load() async {

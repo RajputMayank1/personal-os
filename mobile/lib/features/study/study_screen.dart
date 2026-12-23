@@ -131,7 +131,7 @@ class _StudyScreenState extends State<StudyScreen> with Loader {
       title: 'Study',
       fab: AddFab(onPressed: _newExam, label: 'Exam'),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: reload,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
@@ -332,7 +332,7 @@ class _ExamScreenState extends State<ExamScreen> with Loader {
         PopupMenuButton<String>(onSelected: (_) => _archive(), itemBuilder: (_) => const [PopupMenuItem(value: 'archive', child: Text('Archive exam'))]),
       ],
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 60), children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),

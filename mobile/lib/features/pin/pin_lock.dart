@@ -354,6 +354,7 @@ class _AskPinState extends State<_AskPin> {
           if (widget.length == null) ...[
             const SizedBox(height: 12),
             SegmentedButton<int>(
+              showSelectedIcon: false,
               segments: const [ButtonSegment(value: 4, label: Text('4 digits')), ButtonSegment(value: 6, label: Text('6 digits'))],
               selected: {_len},
               onSelectionChanged: (s) => setState(() => _len = s.first),

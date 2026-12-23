@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/dates.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../../data/supabase_api.dart';
@@ -37,12 +38,16 @@ class _TasksScreenState extends State<TasksScreen> {
     super.dispose();
   }
 
+  Object? _error;
   Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
     try {
       final t = await Api.instance.openTasks();
       if (mounted) setState(() => _tasks = t);
     } catch (e) {
-      if (mounted) toast(context, friendlyError(e));
+      if (!mounted) return;
+      if (_tasks == null) return setState(() => _error = e);
+      toast(context, "Couldn't refresh. Pull down to try again.");
     }
   }
 
@@ -110,7 +115,8 @@ class _TasksScreenState extends State<TasksScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        if (s == null) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
+        if (s == null && _error != null) LoadError(error: _error, onRetry: _load),
+        if (s == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())),
         if (s != null) ...[
           section('Overdue', s.overdue, color: p.bad),
           section('Today', s.today),
@@ -118,7 +124,7 @@ class _TasksScreenState extends State<TasksScreen> {
           section('Later', s.later),
           section('Inbox', s.inbox),
           if (_tasks!.isEmpty)
-            GlassCard(child: Text('Nothing to do. Add something above, or enjoy it.', style: TextStyle(color: p.muted))),
+            const EmptyState(emoji: '🌤️', title: 'All clear', hint: 'Add a task above, or enjoy the quiet.'),
         ],
       ]),
     );
@@ -251,6 +257,7 @@ class _TaskSheetState extends State<_TaskSheet> {
           ],
           const SizedBox(height: 12),
           SegmentedButton<int>(
+            showSelectedIcon: false,
             segments: const [ButtonSegment(value: 1, label: Text('High')), ButtonSegment(value: 2, label: Text('Normal')), ButtonSegment(value: 4, label: Text('Low'))],
             selected: {_priority},
             onSelectionChanged: (s) => setState(() => _priority = s.first),

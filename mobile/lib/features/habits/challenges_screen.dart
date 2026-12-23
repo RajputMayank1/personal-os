@@ -162,7 +162,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> with Loader {
     return AreaPage(
       title: 'Challenges',
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? waiting
           : RefreshIndicator(
               onRefresh: () async {
                 await widget.store.load();
@@ -317,7 +317,7 @@ class _ChallengeScreenState extends State<ChallengeScreen> with Loader {
         return AreaPage(
           title: c.title,
           body: loading
-              ? const Center(child: CircularProgressIndicator())
+              ? waiting
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
                   Container(
                     clipBehavior: Clip.hardEdge,
