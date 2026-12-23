@@ -542,12 +542,17 @@ class _Fuel extends StatelessWidget {
           ),
         ]);
     return LayoutBuilder(
-      builder: (context, c) => Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-      if (c.maxHeight >= 110) ...[Expanded(child: MiniBars(week, goal: calorieGoal, labels: labels)), const SizedBox(height: 10)],
-      Flexible(flex: 0, child: row('Protein', protein == null ? '—' : '${protein!.round()} g', protein == null || (proteinGoal ?? 0) <= 0 ? 0 : protein! / proteinGoal!)),
-      const SizedBox(height: 2),
-      Flexible(flex: 0, child: row('Water', water == null ? '—' : '${_litres(water!)} L', water == null || waterGoal <= 0 ? 0 : water! / waterGoal)),
-      ]),
+      builder: (context, c) {
+        final roomy = c.maxHeight >= 110;
+        final bars = Column(mainAxisSize: roomy ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [
+          if (roomy) ...[Expanded(child: MiniBars(week, goal: calorieGoal, labels: labels)), const SizedBox(height: 10)],
+          row('Protein', protein == null ? '—' : '${protein!.round()} g', protein == null || (proteinGoal ?? 0) <= 0 ? 0 : protein! / proteinGoal!),
+          const SizedBox(height: 2),
+          row('Water', water == null ? '—' : '${_litres(water!)} L', water == null || waterGoal <= 0 ? 0 : water! / waterGoal),
+        ]);
+        // A short tile shrinks the two bars rather than letting them spill out.
+        return roomy ? bars : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomCenter, child: SizedBox(width: c.maxWidth, child: bars));
+      },
     );
   }
 }

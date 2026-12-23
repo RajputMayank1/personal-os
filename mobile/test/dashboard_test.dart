@@ -167,6 +167,9 @@ void main() {
     // A tile that doesn't fit throws an overflow error, which fails these.
     for (final (name, size, text) in [
       ('small phone', const Size(320, 640), 1.0),
+      // Tall enough to lay out every tile, not only the first screenful.
+      ('small phone, full page', const Size(320, 2400), 1.0),
+      ('phone, larger text, full page', const Size(360, 2400), 1.3),
       ('phone', const Size(390, 844), 1.0),
       ('phone, large text', const Size(390, 844), 1.6),
       ('tablet', const Size(820, 1180), 1.0),
