@@ -311,6 +311,7 @@ class DemoRows implements Rows {
     ]);
     add('tracker_entries', [for (var i = 1; i < 10; i++) {'tracker_id': 'tk1', 'entry_date': addDays(t, -i), 'data': {'f1': 1 + i % 3, 'f2': i % 4 == 0}}]);
     add('meals', [
+      for (var i = 1; i < 7; i++) {'eaten_on': addDays(t, -i), 'meal': 'dinner', 'description': 'A day of home food', 'calories': 1750 + (i * 370) % 700, 'protein_g': 70 + (i * 17) % 40, 'carbs_g': 230, 'fat_g': 60},
       {'eaten_on': t, 'meal': 'breakfast', 'description': 'Poha with peanuts + chai', 'calories': 380, 'protein_g': 9, 'carbs_g': 58, 'fat_g': 12},
       {'eaten_on': t, 'meal': 'lunch', 'description': '2 rotis, dal, sabzi, curd', 'calories': 620, 'protein_g': 24, 'carbs_g': 86, 'fat_g': 18},
     ]);

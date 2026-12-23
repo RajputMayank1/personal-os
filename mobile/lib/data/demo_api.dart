@@ -59,7 +59,7 @@ class DemoApi implements Api {
         'bedtime': ['23:10', '23:45', '00:20', '22:50'][i % 4],
         'wake_time': ['06:40', '07:10', '07:30', '06:20'][i % 4],
         'sleep_quality': 2 + (i * 3) % 4,
-        'weight_kg': 74.8 - i * 0.04 + (i % 3) * 0.2,
+        'weight_kg': 73.1 + i * 0.04 + (i % 3) * 0.2,
         if (i % 2 == 0) 'went_well': wins[(i ~/ 2) % wins.length],
         if (i % 3 == 0) 'grateful_for': grateful[(i ~/ 3) % grateful.length],
       });
