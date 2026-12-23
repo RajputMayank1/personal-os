@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
 import '../../core/dates.dart';
 import '../../core/prefs.dart';
 import '../../core/ui.dart';
@@ -15,6 +17,7 @@ class Dashboard {
     required this.goals,
     required this.readiness,
     this.trend = const [],
+    this.vitals = const {},
     required this.habits,
     required this.deep,
     required this.workouts,
@@ -42,6 +45,9 @@ class Dashboard {
   /// Readiness for the last 14 days.
   final List<int?> trend;
 
+  /// Heart readings by day. Empty without a Fitbit that takes them.
+  final Map<String, Vitals> vitals;
+
   /// (done, due) for each day of [week].
   final List<(int, int)> habits;
 
@@ -68,10 +74,21 @@ class Dashboard {
   DailyEntry get entry => entries[today] ?? DailyEntry(today);
 }
 
+/// Heart readings since [from]. None at all until the server has a place for
+/// them (its synced_vitals migration), which isn't something to report here.
+Future<Map<String, Vitals>> loadVitals(String from) async {
+  try {
+    return Vitals.byDay(await Rows.instance.list('synced_vitals', gteColumn: 'reading_on', gteValue: from));
+  } on PostgrestException catch (e) {
+    if (e.code == 'PGRST205') return const {};
+    rethrow;
+  }
+}
+
 Future<Readiness> loadReadiness() async {
-  final t = todayIso();
-  final rows = await Api.instance.entries(addDays(t, -baselineDays), t);
-  return Readiness.from({for (final e in rows) e.date: e}, t);
+  final t = todayIso(), from = addDays(t, -baselineDays);
+  final (rows, vitals) = await (Api.instance.entries(from, t), loadVitals(from)).wait;
+  return Readiness.from({for (final e in rows) e.date: e}, t, vitals: vitals);
 }
 
 Future<Dashboard> loadDashboard() async {
@@ -92,6 +109,7 @@ Future<Dashboard> loadDashboard() async {
     }
   }
 
+  final vitalsF = part('heart readings', true, () => loadVitals(addDays(t, -baselineDays - 13)));
   final habitsOnScreen = Prefs.shows('habits'), money = Prefs.shows('money'), health = Prefs.shows('health'), food = Prefs.shows('food');
   final goalsF = part('daily goals', true, api.goals);
   final habitsF = part('habits', habitsOnScreen, api.habits);
@@ -111,6 +129,7 @@ Future<Dashboard> loadDashboard() async {
   final examsF = part('exams', Prefs.shows('study'), () => rows.list('exams', eq: {'archived': false}));
 
   final entries = {for (final e in await entriesF) e.date: e};
+  final vitals = await vitalsF ?? const <String, Vitals>{};
   final habits = await habitsF ?? const <Habit>[];
   final status = {for (final l in await logsF ?? const <HabitLog>[]) '${l.habitId}|${l.date}': l.status};
   final focus = await focusF ?? const <TimeEntry>[];
@@ -150,8 +169,9 @@ Future<Dashboard> loadDashboard() async {
     week: week,
     entries: entries,
     goals: await goalsF ?? const Goals(),
-    readiness: Readiness.from(entries, t),
-    trend: readinessTrend(entries, t),
+    readiness: Readiness.from(entries, t, vitals: vitals),
+    trend: readinessTrend(entries, t, vitals: vitals),
+    vitals: vitals,
     habits: [for (final d in week) habitsOn(d, habits, status)],
     deep: deep.values.toList(),
     workouts: workoutDays.length,

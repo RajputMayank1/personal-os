@@ -49,7 +49,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
     return (
       <div className="space-y-5">
         <PageHeader title="Connected apps" />
-        <ProUpsell feature="connections">Bring in workouts from Strava, and steps, sleep, weight and workouts from Fitbit, automatically.</ProUpsell>
+        <ProUpsell feature="connections">Bring in workouts from Strava, and steps, sleep, weight, heart readings and workouts from Fitbit, automatically.</ProUpsell>
       </div>
     );
 
@@ -126,6 +126,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         <CardTitle>How synced data is used</CardTitle>
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
           <li>Steps, sleep and weight go into each day on Health, Today and History. They fill gaps and never overwrite what you typed (steps take the higher number).</li>
+          <li>Heart rate variability and resting heart rate from Fitbit feed your readiness on the app&apos;s Dashboard.</li>
           <li>Workouts are listed below and on Health. If you have a fitness goal, a synced workout ticks that day off, and it counts in Patterns and your monthly report.</li>
           <li>Only what&apos;s listed is read. Nothing is ever posted to your Strava or Fitbit.</li>
         </ul>

@@ -14,6 +14,7 @@ import '../../data/api.dart';
 import '../../data/supabase_api.dart';
 import '../checkin/checkin_screen.dart';
 import '../coach/coach_chat_screen.dart';
+import '../connections/connections_screen.dart';
 import '../focus/focus_screen.dart';
 import '../food/food_screen.dart';
 import '../goals/goals_screen.dart';
@@ -231,7 +232,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       header,
       const SizedBox(height: 14),
       SizedBox(
-        height: 400 * scale,
+        height: (d.readiness.factors.length > 5 ? 450 : 400) * scale,
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: readiness),
           const SizedBox(width: 12),
@@ -286,6 +287,22 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final moodAvg = mean([for (final x in moods) ?x]);
     final mood = e.rating('mood');
 
+    // Heart readings, only for those who have them.
+    final nights = [for (var i = 13; i >= 0; i--) d.vitals[addDays(d.today, -i)]];
+    final hrv = [for (final x in nights) x?.hrvMs], resting = [for (final x in nights) x?.restingBpm];
+    Widget heart(String title, List<num?> v, String unit) {
+      final avg = mean([for (final x in v) ?x])!;
+      return _Tile(
+        title,
+        value: v.last == null ? '—' : '${v.last!.round()}',
+        unit: v.last == null ? null : unit,
+        sub: '${avg.round()} avg, two weeks',
+        pill: '14 days',
+        chart: MiniLine(v),
+        onTap: () => _open(const ConnectionsScreen()),
+      );
+    }
+
     final (done, due) = d.habits.last;
     final deepWeek = d.deep.fold(0, (a, b) => a + b);
     final m = d.money;
@@ -324,6 +341,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           chart: MiniLine(month, target: g.weightKg),
           onTap: health,
         ),
+      ],
+      if (Prefs.shows('health')) ...[
+        if (hrv.any((x) => x != null)) heart('HRV', hrv, 'ms'),
+        if (resting.any((x) => x != null)) heart('Resting HR', resting, 'bpm'),
       ],
       _Tile(
         'Mood',
@@ -457,12 +478,15 @@ class _TileHead extends StatelessWidget {
     final p = context.pal;
     return LayoutBuilder(
       builder: (context, c) => Row(children: [
-        Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 13, fontWeight: FontWeight.w600))),
+        // The name keeps its room; the small print beside it gives way.
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: c.maxWidth * (pill == null ? 1 : 0.75)),
+          child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+        ),
         if (pill != null) ...[
           const SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: c.maxWidth * 0.62),
-            child: Text(pill!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.faint, fontSize: 11, fontFeatures: AppType.tabular)),
+          Expanded(
+            child: Text(pill!, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.faint, fontSize: 11, fontFeatures: AppType.tabular)),
           ),
         ],
       ]),
@@ -565,12 +589,18 @@ class _ReadinessCard extends StatelessWidget {
   final bool wide;
   final VoidCallback onTap;
 
-  static String _value(ReadinessFactor f) => f.id == 'sleep' ? spanLabel(f.value) : '${f.value}/5';
+  static String _value(ReadinessFactor f) => switch (f.id) {
+        'sleep' => spanLabel(f.value),
+        'hrv' => '${f.value.round()} ms',
+        'resting' => '${f.value.round()} bpm',
+        _ => '${f.value}/5',
+      };
 
   static String _diff(ReadinessFactor f) {
-    final d = f.id == 'sleep' ? f.diff.round() : (f.diff * 10).round() / 10;
+    final rating = !const {'sleep', 'hrv', 'resting'}.contains(f.id);
+    final d = rating ? (f.diff * 10).round() / 10 : f.diff.round();
     if (d == 0) return 'usual';
-    return '${d > 0 ? '↑' : '↓'} ${f.id == 'sleep' ? spanLabel(d.abs()) : d.abs().toStringAsFixed(1)}';
+    return '${d > 0 ? '↑' : '↓'} ${f.id == 'sleep' ? spanLabel(d.abs()) : rating ? d.abs().toStringAsFixed(1) : d.abs()}';
   }
 
   Widget _factor(BuildContext context, ReadinessFactor f) {
@@ -589,7 +619,8 @@ class _ReadinessCard extends StatelessWidget {
         ),
       ),
     ]);
-    if (!wide) return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: row);
+    // Boxes for a few; more than that sit closer together.
+    if (!wide || r.factors.length > 3) return Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: row);
     return Container(
       margin: const EdgeInsets.only(top: 6),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -642,7 +673,7 @@ class _ReadinessCard extends StatelessWidget {
         ]),
       );
     }
-    return GlassCard(
+    return LayoutBuilder(builder: (context, box) => GlassCard(
       radius: 24,
       padding: const EdgeInsets.all(18),
       onTap: onTap,
@@ -650,7 +681,8 @@ class _ReadinessCard extends StatelessWidget {
         const _TileHead('Readiness', pill: 'out of 100'),
         Expanded(child: LayoutBuilder(builder: (context, c) => Center(child: ring(math.min(math.min(c.maxWidth, c.maxHeight) * 0.86, 210))))),
         if (suggestion != null) ...[suggestion, const SizedBox(height: 10)],
-        if (trend.whereType<int>().length >= 3) ...[
+        // On a short card the ring keeps its room and the trend gives way.
+        if (trend.whereType<int>().length >= 3 && box.maxHeight >= MediaQuery.textScalerOf(context).scale(r.factors.length > 5 ? 500 : 400)) ...[
           Semantics(
             label: 'Readiness over the last 14 days',
             excludeSemantics: true,
@@ -663,7 +695,7 @@ class _ReadinessCard extends StatelessWidget {
         ...rows,
         if (empty != null) ...[const SizedBox(height: 10), empty],
       ]),
-    );
+    ));
   }
 }
 

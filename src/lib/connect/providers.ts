@@ -7,9 +7,12 @@ import {
   sleepByDay,
   stepsFromRollup,
   toCivil,
+  vitalsByDay,
   weightsByDay,
   type ExercisePoint,
+  type HrvPoint,
   type Provider,
+  type RestingHeartPoint,
   type SleepPoint,
   type StepsRollup,
   type StravaActivity,
@@ -61,7 +64,7 @@ const GOOGLE = {
 
 export const PROVIDER_INFO: Record<Provider, { name: string; brings: string; envVars: string[] }> = {
   strava: { name: "Strava", brings: "Runs, rides, walks, swims and other workouts", envVars: ["STRAVA_CLIENT_ID", "STRAVA_CLIENT_SECRET"] },
-  fitbit: { name: "Fitbit", brings: "Steps, sleep, weight and workouts (through Google Health)", envVars: ["GOOGLE_HEALTH_CLIENT_ID", "GOOGLE_HEALTH_CLIENT_SECRET"] },
+  fitbit: { name: "Fitbit", brings: "Steps, sleep, weight, heart readings and workouts (through Google Health)", envVars: ["GOOGLE_HEALTH_CLIENT_ID", "GOOGLE_HEALTH_CLIENT_SECRET"] },
 };
 
 export function configured(p: Provider): boolean {
@@ -198,9 +201,12 @@ async function googleIdentity(token: string): Promise<string | null> {
 
 const MAX_PAGES = 20;
 
-/** Everything from `since` (a date, inclusive) up to `today`. */
-export async function fetchData(p: Provider, token: string, since: string, today: string): Promise<SyncResult> {
-  return p === "strava" ? fetchStrava(token, since) : fetchGoogle(token, since, today);
+/**
+ * Everything from `since` (a date, inclusive) up to `today`. Heart readings can
+ * start from an earlier day, or be left out with null.
+ */
+export async function fetchData(p: Provider, token: string, since: string, today: string, vitalsSince: string | null = since): Promise<SyncResult> {
+  return p === "strava" ? fetchStrava(token, since) : fetchGoogle(token, since, today, vitalsSince);
 }
 
 async function fetchStrava(token: string, since: string): Promise<SyncResult> {
@@ -219,13 +225,14 @@ async function fetchStrava(token: string, since: string): Promise<SyncResult> {
   return { days: new Map(), workouts };
 }
 
-async function listPoints<T>(type: string, filter: string, token: string, pageSize: number): Promise<T[]> {
+/** With `reconcile`, readings from several devices come back as one for each day. */
+async function listPoints<T>(type: string, filter: string, token: string, pageSize: number, reconcile = false): Promise<T[]> {
   const out: T[] = [];
   let pageToken = "";
   for (let i = 0; i < MAX_PAGES; i++) {
     const q = new URLSearchParams({ filter, pageSize: String(pageSize) });
     if (pageToken) q.set("pageToken", pageToken);
-    const body = (await getJson(`${GOOGLE.api}/dataTypes/${type}/dataPoints?${q}`, token)) as { dataPoints?: T[]; nextPageToken?: string } | null;
+    const body = (await getJson(`${GOOGLE.api}/dataTypes/${type}/dataPoints${reconcile ? ":reconcile" : ""}?${q}`, token)) as { dataPoints?: T[]; nextPageToken?: string } | null;
     out.push(...(body?.dataPoints ?? []));
     pageToken = body?.nextPageToken ?? "";
     if (!pageToken) break;
@@ -247,7 +254,7 @@ async function stepsRollup(token: string, since: string, today: string): Promise
   return out;
 }
 
-async function fetchGoogle(token: string, since: string, today: string): Promise<SyncResult> {
+async function fetchGoogle(token: string, since: string, today: string, vitalsSince: string | null): Promise<SyncResult> {
   // Each part on its own, so one missing permission doesn't stop the rest.
   const errors: unknown[] = [];
   const safe = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
@@ -258,20 +265,23 @@ async function fetchGoogle(token: string, since: string, today: string): Promise
       return null;
     }
   };
-  const [steps, weight, sleep, exercise] = await Promise.all([
+  const [steps, weight, sleep, exercise, hrv, resting] = await Promise.all([
     safe(() => stepsRollup(token, since, today)),
     safe(() => listPoints<WeightPoint>("weight", `weight.sample_time.civil_time >= "${since}"`, token, 1000)),
     // Sleep can only be filtered by when it ended.
     safe(() => listPoints<SleepPoint>("sleep", `sleep.interval.civil_end_time >= "${since}"`, token, 25)),
     safe(() => listPoints<ExercisePoint>("exercise", `exercise.interval.civil_start_time >= "${since}"`, token, 25)),
+    vitalsSince ? safe(() => listPoints<HrvPoint>("daily-heart-rate-variability", `daily_heart_rate_variability.date >= "${vitalsSince}"`, token, 100, true)) : null,
+    vitalsSince ? safe(() => listPoints<RestingHeartPoint>("daily-resting-heart-rate", `daily_resting_heart_rate.date >= "${vitalsSince}"`, token, 100, true)) : null,
   ]);
-  if (errors.length === 4) throw errors[0];
+  if (![steps, weight, sleep, exercise, hrv, resting].some((x) => x)) throw errors[0];
   const result: SyncResult = {
     days: combineDays({
       steps: steps ? stepsFromRollup(steps) : undefined,
       weight: weight ? weightsByDay(weight) : undefined,
       sleep: sleep ? sleepByDay(sleep) : undefined,
     }),
+    vitals: vitalsByDay(hrv ?? [], resting ?? []),
     workouts: (exercise ?? []).map(fromGoogleExercise).filter((w) => w !== null),
   };
   // Keep what worked, but say what didn't.

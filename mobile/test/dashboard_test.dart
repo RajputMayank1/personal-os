@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:selfstacker/core/charts.dart';
 import 'package:selfstacker/core/dates.dart';
 import 'package:selfstacker/core/prefs.dart';
 import 'package:selfstacker/core/theme.dart';
@@ -11,6 +15,7 @@ import 'package:selfstacker/features/dashboard/dashboard_calc.dart';
 import 'package:selfstacker/features/dashboard/dashboard_screen.dart';
 import 'package:selfstacker/features/dashboard/scene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 const today = '2026-12-23';
 
@@ -20,6 +25,21 @@ Map<String, DailyEntry> usual(int days, {Map<String, dynamic>? now, bool wobble 
         addDays(today, -i): DailyEntry(addDays(today, -i), {'bedtime': '23:00', 'wake_time': wobble ? (i.isEven ? '06:00' : '08:00') : '07:00', 'energy': 3, 'stress': 3}),
       if (now != null) today: DailyEntry(today, now),
     };
+
+/// A server with no heart readings.
+class _Vitals extends DemoRows {
+  @override
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue}) async =>
+      table == 'synced_vitals' ? const [] : super.list(table, eq: eq, order: order, ascending: ascending, limit: limit, offset: offset, gteColumn: gteColumn, gteValue: gteValue);
+}
+
+/// A server where the synced_vitals migration hasn't been run.
+class _NoVitalsTable extends DemoRows {
+  @override
+  Future<List<Map<String, dynamic>>> list(String table, {Map<String, Object?> eq = const {}, String? order, bool ascending = true, int? limit, int offset = 0, String? gteColumn, String? gteValue}) async => table == 'synced_vitals'
+      ? throw const PostgrestException(message: 'Could not find the table', code: 'PGRST205')
+      : super.list(table, eq: eq, order: order, ascending: ascending, limit: limit, offset: offset, gteColumn: gteColumn, gteValue: gteValue);
+}
 
 class _BrokenMeals extends DemoRows {
   @override
@@ -34,6 +54,25 @@ void main() {
       expect(r.score, 50);
       expect(r.word, 'on track');
       expect(r.factors.map((f) => f.id), ['sleep', 'energy', 'stress']);
+    });
+
+    test('heart readings count when there are any, and change nothing when there are none', () {
+      final days = usual(30, now: {'energy': 3});
+      Map<String, Vitals> heart(num hrv, num bpm, {int nights = 30}) => {
+            for (var i = 1; i <= nights; i++) addDays(today, -i): Vitals(hrvMs: 50 + i % 2 * 2, restingBpm: 58),
+            today: Vitals(hrvMs: hrv, restingBpm: bpm),
+          };
+      final plain = Readiness.from(days, today);
+      expect(plain.score, 50);
+      final good = Readiness.from(days, today, vitals: heart(60, 54)), bad = Readiness.from(days, today, vitals: heart(38, 66));
+      expect(good.score, greaterThan(50));
+      expect(bad.score, lessThan(50));
+      expect(bad.factors.map((f) => f.id), containsAll(['hrv', 'resting']));
+      expect(suggestionFor(bad), contains('eart rate'));
+      // Too few nights to have a usual: the score is what it was without them.
+      expect(Readiness.from(days, today, vitals: heart(38, 66, nights: 3)).score, plain.score);
+      // Readings alone are enough for a score.
+      expect(Readiness.from(const {}, today, vitals: heart(60, 54)).score, greaterThan(50));
     });
 
     test('less sleep pulls it down, and less stress lifts it', () {
@@ -142,6 +181,15 @@ void main() {
   });
 
   group('screen', () {
+    // The real font: the test font's lines are shorter, which hides overflows.
+    setUpAll(() async {
+      final font = FontLoader('Roboto');
+      for (final weight in ['Regular', 'Medium', 'Bold']) {
+        font.addFont(File('${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/Roboto-$weight.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+      }
+      await font.load();
+    });
+
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       SceneChoice.on.value = true;
@@ -216,6 +264,44 @@ void main() {
         expect(find.text(t), findsNothing, reason: t);
       }
       expect(find.text('Habits'), findsOneWidget);
+    });
+
+    for (final (name, rows) in [('no readings', _Vitals.new), ('no table on the server yet', _NoVitalsTable.new)]) {
+      testWidgets('works without heart data: $name', (tester) async {
+        Rows.instance = rows();
+        await pump(tester, const Size(1440, 900));
+        expect(find.textContaining('Readiness is', findRichText: true), findsOneWidget);
+        expect(find.text('HRV'), findsNothing);
+        expect(find.text('Resting HR'), findsNothing);
+        expect(find.textContaining("Couldn't load"), findsNothing);
+      });
+    }
+
+    // The fullest day: every rating given and both heart readings, so readiness has all seven parts.
+    for (final (name, size, text) in [
+      ('phone, full page', const Size(320, 2400), 1.0),
+      ('phone, large text, full page', const Size(390, 3600), 1.6),
+      ('tablet', const Size(820, 1180), 1.0),
+      ('tablet, large text', const Size(820, 1180), 1.5),
+      ('laptop', const Size(1280, 720), 1.0),
+      ('narrow desktop, large text', const Size(1140, 720), 1.5),
+      ('desktop', const Size(1440, 900), 1.0),
+    ]) {
+      testWidgets('the fullest day fits on a $name', (tester) async {
+        await tester.runAsync(() => Api.instance.saveEntry(todayIso(), {'bedtime': '01:30', 'wake_time': '06:10', 'sleep_quality': 2, 'energy': 2, 'stress': 5, 'mood': 2}));
+        await pump(tester, size, text: text);
+        for (final t in ['Sleep quality', 'Energy', 'Stress', 'HRV', 'Resting HR']) {
+          expect(find.text(t), findsWidgets, reason: t);
+        }
+        expect(tester.getSize(find.byType(Ring).first).height, greaterThan(90));
+      });
+    }
+
+    testWidgets('heart readings show as tiles and in readiness', (tester) async {
+      await pump(tester, const Size(1440, 900));
+      expect(find.text('HRV'), findsNWidgets(2));
+      expect(find.text('Resting HR'), findsNWidgets(2));
+      expect(find.text('52 ms'), findsWidgets);
     });
 
     testWidgets('a part that fails to load is named, not shown as zero', (tester) async {

@@ -8,6 +8,7 @@ import {
   sleepByDay,
   stepsFromRollup,
   toCivil,
+  vitalsByDay,
   weightsByDay,
   workoutSummary,
 } from "./normalize";
@@ -108,6 +109,26 @@ describe("Google Health (Fitbit)", () => {
     ]);
     expect(m.get("2026-11-28")).toEqual({ bedtime: "23:10", wake_time: "06:40" });
     expect(m.size).toBe(1);
+  });
+
+  it("puts the two heart readings together by day and drops impossible ones", () => {
+    const on = (day: number) => ({ year: 2026, month: 12, day });
+    const m = vitalsByDay(
+      [
+        { dailyHeartRateVariability: { date: on(21), averageHeartRateVariabilityMilliseconds: 48.234 } },
+        { dailyHeartRateVariability: { date: on(22), averageHeartRateVariabilityMilliseconds: 0 } },
+        { dailyHeartRateVariability: { date: on(23) } },
+      ],
+      [
+        { dailyRestingHeartRate: { date: on(21), beatsPerMinute: "58" } },
+        { dailyRestingHeartRate: { date: on(23), beatsPerMinute: "61" } },
+        { dailyRestingHeartRate: { beatsPerMinute: "61" } },
+      ],
+    );
+    expect([...m]).toEqual([
+      ["2026-12-21", { hrv_ms: 48.2, resting_bpm: 58 }],
+      ["2026-12-23", { resting_bpm: 61 }],
+    ]);
   });
 
   it("maps an exercise", () => {

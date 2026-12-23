@@ -1,6 +1,6 @@
 # Connected apps: Strava and Fitbit
 
-Pro members can connect **Strava** (workouts) and **Fitbit** (steps, sleep, weight and workouts). The app then syncs by itself about once an hour. Until you add the keys below, the Connected apps page just says the app isn't set up yet; nothing else changes.
+Pro members can connect **Strava** (workouts) and **Fitbit** (steps, sleep, weight, heart readings and workouts). The app then syncs by itself about once an hour. Until you add the keys below, the Connected apps page just says the app isn't set up yet; nothing else changes.
 
 You need `NEXT_PUBLIC_SITE_URL` set to your live address (for example `https://selfstacker.com`) and `SUPABASE_SERVICE_ROLE_KEY` set (it already is, for account deletion). In the steps below, `selfstacker.com` means that address without `https://`.
 
@@ -26,7 +26,7 @@ Google switched off the old Fitbit Web API on 2 November 2026. Fitbit data is no
 4. **Scopes:** [Google Auth Platform → Data access](https://console.developers.google.com/auth/scopes) → **Add or remove scopes**, search "Google Health API" and tick these three:
    - `.../auth/googlehealth.activity_and_fitness.readonly` (steps and workouts)
    - `.../auth/googlehealth.sleep.readonly` (sleep)
-   - `.../auth/googlehealth.health_metrics_and_measurements.readonly` (weight)
+   - `.../auth/googlehealth.health_metrics_and_measurements.readonly` (weight, heart rate variability and resting heart rate)
 5. **Test users:** [Google Auth Platform → Audience](https://console.developers.google.com/auth/audience) → **Add users** and add your own Google account (the one your Fitbit uses).
 6. **Client ID:** [APIs & Services → Credentials](https://console.developers.google.com/apis/credentials) → **Create credentials → OAuth client ID** → type **Web application**. Under **Authorized redirect URIs** add exactly:
    - `https://selfstacker.com/api/connect/fitbit/callback`
@@ -56,6 +56,8 @@ You can add just one pair: each app works on its own. Then redeploy (on the Verc
 
 Supabase dashboard → **SQL Editor** → paste and run `supabase/migrations/20261226000000_app_connections.sql` (or `supabase db push`). It adds the `app_connections` and `synced_workouts` tables. The access keys are stored where only the server can read them.
 
+Then run `supabase/migrations/20270105000000_synced_vitals.sql` the same way for heart rate variability and resting heart rate. Until it's run, those two are skipped and everything else syncs as before. A Fitbit connected earlier doesn't need connecting again: it's the same permission as weight, and the next sync brings in the last 30 days.
+
 ## 5. Automatic syncing
 
 Nothing extra to set up if reminders already run (docs/REMINDERS.md): the reminders job also syncs every connection that hasn't synced in the last hour. Opening Health or Connected apps catches up anything older than 30 minutes, and **Sync now** syncs straight away.
@@ -70,6 +72,7 @@ If you don't run reminders, schedule `GET https://selfstacker.com/api/cron/sync-
 | Fitbit | Daily steps | Steps for that day, if higher than what's there |
 | Fitbit | Main sleep of the night | Bedtime and wake time for the morning you woke, if that day has none |
 | Fitbit | Weigh-ins | Weight for that day (the last weigh-in), if that day has none |
+| Fitbit | Heart rate variability (overnight) and resting heart rate | Readiness and its own tiles on the app's Dashboard |
 | Fitbit | Exercise sessions | Synced workouts, as for Strava |
 
 The first sync brings in the last 30 days; later ones look back 3 days to catch late uploads. Nothing is ever written back to Strava or Fitbit. Disconnecting revokes access with the app; you choose whether to keep the workouts it brought in.

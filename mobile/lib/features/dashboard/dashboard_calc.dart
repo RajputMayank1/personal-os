@@ -1,11 +1,25 @@
 import 'dart:math' as math;
 
 import '../../core/dates.dart';
+import '../../core/ui.dart' show asNumOrNull;
 import '../../data/models.dart';
 
 /// How far back "your usual" looks, and how many days it needs to mean anything.
 const baselineDays = 60;
 const baselineMin = 7;
+
+/// A day's heart readings from a connected Fitbit.
+class Vitals {
+  const Vitals({this.hrvMs, this.restingBpm});
+
+  /// Heart rate variability overnight (RMSSD), in milliseconds.
+  final num? hrvMs;
+  final num? restingBpm;
+
+  /// Rows of `synced_vitals` by day.
+  static Map<String, Vitals> byDay(List<Map<String, dynamic>> rows) =>
+      {for (final r in rows) '${r['reading_on']}': Vitals(hrvMs: asNumOrNull(r['hrv_ms']), restingBpm: asNumOrNull(r['resting_bpm']))};
+}
 
 /// One thing readiness is made of: today's value against your usual.
 class ReadinessFactor {
@@ -23,7 +37,8 @@ class ReadinessFactor {
 
 /// How ready you are today, 0–100, against your own last 60 days. 50 is a
 /// typical day for you, so it says nothing about anyone else. Made only from
-/// what's logged: sleep, sleep quality, energy, stress and mood.
+/// what's logged (sleep, sleep quality, energy, stress and mood) and, with a
+/// Fitbit connected, heart rate variability and resting heart rate.
 class Readiness {
   const Readiness({this.score, this.factors = const [], required this.baseline, required this.logged});
 
@@ -31,10 +46,10 @@ class Readiness {
   final int? score;
   final List<ReadinessFactor> factors;
 
-  /// Days before today with sleep or a check-in.
+  /// Days before today with sleep, a check-in or a heart reading.
   final int baseline;
 
-  /// Whether today has any sleep or check-in ratings.
+  /// Whether today has any of them.
   final bool logged;
 
   /// "Recovery is ...".
@@ -48,29 +63,35 @@ class Readiness {
   static const _parts = <(String, String, double, bool, double)>[
     // id, label, weight, higher is better, smallest spread to count as normal
     ('sleep', 'Sleep', 0.4, true, 30),
+    ('hrv', 'HRV', 0.25, true, 4),
+    ('resting', 'Resting HR', 0.15, false, 1.5),
     ('sleep_quality', 'Sleep quality', 0.2, true, 0.5),
     ('energy', 'Energy', 0.2, true, 0.5),
     ('stress', 'Stress', 0.1, false, 0.5),
     ('mood', 'Mood', 0.1, true, 0.5),
   ];
 
-  static num? _read(DailyEntry e, String id) => id == 'sleep' ? e.sleepMin : e.rating(id);
+  static num? _read(DailyEntry? e, Vitals? v, String id) => switch (id) {
+        'sleep' => e?.sleepMin,
+        'hrv' => v?.hrvMs,
+        'resting' => v?.restingBpm,
+        _ => e?.rating(id),
+      };
 
-  static Readiness from(Map<String, DailyEntry> entries, String today) {
-    final now = entries[today];
+  static Readiness from(Map<String, DailyEntry> entries, String today, {Map<String, Vitals> vitals = const {}}) {
     final from = addDays(today, -baselineDays);
     final before = [
-      for (final e in entries.values)
-        if (e.date.compareTo(from) >= 0 && e.date.compareTo(today) < 0) e,
+      for (final d in {...entries.keys, ...vitals.keys})
+        if (d.compareTo(from) >= 0 && d.compareTo(today) < 0) d,
     ];
     final factors = <ReadinessFactor>[];
     var sum = 0.0, weights = 0.0;
     var logged = false;
     for (final (id, label, weight, up, floor) in _parts) {
-      final v = now == null ? null : _read(now, id);
+      final v = _read(entries[today], vitals[today], id);
       if (v == null) continue;
       logged = true;
-      final past = [for (final e in before) ?_read(e, id)];
+      final past = [for (final d in before) ?_read(entries[d], vitals[d], id)];
       if (past.length < baselineMin) continue;
       final mean = past.reduce((a, b) => a + b) / past.length;
       final sd = math.sqrt(past.fold<double>(0, (s, x) => s + (x - mean) * (x - mean)) / (past.length - 1));
@@ -82,7 +103,7 @@ class Readiness {
     return Readiness(
       score: weights == 0 ? null : (50 + 25 * sum / weights).round().clamp(0, 100),
       factors: factors,
-      baseline: before.where((e) => _parts.any((p) => _read(e, p.$1) != null)).length,
+      baseline: before.where((d) => _parts.any((p) => _read(entries[d], vitals[d], p.$1) != null)).length,
       logged: logged,
     );
   }
@@ -90,8 +111,8 @@ class Readiness {
 
 /// The score for each of the last [days] days, null where there wasn't enough
 /// logged. Each day is judged against the 60 days before it.
-List<int?> readinessTrend(Map<String, DailyEntry> entries, String today, {int days = 14}) =>
-    [for (var i = days - 1; i >= 0; i--) Readiness.from(entries, addDays(today, -i)).score];
+List<int?> readinessTrend(Map<String, DailyEntry> entries, String today, {int days = 14, Map<String, Vitals> vitals = const {}}) =>
+    [for (var i = days - 1; i >= 0; i--) Readiness.from(entries, addDays(today, -i), vitals: vitals).score];
 
 /// One suggestion for today, from what is furthest from your usual. A nudge
 /// drawn from your own logs, not health advice.
@@ -102,6 +123,8 @@ String? suggestionFor(Readiness r) {
   if (low.z <= -0.5) {
     return switch (low.id) {
       'sleep' => 'Short on sleep by ${spanLabel(low.diff.abs())}. Do the hard thing early and aim for an earlier night.',
+      'hrv' => 'Heart rate variability is under your usual. Keep effort easy today and get to bed on time.',
+      'resting' => 'Resting heart rate is above your usual. Go easy, drink water and rest well tonight.',
       'sleep_quality' => 'A restless night. Keep today lighter and wind down a little sooner.',
       'energy' => 'Energy is under your usual. A walk and water first, then one task at a time.',
       'stress' => 'Stress is above your usual. Pick the one thing that matters and let the rest wait.',
@@ -111,6 +134,8 @@ String? suggestionFor(Readiness r) {
   if (high.z >= 0.5) {
     return switch (high.id) {
       'sleep' || 'sleep_quality' => 'You slept better than usual. A good day for the hardest thing on your list.',
+      'hrv' => 'Heart rate variability is above your usual. A good day for something demanding.',
+      'resting' => 'Resting heart rate is under your usual. A good day for something demanding.',
       'energy' => 'Energy is above your usual. Spend it on deep work before it goes.',
       'stress' => 'Calmer than usual. A good day to start something you have been putting off.',
       _ => 'Mood is above your usual. Notice what helped and write it down tonight.',
